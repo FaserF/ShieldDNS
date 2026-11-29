@@ -10,5 +10,5 @@ permissions:
 
 jobs:
   release:
-    uses: FaserF/repo-template/.github/workflows/reusable-release.yml@0a28188883d09302a455dc0690d51dac29f07ed9 # v1.0.26
+    uses: FaserF/repo-template/.github/workflows/reusable-release.yml@72cb9b08a0f3aafed2dcf55d497d08197788d484 # v1.0.27
     secrets: inherit
