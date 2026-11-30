@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   ci:
-    uses: FaserF/repo-template/.github/workflows/reusable-ci.yml@72cb9b08a0f3aafed2dcf55d497d08197788d484 # v1.0.27
+    uses: FaserF/repo-template/.github/workflows/reusable-ci.yml@e8c660aa8f02f866864d4b40a9f0816838fc6ea2 # v1.0.28
     with:
       project_type: "generic"
     secrets: inherit
