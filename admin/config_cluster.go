@@ -1,8 +1,18 @@
 package main
 
 import (
+	"strings"
 	"time"
 )
+
+func localRecordExplicitlyAllowsScope(scopes []string, target string) bool {
+	for _, s := range scopes {
+		if strings.EqualFold(strings.TrimSpace(s), target) {
+			return true
+		}
+	}
+	return false
+}
 
 // buildClusterConfigExport generates an export tailored for a replica, considering instance type.
 func buildClusterConfigExport(replicaType string, primaryURL string, failoverMode bool) ClusterConfigExport {
@@ -85,7 +95,7 @@ func buildClusterConfigExport(replicaType string, primaryURL string, failoverMod
 		Groups:                     append([]ClientGroup{}, config.Groups...),
 		Schedules:                  append([]ScheduleRule{}, config.Schedules...),
 		QuickRules:                 append([]QuickRule{}, config.QuickRules...),
-		LocalRecords:               append([]LocalRecord{}, config.LocalRecords...),
+		LocalRecords:               nil,
 		LocalPTRUpstreams:          append([]string{}, config.LocalPTRUpstreams...),
 		AutoPTR:                    config.AutoPTR,
 		CNAMECloakingEnabled:       config.CNAMECloakingEnabled,
@@ -115,6 +125,20 @@ func buildClusterConfigExport(replicaType string, primaryURL string, failoverMod
 			continue
 		}
 		exp.CustomMappings[k] = v
+	}
+	exp.LocalRecords = make([]LocalRecord, 0, len(config.LocalRecords))
+	for _, rec := range config.LocalRecords {
+		if replicaType == "public" && isPrivateOrTailnetIP(rec.Value) && !localRecordExplicitlyAllowsScope(rec.NodeScope, "public") {
+			continue
+		}
+		cloned := rec
+		if rec.ClientSubnets != nil {
+			cloned.ClientSubnets = append([]string(nil), rec.ClientSubnets...)
+		}
+		if rec.NodeScope != nil {
+			cloned.NodeScope = append([]string(nil), rec.NodeScope...)
+		}
+		exp.LocalRecords = append(exp.LocalRecords, cloned)
 	}
 	for k, v := range config.BlockedClientsInfo {
 		exp.BlockedClientsInfo[k] = v

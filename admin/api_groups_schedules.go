@@ -169,6 +169,13 @@ func handleLocalRecords(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]interface{}{"records": recs, "auto_ptr": autoPTR})
 
 	case http.MethodPost:
+		configLock.RLock()
+		isReplica := config.ClusterRole == "replica"
+		configLock.RUnlock()
+		if isReplica {
+			http.Error(w, "Local records are managed on the Primary (Master) node and synced automatically", http.StatusForbidden)
+			return
+		}
 		var req LocalRecord
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, "Invalid JSON", http.StatusBadRequest)
@@ -187,6 +194,17 @@ func handleLocalRecords(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Unsupported record type", http.StatusBadRequest)
 			return
 		}
+		if _, err := parseClientSubnets(req.ClientSubnets); err != nil {
+			http.Error(w, "Invalid client_subnets: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		cleanedScopes := make([]string, 0, len(req.NodeScope))
+		for _, s := range req.NodeScope {
+			if trimmed := strings.TrimSpace(s); trimmed != "" {
+				cleanedScopes = append(cleanedScopes, trimmed)
+			}
+		}
+		req.NodeScope = cleanedScopes
 		if req.ID == "" {
 			req.ID = uuid.NewString()
 		}
@@ -211,6 +229,13 @@ func handleLocalRecords(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]interface{}{"status": "ok", "record": req})
 
 	case http.MethodDelete:
+		configLock.RLock()
+		isReplica := config.ClusterRole == "replica"
+		configLock.RUnlock()
+		if isReplica {
+			http.Error(w, "Local records are managed on the Primary (Master) node and synced automatically", http.StatusForbidden)
+			return
+		}
 		id := strings.TrimSpace(r.URL.Query().Get("id"))
 		if id == "" {
 			http.Error(w, "Missing id", http.StatusBadRequest)

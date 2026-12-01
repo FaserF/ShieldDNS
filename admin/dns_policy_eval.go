@@ -45,8 +45,8 @@ func EvaluateDNSQuery(req *dns.Msg, clientIP string) (*dns.Msg, PolicyDecision) 
 		dec.Upstream = up
 	}
 
-	// 1. Local Records & Auto-PTR (always honored, including RFC 6761 localhost)
-	if resp := snap.matchLocalRecord(req, qName, q.Qtype, dec.FilterAAAA); resp != nil {
+	// 1. Local Records & Auto-PTR (always honored, including RFC 6761 localhost & Split-Horizon)
+	if resp := snap.matchLocalRecord(req, clientIP, qName, q.Qtype, dec.FilterAAAA); resp != nil {
 		dec.Action = "local"
 		dec.Reason = "Local DNS record"
 		return resp, dec
@@ -294,7 +294,22 @@ func matchesAnyService(domain string, serviceIDs []string) bool {
 	return false
 }
 
-func (s *PolicySnapshot) matchLocalRecord(req *dns.Msg, qName string, qType uint16, filterAAAA bool) *dns.Msg {
+func (r compiledLocalRecord) matchesClient(clientIP net.IP) bool {
+	if len(r.clientNets) == 0 {
+		return true
+	}
+	if clientIP == nil {
+		return false
+	}
+	for _, ipNet := range r.clientNets {
+		if ipNet.Contains(clientIP) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *PolicySnapshot) matchLocalRecord(req *dns.Msg, clientIP string, qName string, qType uint16, filterAAAA bool) *dns.Msg {
 	// RFC 6761 Special-Use Domain Names: localhost, *.localhost, and search-suffix localhost.* loopback resolution
 	if qName == "localhost" || strings.HasSuffix(qName, ".localhost") || strings.HasPrefix(qName, "localhost.") {
 		resp := new(dns.Msg)
@@ -347,16 +362,41 @@ func (s *PolicySnapshot) matchLocalRecord(req *dns.Msg, qName string, qType uint
 		}
 	}
 
-	var matched []compiledLocalRecord
+	parsedClientIP := net.ParseIP(strings.TrimSpace(clientIP))
+	var exactScoped, exactDefault, wildScoped, wildDefault []compiledLocalRecord
 	for _, rec := range s.localRecords {
+		domainMatched := false
 		if rec.isWildcard {
 			base := strings.TrimPrefix(rec.domain, "*.")
-			if qName == base || strings.HasSuffix(qName, "."+base) {
-				matched = append(matched, rec)
-			}
-		} else if qName == rec.domain {
-			matched = append(matched, rec)
+			domainMatched = qName == base || strings.HasSuffix(qName, "."+base)
+		} else {
+			domainMatched = qName == rec.domain
 		}
+		if !domainMatched || !rec.matchesClient(parsedClientIP) {
+			continue
+		}
+		isScoped := len(rec.clientNets) > 0
+		switch {
+		case !rec.isWildcard && isScoped:
+			exactScoped = append(exactScoped, rec)
+		case !rec.isWildcard:
+			exactDefault = append(exactDefault, rec)
+		case isScoped:
+			wildScoped = append(wildScoped, rec)
+		default:
+			wildDefault = append(wildDefault, rec)
+		}
+	}
+	var matched []compiledLocalRecord
+	switch {
+	case len(exactScoped) > 0:
+		matched = exactScoped
+	case len(exactDefault) > 0:
+		matched = exactDefault
+	case len(wildScoped) > 0:
+		matched = wildScoped
+	default:
+		matched = wildDefault
 	}
 	if len(matched) == 0 {
 		return nil

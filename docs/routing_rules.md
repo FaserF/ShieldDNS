@@ -83,6 +83,7 @@ ShieldDNS includes embedded MCP tools for AI assistants and autonomous automatio
 - `list_routing_rules`: Inspect current routing configuration and active rules.
 - `set_routing_rule`: Create or modify a routing rule with target `default`, `host`, or `wireguard`.
 - `delete_routing_rule`: Remove an existing routing rule by match domain or IP.
+- `list_local_records`, `set_local_record`, `delete_local_record`: Manage native Split-Horizon (`client_subnets`) and Master/Slave (`node_scope`) local DNS records on the Primary node (automatically synced to Replicas; private IPs stripped for `public` replicas unless explicitly scoped).
 
 ---
 

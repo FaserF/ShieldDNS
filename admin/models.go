@@ -188,14 +188,16 @@ type ScheduleRule struct {
 
 // LocalRecord defines a general authoritative local DNS record or rewrite.
 type LocalRecord struct {
-	ID       string `json:"id"`
-	Domain   string `json:"domain"`
-	Type     string `json:"type"` // A, AAAA, CNAME, TXT, MX, SRV, PTR
-	Value    string `json:"value"`
-	TTL      uint32 `json:"ttl,omitempty"`
-	Priority uint16 `json:"priority,omitempty"`
-	Weight   uint16 `json:"weight,omitempty"`
-	Port     uint16 `json:"port,omitempty"`
+	ID            string   `json:"id"`
+	Domain        string   `json:"domain"`
+	Type          string   `json:"type"` // A, AAAA, CNAME, TXT, MX, SRV, PTR
+	Value         string   `json:"value"`
+	TTL           uint32   `json:"ttl,omitempty"`
+	Priority      uint16   `json:"priority,omitempty"`
+	Weight        uint16   `json:"weight,omitempty"`
+	Port          uint16   `json:"port,omitempty"`
+	ClientSubnets []string `json:"client_subnets,omitempty"` // Split-Horizon: CIDR or IP list; empty = all clients
+	NodeScope     []string `json:"node_scope,omitempty"`     // Master/Slave scope: node names, roles (primary/replica), or instance types (private/hybrid/public); empty = all nodes
 }
 
 // QuickRule defines an optional expiring or regex-capable domain rule.
@@ -718,7 +720,16 @@ func (c *Config) Clone() *Config {
 	}
 	if c.LocalRecords != nil {
 		newCfg.LocalRecords = make([]LocalRecord, len(c.LocalRecords))
-		copy(newCfg.LocalRecords, c.LocalRecords)
+		for i, rec := range c.LocalRecords {
+			cloned := rec
+			if rec.ClientSubnets != nil {
+				cloned.ClientSubnets = append([]string(nil), rec.ClientSubnets...)
+			}
+			if rec.NodeScope != nil {
+				cloned.NodeScope = append([]string(nil), rec.NodeScope...)
+			}
+			newCfg.LocalRecords[i] = cloned
+		}
 	}
 	if c.QuickRules != nil {
 		newCfg.QuickRules = make([]QuickRule, len(c.QuickRules))

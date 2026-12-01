@@ -58,6 +58,7 @@ type compiledLocalRecord struct {
 	raw        LocalRecord
 	domain     string
 	isWildcard bool
+	clientNets []*net.IPNet
 }
 
 // PolicySnapshot is an immutable, lock-free compiled view of Config for query evaluation.
@@ -177,7 +178,12 @@ func compilePolicySnapshot(cfg *Config, now time.Time) *PolicySnapshot {
 
 	for _, rec := range cfg.LocalRecords {
 		dom := normalizePolicyDomain(rec.Domain)
-		if dom == "" {
+		if dom == "" || !localRecordMatchesNodeScope(rec, cfg) {
+			continue
+		}
+		clientNets, err := parseClientSubnets(rec.ClientSubnets)
+		if err != nil {
+			slog.Warn("Skipping local record with invalid client_subnets", "domain", dom, "error", err)
 			continue
 		}
 		isWild := strings.HasPrefix(dom, "*.")
@@ -185,8 +191,9 @@ func compilePolicySnapshot(cfg *Config, now time.Time) *PolicySnapshot {
 			raw:        rec,
 			domain:     dom,
 			isWildcard: isWild,
+			clientNets: clientNets,
 		})
-		if cfg.AutoPTR && !isWild && (strings.EqualFold(rec.Type, "A") || strings.EqualFold(rec.Type, "AAAA")) {
+		if cfg.AutoPTR && !isWild && len(clientNets) == 0 && (strings.EqualFold(rec.Type, "A") || strings.EqualFold(rec.Type, "AAAA")) {
 			if arpa, err := dns.ReverseAddr(strings.TrimSpace(rec.Value)); err == nil {
 				snap.autoPTR[strings.ToLower(arpa)] = dns.Fqdn(dom)
 			}
