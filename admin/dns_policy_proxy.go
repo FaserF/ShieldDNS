@@ -61,12 +61,23 @@ type compiledLocalRecord struct {
 	clientNets []*net.IPNet
 }
 
+type compiledSplitMapping struct {
+	raw        SplitMapping
+	domain     string
+	isWildcard bool
+	parsedIP   net.IP
+	isIPv6     bool
+}
+
 // PolicySnapshot is an immutable, lock-free compiled view of Config for query evaluation.
 type PolicySnapshot struct {
-	groups           []compiledGroup
-	activeSchedules  map[string]ScheduleRule // scheduleID -> active rule
-	localRecords     []compiledLocalRecord
-	autoPTR          map[string]string // arpa name -> fqdn
+	groups              []compiledGroup
+	activeSchedules     map[string]ScheduleRule // scheduleID -> active rule
+	localRecords        []compiledLocalRecord
+	splitMappings       []compiledSplitMapping
+	clusterRole         string
+	clusterInstanceType string
+	autoPTR             map[string]string // arpa name -> fqdn
 	regexRules       []compiledRegexRule
 	quickRules       []compiledQuickRule
 	clientBlock      map[string]map[string]struct{} // clientIP -> domains
@@ -115,8 +126,10 @@ func compilePolicySnapshot(cfg *Config, now time.Time) *PolicySnapshot {
 		clientBlock:      make(map[string]map[string]struct{}),
 		clientAllow:      make(map[string]map[string]struct{}),
 		clientUpstreams:  make(map[string]string),
-		blockedClients:   make(map[string]struct{}),
-		cnameCloaking:     cfg.CNAMECloakingEnabled,
+		blockedClients:      make(map[string]struct{}),
+		clusterRole:         cfg.ClusterRole,
+		clusterInstanceType: cfg.ClusterInstanceType,
+		cnameCloaking:       cfg.CNAMECloakingEnabled,
 		filteringEnabled:  cfg.FilteringEnabled,
 		filterAAAA:        cfg.FilterAAAA,
 		filterAAAADomains: append([]string(nil), cfg.FilterAAAADomains...),
@@ -209,6 +222,31 @@ func compilePolicySnapshot(cfg *Config, now time.Time) *PolicySnapshot {
 				snap.autoPTR[strings.ToLower(arpa)] = dns.Fqdn(norm)
 			}
 		}
+	}
+
+	for _, sm := range cfg.SplitMappings {
+		dom := normalizePolicyDomain(sm.Domain)
+		parsed := net.ParseIP(strings.TrimSpace(sm.TargetIP))
+		if dom == "" || parsed == nil {
+			continue
+		}
+		isWild := strings.HasPrefix(dom, "*.")
+		isIPv6 := parsed.To4() == nil
+		scope := strings.ToLower(strings.TrimSpace(sm.Scope))
+		if scope == "" {
+			scope = "private_or_tailnet"
+		}
+		smCopy := sm
+		smCopy.Domain = dom
+		smCopy.TargetIP = parsed.String()
+		smCopy.Scope = scope
+		snap.splitMappings = append(snap.splitMappings, compiledSplitMapping{
+			raw:        smCopy,
+			domain:     dom,
+			isWildcard: isWild,
+			parsedIP:   parsed,
+			isIPv6:     isIPv6,
+		})
 	}
 
 	for _, cr := range cfg.ClientRules {

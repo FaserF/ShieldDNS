@@ -50,6 +50,19 @@ ShieldDNS includes an embedded MCP server endpoint (`/api/mcp`) supporting JSON-
 - `cluster_sync`: Trigger immediate synchronization between replica and primary.
 - `cluster_log_analytics`: Analyze traffic breakdown and volume per cluster node.
 - `cluster_revoke_replica`: Disconnect an untrusted or retired replica.
+- `set_split_mapping` / `remove_split_mapping`: Manage client-aware Split-DNS overrides synced across the cluster.
+
+---
+
+## 🔀 Client-Aware Split-DNS (`split_mappings`)
+
+ShieldDNS supports **Client-Aware Split-DNS** so internal services (e.g. `jellyfin.fabiseitz.de`, `stream.fabiseitz.de`) resolve to internal/Tailnet IPs for local or Tailnet clients while external mobile clients without Tailnet continue resolving via public DNS/Cloudflare:
+
+- **`private_or_tailnet`** (default): Active for RFC1918 LAN clients (`192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`), Tailnet clients (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`), and `private`/`hybrid` cluster replicas.
+- **`tailnet_only`**: Active exclusively for Tailscale/Headscale CGNAT (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`).
+- **`replica_only`**: Active exclusively on cluster replica nodes.
+- **Dual-Stack Leak Protection**: For IPv4 split targets (and exact IPv4 `custom_mappings`), ShieldDNS automatically suppresses `AAAA` and `HTTPS` (Type 65) responses with empty `NOERROR` so dual-stack clients do not fall back to public IPv6/QUIC endpoints.
+- **API**: `GET / POST / DELETE /api/rules/split-mappings` (synced automatically from Primary to Replicas).
 
 ---
 

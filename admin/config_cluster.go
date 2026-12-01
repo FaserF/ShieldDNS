@@ -36,6 +36,7 @@ func buildClusterConfigExport(replicaType string, primaryURL string, failoverMod
 		CustomBlocked:              append([]string{}, config.CustomBlocked...),
 		CustomAllowed:              append([]string{}, config.CustomAllowed...),
 		CustomMappings:             make(map[string]string),
+		SplitMappings:              append([]SplitMapping(nil), config.SplitMappings...),
 		AutoblockWhitelist:         append([]string{}, config.AutoblockWhitelist...),
 		BlockedCountries:           append([]string{}, config.BlockedCountries...),
 		SmartSelectionPolicy:       config.SmartSelectionPolicy,

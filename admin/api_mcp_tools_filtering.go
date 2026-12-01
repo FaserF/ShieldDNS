@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net"
 	"strings"
 	"time"
 )
@@ -531,6 +532,108 @@ var mcpFilteringTools = []mcpToolDefinition{
 			configLock.Unlock()
 			ReloadPolicySnapshot()
 			return map[string]interface{}{"success": true, "deleted_id": id}, nil
+		},
+	},
+	{
+		tool: mcpTool{
+			Name:        "set_split_mapping",
+			Description: "Create or update a client-aware Split-DNS mapping (active only for Tailnet/private LAN or replica scopes).",
+			InputSchema: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"domain":    map[string]interface{}{"type": "string", "description": "Domain or *.wildcard (e.g. 'jellyfin.example.com')"},
+					"target_ip": map[string]interface{}{"type": "string", "description": "Target IPv4/IPv6 address (e.g. '100.64.0.1')"},
+					"scope":     map[string]interface{}{"type": "string", "description": "Scope: private_or_tailnet (default), tailnet_only, or replica_only"},
+				},
+				"required": []string{"domain", "target_ip"},
+			},
+		},
+		requiredPerm: "write:rules",
+		actionHandler: func(apiKey *APIKey, args map[string]interface{}) (interface{}, error) {
+			domain, _ := args["domain"].(string)
+			targetIP, _ := args["target_ip"].(string)
+			scope, _ := args["scope"].(string)
+			domain = NormalizeDomain(domain)
+			targetIP = strings.TrimSpace(targetIP)
+			scope = strings.ToLower(strings.TrimSpace(scope))
+			if scope == "" {
+				scope = "private_or_tailnet"
+			}
+			if domain == "" || !isValidDomain(strings.TrimPrefix(domain, "*.")) {
+				return nil, fmt.Errorf("invalid domain")
+			}
+			parsed := net.ParseIP(targetIP)
+			if parsed == nil {
+				return nil, fmt.Errorf("invalid target_ip")
+			}
+			if scope != "private_or_tailnet" && scope != "tailnet_only" && scope != "replica_only" {
+				return nil, fmt.Errorf("scope must be private_or_tailnet, tailnet_only, or replica_only")
+			}
+			entry := SplitMapping{Domain: domain, TargetIP: parsed.String(), Scope: scope}
+
+			configLock.Lock()
+			updated := false
+			for i, existing := range config.SplitMappings {
+				if existing.Domain == domain {
+					config.SplitMappings[i] = entry
+					updated = true
+					break
+				}
+			}
+			if !updated {
+				config.SplitMappings = append(config.SplitMappings, entry)
+			}
+			if err := saveConfigNoLock(); err != nil {
+				configLock.Unlock()
+				return nil, fmt.Errorf("failed to save config: %w", err)
+			}
+			configLock.Unlock()
+
+			ReloadPolicySnapshot()
+			return map[string]interface{}{
+				"success": true,
+				"mapping": entry,
+				"message": fmt.Sprintf("Split mapping set: %s -> %s (%s)", domain, entry.TargetIP, scope),
+			}, nil
+		},
+	},
+	{
+		tool: mcpTool{
+			Name:        "remove_split_mapping",
+			Description: "Delete a client-aware Split-DNS mapping.",
+			InputSchema: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"domain": map[string]interface{}{"type": "string", "description": "Domain name to remove split mapping for"},
+				},
+				"required": []string{"domain"},
+			},
+		},
+		requiredPerm: "write:rules",
+		actionHandler: func(apiKey *APIKey, args map[string]interface{}) (interface{}, error) {
+			domain, _ := args["domain"].(string)
+			domain = NormalizeDomain(domain)
+
+			configLock.Lock()
+			filtered := make([]SplitMapping, 0, len(config.SplitMappings))
+			for _, m := range config.SplitMappings {
+				if m.Domain != domain {
+					filtered = append(filtered, m)
+				}
+			}
+			config.SplitMappings = filtered
+			if err := saveConfigNoLock(); err != nil {
+				configLock.Unlock()
+				return nil, fmt.Errorf("failed to save config: %w", err)
+			}
+			configLock.Unlock()
+
+			ReloadPolicySnapshot()
+			return map[string]interface{}{
+				"success": true,
+				"domain":  domain,
+				"message": fmt.Sprintf("Split mapping removed for %s", domain),
+			}, nil
 		},
 	},
 }

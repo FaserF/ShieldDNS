@@ -200,6 +200,11 @@ func applyClusterExport(exp ClusterConfigExport, primaryURL, apiToken, instType 
 	config.CustomBlocked = exp.CustomBlocked
 	config.CustomAllowed = exp.CustomAllowed
 	config.CustomMappings = mergedMappings
+	if exp.SplitMappings != nil {
+		config.SplitMappings = append([]SplitMapping(nil), exp.SplitMappings...)
+	} else {
+		config.SplitMappings = nil
+	}
 	config.AutoblockWhitelist = exp.AutoblockWhitelist
 	config.BlockedCountries = exp.BlockedCountries
 	config.SmartSelectionPolicy = exp.SmartSelectionPolicy

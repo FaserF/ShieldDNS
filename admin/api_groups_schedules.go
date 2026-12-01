@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -254,6 +255,99 @@ func handleLocalRecords(w http.ResponseWriter, r *http.Request) {
 
 		ReloadPolicySnapshot()
 		RecordAuditEvent(r, "local_record.delete", id, "")
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+
+	default:
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	}
+}
+
+func handleSplitMappings(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		configLock.RLock()
+		recs := append([]SplitMapping(nil), config.SplitMappings...)
+		configLock.RUnlock()
+		if recs == nil {
+			recs = []SplitMapping{}
+		}
+		writeJSON(w, http.StatusOK, map[string]interface{}{"mappings": recs})
+
+	case http.MethodPost:
+		var req SplitMapping
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "Invalid JSON", http.StatusBadRequest)
+			return
+		}
+		req.Domain = NormalizeDomain(req.Domain)
+		req.TargetIP = strings.TrimSpace(req.TargetIP)
+		req.Scope = strings.ToLower(strings.TrimSpace(req.Scope))
+		if req.Scope == "" {
+			req.Scope = "private_or_tailnet"
+		}
+		if req.Domain == "" || !isValidDomain(strings.TrimPrefix(req.Domain, "*.")) {
+			http.Error(w, "Invalid domain", http.StatusBadRequest)
+			return
+		}
+		parsed := net.ParseIP(req.TargetIP)
+		if parsed == nil {
+			http.Error(w, "Invalid target_ip", http.StatusBadRequest)
+			return
+		}
+		req.TargetIP = parsed.String()
+		switch req.Scope {
+		case "private_or_tailnet", "tailnet_only", "replica_only":
+		default:
+			http.Error(w, "Scope must be private_or_tailnet, tailnet_only, or replica_only", http.StatusBadRequest)
+			return
+		}
+
+		configLock.Lock()
+		updated := false
+		for i, existing := range config.SplitMappings {
+			if existing.Domain == req.Domain {
+				config.SplitMappings[i] = req
+				updated = true
+				break
+			}
+		}
+		if !updated {
+			config.SplitMappings = append(config.SplitMappings, req)
+		}
+		if err := saveConfigNoLock(); err != nil {
+			configLock.Unlock()
+			http.Error(w, "Failed to save config", http.StatusInternalServerError)
+			return
+		}
+		configLock.Unlock()
+
+		ReloadPolicySnapshot()
+		RecordAuditEvent(r, "split_mapping.upsert", req.Domain, req.TargetIP+" ("+req.Scope+")")
+		writeJSON(w, http.StatusOK, map[string]interface{}{"status": "ok", "mapping": req})
+
+	case http.MethodDelete:
+		domain := NormalizeDomain(r.URL.Query().Get("domain"))
+		if domain == "" {
+			http.Error(w, "Missing domain", http.StatusBadRequest)
+			return
+		}
+		configLock.Lock()
+		filtered := make([]SplitMapping, 0, len(config.SplitMappings))
+		for _, m := range config.SplitMappings {
+			if m.Domain != domain {
+				filtered = append(filtered, m)
+			}
+		}
+		config.SplitMappings = filtered
+		if err := saveConfigNoLock(); err != nil {
+			configLock.Unlock()
+			http.Error(w, "Failed to save config", http.StatusInternalServerError)
+			return
+		}
+		configLock.Unlock()
+
+		ReloadPolicySnapshot()
+		RecordAuditEvent(r, "split_mapping.delete", domain, "")
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 
 	default:

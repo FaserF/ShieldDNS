@@ -143,6 +143,7 @@ export async function loadPolicyExtensions() {
         loadGroupsList(),
         loadSchedulesList(),
         loadLocalRecordsList(),
+        loadSplitMappingsList(),
         loadQuickRulesList()
     ]);
 }
@@ -194,6 +195,23 @@ async function loadLocalRecordsList() {
         el.innerHTML = items.map(r => `<div class="diag-item">
             <div><span class="badge official">${esc(r.type)}</span> <strong>${esc(r.domain)}</strong> → <code>${esc(r.value)}</code></div>
             <button class="btn btn-sm danger" onclick="deleteLocalRecord('${esc(r.id)}')">Delete</button>
+        </div>`).join('');
+    } catch (e) { el.innerHTML = `<p class="help">${esc(e.message)}</p>`; }
+}
+
+async function loadSplitMappingsList() {
+    const el = document.getElementById('split-mappings-list');
+    if (!el) return;
+    try {
+        const d = await api.apiFetch(api.endpoints.splitMappings);
+        const items = d.mappings || [];
+        if (items.length === 0) {
+            el.innerHTML = '<p class="help">No client-aware split-DNS mappings configured.</p>';
+            return;
+        }
+        el.innerHTML = items.map(m => `<div class="diag-item">
+            <div><span class="badge official">${esc(m.scope)}</span> <strong>${esc(m.domain)}</strong> → <code>${esc(m.target_ip)}</code></div>
+            <button class="btn btn-sm danger" onclick="deleteSplitMapping('${esc(m.domain)}')">Delete</button>
         </div>`).join('');
     } catch (e) { el.innerHTML = `<p class="help">${esc(e.message)}</p>`; }
 }
@@ -327,6 +345,18 @@ window.addLocalRecord = async () => {
 window.deleteLocalRecord = async (id) => {
     await api.apiFetch(api.endpoints.localRecords + '?id=' + encodeURIComponent(id), { method: 'DELETE' });
     loadLocalRecordsList();
+};
+window.addSplitMapping = async () => {
+    const domain = document.getElementById('split-map-domain')?.value?.trim();
+    const target_ip = document.getElementById('split-map-ip')?.value?.trim();
+    const scope = document.getElementById('split-map-scope')?.value || 'private_or_tailnet';
+    if (!domain || !target_ip) return;
+    await api.apiFetch(api.endpoints.splitMappings, { method: 'POST', body: JSON.stringify({ domain, target_ip, scope }) });
+    loadSplitMappingsList();
+};
+window.deleteSplitMapping = async (domain) => {
+    await api.apiFetch(api.endpoints.splitMappings + '?domain=' + encodeURIComponent(domain), { method: 'DELETE' });
+    loadSplitMappingsList();
 };
 window.addQuickRule = async () => {
     const domain = document.getElementById('quick-rule-domain')?.value?.trim();

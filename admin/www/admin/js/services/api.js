@@ -195,6 +195,7 @@ export const endpoints = {
     groups: basePath + '/api/groups',
     schedules: basePath + '/api/schedules',
     localRecords: basePath + '/api/local-records',
+    splitMappings: basePath + '/api/rules/split-mappings',
     quickRules: basePath + '/api/quick-rules',
     statsFlow: basePath + '/api/stats/flow',
     statsHeatmap: basePath + '/api/stats/heatmap',

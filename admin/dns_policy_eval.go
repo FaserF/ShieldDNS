@@ -52,6 +52,13 @@ func EvaluateDNSQuery(req *dns.Msg, clientIP string) (*dns.Msg, PolicyDecision) 
 		return resp, dec
 	}
 
+	// 1b. Client-Aware Split-DNS Mappings (Tailnet/Private LAN vs Public)
+	if resp, reason := snap.matchSplitMapping(req, qName, q.Qtype, clientIP); resp != nil {
+		dec.Action = "local"
+		dec.Reason = reason
+		return resp, dec
+	}
+
 	// 1b. Fast local NXDOMAIN for RFC1918 private PTR queries when no local PTR upstream is configured
 	if q.Qtype == dns.TypePTR && snap.localPTRUpstreamsCount == 0 && isPrivateReverseZone(qName) {
 		resp := new(dns.Msg)
@@ -481,6 +488,88 @@ func (s *PolicySnapshot) matchLocalRecord(req *dns.Msg, clientIP string, qName s
 		return nil
 	}
 	return resp
+}
+
+func isTailnetClientIP(ipStr string) bool {
+	parsed := net.ParseIP(strings.TrimSpace(ipStr))
+	if parsed == nil {
+		return false
+	}
+	_, cgnat, _ := net.ParseCIDR("100.64.0.0/10")
+	if cgnat != nil && cgnat.Contains(parsed) {
+		return true
+	}
+	_, ula, _ := net.ParseCIDR("fd7a:115c:a1e0::/48")
+	return ula != nil && ula.Contains(parsed)
+}
+
+func (s *PolicySnapshot) isSplitScopeActive(scope, clientIP string) bool {
+	switch scope {
+	case "tailnet_only":
+		return isTailnetClientIP(clientIP)
+	case "replica_only":
+		return s.clusterRole == "replica"
+	case "private_or_tailnet", "":
+		if IsPrivateOrTailnetIP(clientIP) {
+			return true
+		}
+		return s.clusterRole == "replica" && (s.clusterInstanceType == "private" || s.clusterInstanceType == "hybrid")
+	default:
+		return false
+	}
+}
+
+func (s *PolicySnapshot) matchSplitMapping(req *dns.Msg, qName string, qType uint16, clientIP string) (*dns.Msg, string) {
+	if s == nil || len(s.splitMappings) == 0 {
+		return nil, ""
+	}
+	for _, sm := range s.splitMappings {
+		matched := false
+		if sm.isWildcard {
+			base := strings.TrimPrefix(sm.domain, "*.")
+			matched = qName == base || strings.HasSuffix(qName, "."+base)
+		} else {
+			matched = qName == sm.domain
+		}
+		if !matched || !s.isSplitScopeActive(sm.raw.Scope, clientIP) {
+			continue
+		}
+		resp := new(dns.Msg)
+		resp.SetReply(req)
+		resp.Authoritative = true
+		resp.RecursionAvailable = req.RecursionDesired
+		qFqdn := req.Question[0].Name
+		if !sm.isIPv6 {
+			if qType == dns.TypeA {
+				if ip4 := sm.parsedIP.To4(); ip4 != nil {
+					resp.Answer = append(resp.Answer, &dns.A{
+						Hdr: dns.RR_Header{Name: qFqdn, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 60},
+						A:   ip4,
+					})
+				}
+				return resp, "Split-DNS mapping (" + sm.raw.Scope + ")"
+			}
+			// Suppress AAAA and HTTPS (Type 65) so dual-stack clients don't leak to public/Cloudflare IPv6
+			if qType == dns.TypeAAAA || qType == dns.TypeHTTPS {
+				return resp, "Split-DNS IPv6/HTTPS suppression (" + sm.raw.Scope + ")"
+			}
+			return nil, ""
+		}
+		if qType == dns.TypeAAAA {
+			if ip6 := sm.parsedIP.To16(); ip6 != nil {
+				resp.Answer = append(resp.Answer, &dns.AAAA{
+					Hdr:  dns.RR_Header{Name: qFqdn, Rrtype: dns.TypeAAAA, Class: dns.ClassINET, Ttl: 60},
+					AAAA: ip6,
+				})
+			}
+			return resp, "Split-DNS mapping (" + sm.raw.Scope + ")"
+		}
+		if qType == dns.TypeHTTPS {
+			return resp, "Split-DNS HTTPS suppression (" + sm.raw.Scope + ")"
+		}
+		return nil, ""
+	}
+	return nil, ""
 }
 
 func buildBlockedReply(req *dns.Msg, blockPageIP string) *dns.Msg {

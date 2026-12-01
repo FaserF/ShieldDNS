@@ -535,6 +535,10 @@ func getTemplateBlocks(cfg *Config) string {
 		}
 		sb.WriteString(fmt.Sprintf("        answer \"{{ .Name }} 60 IN %s %s\"\n", typeStr, ip))
 		sb.WriteString("    }\n")
+		if !isIPv6 && !isWildcardApex {
+			sb.WriteString(fmt.Sprintf("    template IN AAAA %s {\n        match ^%s\\.$\n        rcode NOERROR\n    }\n", domain, escaped))
+			sb.WriteString(fmt.Sprintf("    template IN HTTPS %s {\n        match ^%s\\.$\n        rcode NOERROR\n    }\n", domain, escaped))
+		}
 	}
 
 	handledExact := make(map[string]bool)

@@ -25,6 +25,7 @@ type Config struct {
 	CustomBlocked              []string                     `json:"custom_blocked"`
 	CustomAllowed              []string                     `json:"custom_allowed"`
 	CustomMappings             map[string]string            `json:"custom_mappings"`
+	SplitMappings              []SplitMapping               `json:"split_mappings,omitempty"`
 	AutoblockWhitelist         []string                     `json:"autoblock_whitelist"`
 	SetupDone                  bool                         `json:"setup_done"`
 	AdminPasswordHashed        string                       `json:"admin_password_hashed"`
@@ -187,6 +188,13 @@ type ScheduleRule struct {
 }
 
 // LocalRecord defines a general authoritative local DNS record or rewrite.
+// SplitMapping defines a client-aware split-DNS override (active only for matching client/node scopes).
+type SplitMapping struct {
+	Domain   string `json:"domain"`
+	TargetIP string `json:"target_ip"`
+	Scope    string `json:"scope"` // "private_or_tailnet", "tailnet_only", "replica_only"
+}
+
 type LocalRecord struct {
 	ID            string   `json:"id"`
 	Domain        string   `json:"domain"`
@@ -280,6 +288,7 @@ type ClusterConfigExport struct {
 	CustomBlocked              []string                     `json:"custom_blocked"`
 	CustomAllowed              []string                     `json:"custom_allowed"`
 	CustomMappings             map[string]string            `json:"custom_mappings"`
+	SplitMappings              []SplitMapping               `json:"split_mappings,omitempty"`
 	AutoblockWhitelist         []string                     `json:"autoblock_whitelist"`
 	BlockedCountries           []string                     `json:"blocked_countries"`
 	SmartSelectionPolicy       string                       `json:"smart_selection_policy"`
@@ -635,6 +644,10 @@ func (c *Config) Clone() *Config {
 	if c.ClusterExcludedMappings != nil {
 		newCfg.ClusterExcludedMappings = make([]string, len(c.ClusterExcludedMappings))
 		copy(newCfg.ClusterExcludedMappings, c.ClusterExcludedMappings)
+	}
+	if c.SplitMappings != nil {
+		newCfg.SplitMappings = make([]SplitMapping, len(c.SplitMappings))
+		copy(newCfg.SplitMappings, c.SplitMappings)
 	}
 	if c.BlockedClientsInfo != nil {
 		newCfg.BlockedClientsInfo = make(map[string]BlockedClientInfo)

@@ -108,6 +108,7 @@ func setupRouter() *http.ServeMux {
 	mux.Handle("/api/groups", authMiddleware(http.HandlerFunc(handleGroups)))
 	mux.Handle("/api/schedules", authMiddleware(http.HandlerFunc(handleSchedules)))
 	mux.Handle("/api/local-records", authMiddleware(http.HandlerFunc(handleLocalRecords)))
+	mux.Handle("/api/rules/split-mappings", authMiddleware(http.HandlerFunc(handleSplitMappings)))
 	mux.Handle("/api/quick-rules", authMiddleware(http.HandlerFunc(handleQuickRules)))
 
 	// Observability: Flow, Heatmaps, SLO & Client Timeline

@@ -162,6 +162,22 @@
                     </div>
 
                     <div class="rule-card card">
+                        <h3>Client-Aware Split-DNS Mappings</h3>
+                        <p class="help">Resolve domains to internal/Tailnet IPs for local/Tailnet clients while keeping public DNS for external clients.</p>
+                        <div class="input-group" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                            <input type="text" id="split-map-domain" placeholder="Domain (e.g. jellyfin.example.com)" style="flex:2;min-width:150px;">
+                            <input type="text" id="split-map-ip" placeholder="Target IP (e.g. 100.64.0.1)" style="flex:1;min-width:120px;">
+                            <select id="split-map-scope" style="padding:6px;">
+                                <option value="private_or_tailnet">Private LAN / Tailnet</option>
+                                <option value="tailnet_only">Tailnet Only</option>
+                                <option value="replica_only">Replica Only</option>
+                            </select>
+                            <button class="btn primary" onclick="addSplitMapping()">Add Split Rule</button>
+                        </div>
+                        <div id="split-mappings-list" class="minimal-list"></div>
+                    </div>
+
+                    <div class="rule-card card">
                         <h3>Expiring &amp; Regex Quick Rules</h3>
                         <p class="help">Temporary rules with TTL or <code>/regex/</code> patterns (evaluated in 0 ms).</p>
                         <div class="input-group" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
