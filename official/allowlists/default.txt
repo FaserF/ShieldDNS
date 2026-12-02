@@ -89,3 +89,10 @@
 @@||redditmedia.com^
 @@||oauth.reddit.com^
 @@||gql.reddit.com^
+
+# AnimeKai Streaming CDNs
+rezeroperfect.run
+media.rezeroperfect.run
+onepace.net
+pixeldrain.net
+pixeldrain.com
