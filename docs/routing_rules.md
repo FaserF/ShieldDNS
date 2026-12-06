@@ -9,16 +9,19 @@ ShieldDNS supports selective DNS routing rules that allow steering queries for s
 ShieldDNS classifies routing rules into three configurable targets:
 
 ### 1. Mode A: Normal Default Routing (`default`)
+
 - Queries follow standard upstream DNS or configured encrypted DNS-over-TLS (DoT) upstreams.
 - Uses configured latency-based smart upstream selection and failover.
 - Default behavior when no specific routing rule matches.
 
 ### 2. Mode B: Specific Host Routing (`host`)
+
 - Routes queries for specific domains directly to a dedicated upstream DNS host (e.g. Master/Slave node, internal Windows Active Directory DNS, or specific upstream resolver).
 - Syntax: IP or hostname with optional port (e.g. `192.168.1.1:53` or `ad-dc.corp.local:53`).
 - Ideal for split-horizon DNS, intranet resolving, and Master/Slave cluster setups.
 
 ### 3. Mode C: WireGuard VPN Exit Routing (`wireguard`)
+
 - Steers queries through a dedicated WireGuard tunnel endpoint while preserving all ShieldDNS protection layers:
   - Adblock and threat lists remain actively enforced.
   - DNS cache and prefetching continue to accelerate query resolution.
@@ -32,7 +35,9 @@ ShieldDNS classifies routing rules into three configurable targets:
 ### REST API Endpoints
 
 #### `GET /api/routing/rules`
+
 Lists all active routing rules and the default WireGuard gateway.
+
 ```json
 {
   "rules": [
@@ -60,7 +65,9 @@ Lists all active routing rules and the default WireGuard gateway.
 ```
 
 #### `POST /api/routing/rules`
+
 Create or update a routing rule:
+
 ```json
 {
   "name": "Corporate AD",
@@ -73,6 +80,7 @@ Create or update a routing rule:
 ```
 
 #### `DELETE /api/routing/rules?match=corp.internal`
+
 Removes the specified routing rule.
 
 ---
@@ -80,6 +88,7 @@ Removes the specified routing rule.
 ## 🤖 MCP (Model Context Protocol) Integration
 
 ShieldDNS includes embedded MCP tools for AI assistants and autonomous automation:
+
 - `list_routing_rules`: Inspect current routing configuration and active rules.
 - `set_routing_rule`: Create or modify a routing rule with target `default`, `host`, or `wireguard`.
 - `delete_routing_rule`: Remove an existing routing rule by match domain or IP.
@@ -90,5 +99,6 @@ ShieldDNS includes embedded MCP tools for AI assistants and autonomous automatio
 ## 🏠 Home Assistant Integration
 
 The Home Assistant integration (`ha-shielddns`) provides native services:
+
 - `shielddns.set_routing_rule`: Add or update domain/IP routing rules via automations.
 - `shielddns.delete_routing_rule`: Remove routing rules dynamically.

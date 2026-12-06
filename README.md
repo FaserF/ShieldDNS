@@ -1,4 +1,4 @@
-﻿<img src="admin/www/logo.png" align="right" width="128" height="128">
+﻿<img src="admin/www/logo.png" alt="ShieldDNS Logo" align="right" width="128" height="128">
 
 # ShieldDNS 🛡️
 
@@ -36,6 +36,7 @@ It features a **State-of-the-art Premium Admin Dashboard** with a modern Glassmo
 ## 🏗️ Technical Architecture
 
 ShieldDNS is designed for high performance and long-term maintainability:
+
 - **CoreDNS Integration**: Powered by a robust, CNCF-hosted DNS engine.
 - **Template-based Configuration**: CoreDNS `Corefile` generation uses Go `text/template` for flexibility and safety.
 - **Modular Backend**: The API logic is separated into specialized components (`api_stats.go`, `api_rules.go`, `api_tokens.go`, `api_system.go`, `api_utils.go`) to ensure a clean, maintainable codebase.
@@ -66,7 +67,6 @@ ShieldDNS is designed for high performance and long-term maintainability:
 | **OpenWrt-compatible Wi-Fi 6/7 Routers & Gateways** | Native Ubus/RPC, WireGuard, SQM & presence detection in Home Assistant | [Official Device Page →](https://fabiseitz.de/go/ha-router) |
 | **Home Assistant Green / Yellow Hub** | Dedicated, power-efficient 24/7 smart home appliance | [Official Device Page →](https://fabiseitz.de/go/ha-hardware) |
 
-
 ## 🧐 ShieldDNS vs. AdGuard Home vs. Pi-hole
 
 ShieldDNS is a modern, lightweight alternative to established solutions like AdGuard Home or Pi-hole. It was built with a focus on performance (CoreDNS-based) and native support for encrypted DNS (DoT/DoH).
@@ -82,11 +82,13 @@ ShieldDNS is a modern, lightweight alternative to established solutions like AdG
 | **Performance** | Ultra-High (Go/WAL) | High | Moderate (dnsmasq) |
 | **Analytics** | SQLite (WAL/Batching) | Internal (Local) | FTL (C/Stats) |
 | **Observability** | Enhanced (RAM, CPU, Uptime, DB Size) ✅ | Standard | Standard |
-| **Hardening** | AEAD-only Ciphers  | Standard | Upstream Dependent |
+| **Hardening** | AEAD-only Ciphers | Standard | Upstream Dependent |
 | **Home Assistant** | [HA App Available](https://github.com/FaserF/hassio-addons/tree/master/ShieldDNS) | HA App Available | HA App Available |
 
 ### 🛠️ API Extension for Integration
+
 ShieldDNS now provides specialized endpoints for high-level monitoring and device management:
+
 - **`GET /api/stats`**: Now includes `uptime_seconds`, `db_size_mb`, `ram_used_mb`, `cpu_usage`, and `unique_clients`.
 - **`GET /api/clients`**: Returns a comprehensive list of all discovered devices with their aliases, last-seen timestamps, and current block status.
 - **`POST /api/client/alias`**: Dynamically set friendly names for specific IP addresses.
@@ -95,14 +97,17 @@ ShieldDNS now provides specialized endpoints for high-level monitoring and devic
 ### 🛠️ Pros and Cons
 
 #### **ShieldDNS**
+
 - **Pros**: Incredibly performant thanks to the CoreDNS core; native DoT/DoH/DoQ support; modern security stack; transaction-safe logging via SQLite WAL; real-time SSE updates.
 - **Cons**: Focused feature set designed for efficiency.
 
 #### **AdGuard Home**
+
 - **Pros**: Very comprehensive user interface; supports DNS-over-QUIC; integrated parental controls.
 - **Cons**: Can be more resource-intensive with many clients; more closed architecture.
 
 #### **Pi-hole**
+
 - **Pros**: Massive community support; runs on almost any hardware; very detailed statistics.
 - **Cons**: Based on `dnsmasq`; lacks native DoT/DoH support (often requires additional Docker containers like `unbound`).
 
@@ -131,7 +136,9 @@ services:
 ```
 
 ### 🐋 Standard Docker
+
 If you prefer the command line, use the following to build and run with persistence:
+
 ```bash
 docker build -t shielddns:local .
 docker run -d \
@@ -144,13 +151,16 @@ docker run -d \
 ```
 
 ### 💾 Persistent Storage
+
 To ensure your configuration, query logs, and SSL certificates are saved across container updates and restarts, you **must** mount the following directories:
+
 - `/etc/shielddns` (Config, SQLite Database, Blocklists)
 - `/ssl` (Your certificates, or where ShieldDNS generates fallback ones)
 
 ## 🛠️ Troubleshooting
 
 ### Port 53 already in use
+
 On many Linux systems (like Ubuntu), `systemd-resolved` uses port 53 by default. To use ShieldDNS, you must disable the stub listener on your host:
 
 1. Edit `/etc/systemd/resolved.conf` and set `DNSStubListener=no`.
@@ -158,10 +168,12 @@ On many Linux systems (like Ubuntu), `systemd-resolved` uses port 53 by default.
 3. Restart the service: `sudo systemctl restart systemd-resolved`.
 
 ### Oracle Cloud VM (OCI) - Ubuntu 24.04
+
 Oracle Cloud VMs have multiple layers of firewalls. For 2026, the recommended approach is as follows:
 
 1. **OCI Console**: Use the search bar to find **Network Security Groups**. Add ingress rules for UDP 53 and TCP 53, 443, 853.
 2. **Host Firewall (iptables)**:
+
 ```bash
 sudo iptables -I INPUT -p udp --dport 53 -j ACCEPT
 sudo iptables -I INPUT -p tcp -m multiport --dports 53,443,853 -j ACCEPT
@@ -173,10 +185,13 @@ sudo netfilter-persistent save
 ShieldDNS includes a secure, granular API key system for remote monitoring and automation (e.g., Home Assistant integration).
 
 ### Authentication
+
 Authenticate by sending your API key in the `X-API-Key` header or as a `Bearer` token in the `Authorization` header.
 
 ### Permissions (RBAC)
+
 ShieldDNS uses a granular Role-Based Access Control model. Tokens can be restricted to:
+
 - `admin:all`: Full administrative access (Master Key).
 - `exec:mcp`: Access and execution rights for the native Model Context Protocol (MCP) server.
 - `read:stats`: Dashboard metrics and analytics history.
@@ -189,21 +204,23 @@ ShieldDNS uses a granular Role-Based Access Control model. Tokens can be restric
 - `read:health`: Basic liveness check access.
 
 ### Health & Metrics Endpoints
+
 - `/api/health`: Comprehensive system health check including DB writability test (Requires `read:health` permission).
 - `/api/health/live`: Public endpoint for container liveness checks (No authentication required).
 - `/api/metrics`: Prometheus-compatible metrics (Requires `read:metrics` permission).
-    - `shielddns_queries_total`: Total DNS queries (status, type).
-    - `shielddns_cache_hits_total`: Total cache hits.
-    - `shielddns_query_duration_seconds`: Response latency histogram.
-    - `shielddns_active_clients_count`: Unique clients (24h).
-    - `shielddns_db_size_bytes`: SQLite database size.
-    - `shielddns_abuse_blocked_total`: Auto-blocking events.
+  - `shielddns_queries_total`: Total DNS queries (status, type).
+  - `shielddns_cache_hits_total`: Total cache hits.
+  - `shielddns_query_duration_seconds`: Response latency histogram.
+  - `shielddns_active_clients_count`: Unique clients (24h).
+  - `shielddns_db_size_bytes`: SQLite database size.
+  - `shielddns_abuse_blocked_total`: Auto-blocking events.
 
 ## 🤖 Model Context Protocol (MCP) Server & Antigravity Setup
 
 ShieldDNS Docker images ship with a **native embedded MCP Server** compliant with the [Model Context Protocol](https://modelcontextprotocol.io/) specification (JSON-RPC 2.0 / SSE transport). This enables AI coding assistants and autonomous agents (such as **Google Antigravity**, **Cursor**, or **Claude Desktop**) to monitor, analyze, and manage 100% of ShieldDNS features safely.
 
 ### 🛡️ Security & Defaults
+
 - **Disabled by default**: The MCP server is off out of the box. Enable it in **Admin Settings -> Model Context Protocol (MCP)**.
 - **Granular RBAC**: MCP operations require the `exec:mcp` permission **plus** the specific permission corresponding to each tool (e.g. `read:stats`, `write:rules`, `write:config`).
 - **Direct Parameter Authentication**: Supports `?token=<API_TOKEN>` directly in the URL as well as `X-API-Key` and `Bearer` headers.
@@ -225,14 +242,14 @@ In **Google Antigravity**, configure your ShieldDNS server in `antigravity.json`
 ### 🛠️ Available MCP Tools (360° Control)
 
 | Tool Name | Required Permission | Description |
-|---|---|---|
+| --- | --- | --- |
 | `get_stats` | `read:stats` | Real-time & 24h stats (queries, blocks, latency, CPU/RAM, QPS) |
 | `get_queries` | `read:logs` | Query logs with search, status, and client filters |
 | `get_top_statistics` | `read:stats` | Top blocked domains and top client IPs in last 24h |
 | `get_domain_details` | `read:logs` | Domain analytics, top clients, and filter list matches |
 | `get_client_details` | `read:stats` | Client IP stats, aliases, top queries, and ban info |
 | `list_all_clients` | `read:stats` | List all discovered clients and their status |
-| `search_domain_status`| `read:logs` | Check domain blocking attribution across all lists |
+| `search_domain_status` | `read:logs` | Check domain blocking attribution across all lists |
 | `explain_decision` | `read:logs` | Full DNS pipeline explanation (rules, SafeSearch, services, routing, optional Omniroute AI verdict) |
 | `simulate_change` | `read:logs` | Dry-run 24h historical query log replay for rules or blocked services |
 | `identify_device` | `read:stats` | Fingerprint client IP via domain traffic signatures & optional Omniroute AI inference |
@@ -245,21 +262,21 @@ In **Google Antigravity**, configure your ShieldDNS server in `antigravity.json`
 | `add_custom_rule` | `write:rules` | Add domain to Custom Whitelist or Blacklist |
 | `remove_custom_rule` | `write:rules` | Remove domain from Custom Whitelist or Blacklist |
 | `set_custom_mapping` | `write:rules` | Create/update local DNS override record (`domain -> IP`) |
-| `remove_custom_mapping`| `write:rules` | Remove local DNS override record |
+| `remove_custom_mapping` | `write:rules` | Remove local DNS override record |
 | `toggle_global_filtering` | `write:rules` | Emergency kill-switch / toggle global filtering |
-| `manage_filter_lists`| `write:config` | List, add, remove, or toggle blocklists and allowlists |
+| `manage_filter_lists` | `write:config` | List, add, remove, or toggle blocklists and allowlists |
 | `block_client_ip` | `write:rules` | Block or unblock a client IP |
 | `set_client_alias` | `write:rules` | Set friendly name for client IP |
 | `get_geo_block_status` | `read:config` | View Geo-blocking status and blocked countries |
-| `set_blocked_countries`| `write:config` | Modify blocked country list |
+| `set_blocked_countries` | `write:config` | Modify blocked country list |
 | `toggle_malicious_ip_blocking` | `write:config` | Configure automated IP threat feeds |
-| `get_catalog_presets`| `read:rules` | Get curated blocklist & allowlist catalogs |
+| `get_catalog_presets` | `read:rules` | Get curated blocklist & allowlist catalogs |
 | `apply_recommended_presets` | `write:rules` | Apply all recommended blocklists |
-| `manage_autoblock_whitelist`| `write:config` | Manage IPs exempt from abuse rate-limits |
+| `manage_autoblock_whitelist` | `write:config` | Manage IPs exempt from abuse rate-limits |
 | `list_api_tokens` | `admin:all` | List active API keys and permission scopes |
 | `create_api_token` | `admin:all` | Generate new API key with custom RBAC |
 | `delete_api_token` | `admin:all` | Revoke and delete API token |
-| `create_system_backup` | `write:maintenance`| Snapshot backup of database, config, & certs |
+| `create_system_backup` | `write:maintenance` | Snapshot backup of database, config, & certs |
 | `check_updates` | `read:system` | Check for updates on current channel |
 | `get_system_diagnostics` | `read:diagnostics` | Upstream RTT latencies, CoreDNS health, CPU & memory |
 | `recheck_upstreams` | `write:maintenance` | Trigger live upstream server reachability tests |
@@ -267,7 +284,7 @@ In **Google Antigravity**, configure your ShieldDNS server in `antigravity.json`
 | `trigger_system_refresh` | `write:maintenance` | Full system reload, list re-download, and cache flush |
 | `clear_query_logs` | `write:maintenance` | Purge query database records |
 | `get_configuration` | `read:config` | Read full sanitized configuration |
-| `update_configuration`| `write:config` | Modify upstreams, DoT, cache, rate limits, and DNSSEC |
+| `update_configuration` | `write:config` | Modify upstreams, DoT, cache, rate limits, and DNSSEC |
 | `get_help` | `read:health` | Built-in troubleshooting, permissions, and tips for autonomous agents |
 
 ## 🖥️ Admin Dashboard
@@ -275,13 +292,17 @@ In **Google Antigravity**, configure your ShieldDNS server in `antigravity.json`
 Access the dashboard at `https://your.domain/`.
 
 ### 🛡️ Setup Wizard
+
 On your first visit, a multi-step setup wizard will guide you through:
-1.  **Security**: Setting a strong administrative password (hashed with bcrypt).
-2.  **Upstream DNS**: Selecting your preferred DoT and standard DNS providers.
-3.  **Protection**: Choosing from a curated catalog of industry-standard blocklists.
+
+1. **Security**: Setting a strong administrative password (hashed with bcrypt).
+2. **Upstream DNS**: Selecting your preferred DoT and standard DNS providers.
+3. **Protection**: Choosing from a curated catalog of industry-standard blocklists.
 
 ### 📊 Advanced Analytics
+
 ShieldDNS now stores your query history in a persistent SQLite database:
+
 - **Query History**: View the last 100 queries or search through historical data.
 - **Top Blocked Domains**: identify the most aggressive trackers on your network.
 - **Top Clients**: See which devices are generating the most traffic.
@@ -297,12 +318,14 @@ ShieldDNS now stores your query history in a persistent SQLite database:
 ShieldDNS allows you to permanently block any individual client IP address from using your DNS server — directly from the Admin UI, without editing any configuration files.
 
 **How it works:**
+
 1. In the **Query Log** or **Top Clients** view, click on any client IP to open the **Client Details** modal.
 2. In the modal header, click **🚫 Block Client** to immediately prevent that IP from receiving DNS responses.
 3. The IP is added to the `blocked_clients` list in your configuration and takes effect instantly via a CoreDNS ACL rule update.
 4. To reverse the action, re-open the same Client Details modal and click **✅ Unblock Client**.
 
 **Technical details:**
+
 - Blocked IPs are stored in `config.json` under `blocked_clients` and survive container restarts.
 - The `blocked_clients_info` field tracks the exact timestamp and context (e.g., manual vs auto-blocked).
 - Enforcement is handled by CoreDNS's built-in `acl` plugin using `block net <IP>` directives.
@@ -315,6 +338,7 @@ ShieldDNS monitors traffic in real-time to detect anomalous patterns and automat
 
 **How it works:**
 The engine uses sliding-window tracking in-memory (cleaned up efficiently via background routines) to measure traffic against four thresholds:
+
 1. **Domain Flood**: A single client requests the exact same domain (excluding common infrastructure like Google/Apple) ≥ 300 times in 60 seconds (`auto:domain_flood`).
 2. **Rate Limit**: A single client requests ≥ 1000 total DNS queries in 60 seconds (`auto:rate_limit`).
 3. **NXDOMAIN Flood (DGA Bots)**: A client triggers ≥ 300 NXDOMAIN (Domain Not Found) responses in 60 seconds, indicative of malware searching for randomized domains (`auto:nxdomain_flood`).
@@ -325,7 +349,9 @@ When a threshold is exceeded, the client IP is instantly blocked, and a warning 
 *This feature is **ON** by default but can be disabled via the Settings toggle.*
 
 ### 🏳️ Custom Rules
+
 Immediately take control of your network without managing external lists:
+
 - **Custom Blocklist**: Instantly block any domain (e.g., `tiktok.com`). Paste a full URL — it's auto-sanitized to a clean domain.
 - **Custom Allowlist**: Ensure critical domains are never blocked.
 - **1-Click Allow/Block**: Act on any domain directly from the live Query Log without copy-pasting.
@@ -337,6 +363,7 @@ Immediately take control of your network without managing external lists:
 - **Simple vs. Advanced Mode & Guided Help Drawer**: Global UI mode toggle (`Simple` vs. `Advanced`), slide-out `?` help drawer with inline SVG packet-flow diagrams, chart change markers (annotations), a full-screen **Wall / Kiosk Display** (`#/wall`), an **Agent Plan/Apply Inbox**, and a **Redacted Support Package** (`.zip`) exporter.
 
 ### ⚡ Optimization & Health
+
 - **Intelligent Caching**: Large 10k entry cache reduces upstream lookups.
 - **IP Info Caching**: In-memory caching for GeoIP and Reverse DNS lookups (cached for 24h) to ensure zero-latency UI interaction.
 - **Prefetching**: ShieldDNS proactively refreshes popular records before they expire.
@@ -352,43 +379,54 @@ Immediately take control of your network without managing external lists:
 - **Streaming Blocklist Downloader**: Lists are processed line-by-line via streaming (not loaded fully into RAM) — critical for low-memory hardware like Raspberry Pi 3/4.
 - **Structured Log Parsing**: Uses CoreDNS structured log format for robust, format-change-resistant query parsing.
 
-
 ## 📱 Client Configuration
 
 ### DoT (DNS-over-TLS) & DoQ (DNS-over-QUIC) - Port 853
+
 - **Android**: Scan the QR code on the public landing page, or manually go to **Settings > Network > Private DNS** and enter your domain (e.g., `dns.example.com`). Modern Android versions will automatically attempt DoT first. For DoQ, use a supporting app like *Nebulo* or *Personal DNS Filter*.
 - **iOS/macOS**: Download the `.mobileconfig` from your ShieldDNS dashboard. It implements both DoT and DoH. For native DoQ, ensure you are on iOS 17+.
 
 ### ⚡ Setup DNS-over-QUIC (DoQ)
+
 DNS-over-QUIC is the fastest encrypted protocol as it eliminates TCP head-of-line blocking by using UDP/443. ShieldDNS supports it natively on **port 853 (UDP)**.
 
 #### **Android (Advanced)**
+
 Standard "Private DNS" uses DoT. To use **DoQ** for superior performance on mobile data:
-1.  **Install**: [Google Intra](https://play.google.com/store/apps/details?id=app.intra) or [AdGuard for Android](https://adguard.com/).
-2.  **Configure**: In the app settings, add a custom server using the QUIC scheme:
+
+1. **Install**: [Google Intra](https://play.google.com/store/apps/details?id=app.intra) or [AdGuard for Android](https://adguard.com/).
+2. **Configure**: In the app settings, add a custom server using the QUIC scheme:
     `quic://your.domain:853`
 
 #### **iOS 17+ (Native)**
+
 For native DoQ support on modern iPhones:
-1.  Ensure **Port 853 (UDP)** is open in your firewall.
-2.  **App Approach**: Use [DNSecure](https://apps.apple.com/app/dnsecure/id1531065103). Add a "DNS-over-QUIC" configuration and enter your domain.
-3.  **Profile Approach**: The `.mobileconfig` generated by ShieldDNS includes a DoQ payload. If you are on iOS 17+, it will automatically be available in **Settings > VPN & Device Management > DNS**.
+
+1. Ensure **Port 853 (UDP)** is open in your firewall.
+2. **App Approach**: Use [DNSecure](https://apps.apple.com/app/dnsecure/id1531065103). Add a "DNS-over-QUIC" configuration and enter your domain.
+3. **Profile Approach**: The `.mobileconfig` generated by ShieldDNS includes a DoQ payload. If you are on iOS 17+, it will automatically be available in **Settings > VPN & Device Management > DNS**.
 
 #### **Desktop (AdGuard Home/CoreDNS)**
+
 If using ShieldDNS as an upstream for another server:
 `quic://your.domain:853`
 
 ### OpenWrt Integration (Best Practices)
+
 If you host ShieldDNS publicly and want to route your entire home network through it via an OpenWrt router, follow these steps:
 
 #### 1. Configure DNS Forwarding
+
 Navigate to **Network > DHCP and DNS** in LuCI:
+
 - **DNS forwardings**: Enter the IP of your ShieldDNS server (e.g., `94.31.75.54`).
 - **Fallback**: Add a secondary DNS server (e.g., `1.1.1.1`) as a second entry.
 - **Strict Order**: (Optional) In the **Advanced Settings** tab, check `Strict Order` to ensure ShieldDNS is always tried first.
 
 #### 2. Enforce ShieldDNS (DNS Hijacking)
+
 To prevent devices from bypassing ShieldDNS by using hardcoded DNS servers (like 8.8.8.8), add a NAT rule under **Network > Firewall > Traffic Rules > DNAT**:
+
 - **Protocol**: `UDP`, `TCP`
 - **Source zone**: `lan`
 - **Destination port**: `53`
@@ -399,11 +437,13 @@ To prevent devices from bypassing ShieldDNS by using hardcoded DNS servers (like
 This forces all DNS traffic on your network to go through the router's DNSmasq, which then forwards it to ShieldDNS.
 
 ## 🛡️ Technical Hardening
+
 ShieldDNS is built for extreme reliability in production environments:
-1.  **Graceful Shutdown**: SIGTERM/SIGINT handling ensures all buffered logs are flushed to SQLite and connections are closed safely, preventing data corruption.
-2.  **IPv6 Robustness**: Native support for IPv6 client IP extraction using `net.SplitHostPort`.
-3.  **Brute-Force Protection**: Intelligent rate-limiting on the `/api/login` endpoint (max 5 attempts/min/IP).
-4.  **Modern TLS**: Enforced AEAD-only cipher suites (TLS 1.2/1.3) for all management and DNS-over-TLS endpoints.
+
+1. **Graceful Shutdown**: SIGTERM/SIGINT handling ensures all buffered logs are flushed to SQLite and connections are closed safely, preventing data corruption.
+2. **IPv6 Robustness**: Native support for IPv6 client IP extraction using `net.SplitHostPort`.
+3. **Brute-Force Protection**: Intelligent rate-limiting on the `/api/login` endpoint (max 5 attempts/min/IP).
+4. **Modern TLS**: Enforced AEAD-only cipher suites (TLS 1.2/1.3) for all management and DNS-over-TLS endpoints.
 
 ## 🔐 Multi-Factor Authentication (MFA)
 
@@ -413,6 +453,7 @@ ShieldDNS supports industry-standard Multi-Factor Authentication to protect your
 - **Passkeys (WebAuthn)**: Use hardware security keys (YubiKey), biometric login (TouchID, FaceID), or OS-native passkeys (Windows Hello, iCloud Keychain).
 
 ### **How to enable MFA:**
+
 1. Navigate to **Settings > Security**.
 2. Click **Set Up MFA**.
 3. Scan the QR code with your Authenticator App.
@@ -423,9 +464,10 @@ ShieldDNS supports industry-standard Multi-Factor Authentication to protect your
 > **Domain Requirement**: To use Passkeys (WebAuthn), your ShieldDNS server **must** be accessed via a valid domain (e.g., `dns.example.com`) and served over HTTPS. WebAuthn will not work on plain IP addresses.
 
 ## 🛡️ Security Best Practices
-1.  **Password**: Use a strong, unique password for the Admin UI.
-2.  **Certificates**: Use valid Let's Encrypt certificates for both DoT and the Admin UI.
-3.  **Firewall**: Only expose ports 53, 443, and 853.
+
+1. **Password**: Use a strong, unique password for the Admin UI.
+2. **Certificates**: Use valid Let's Encrypt certificates for both DoT and the Admin UI.
+3. **Firewall**: Only expose ports 53, 443, and 853.
 
 ## 📋 Blocklist Recommendations
 
@@ -442,6 +484,8 @@ The preset catalog is organized by category. For most home users, the following 
 
 > [!WARNING]
 > **Avoid enabling multiple large lists in the same category at once** (e.g., HaGeZi Normal + OISD Full + AdGuard Main). These lists overlap heavily — using all three triples your RAM consumption without adding meaningful coverage.
+
+<!-- -->
 
 > [!TIP]
 > **UI Feedback**: When lists are downloading, real-time progress entries appear in the **System Logs** tab. On first setup with many large lists, the dashboard may take 1–2 minutes to populate blocklist data — this is normal.
@@ -484,7 +528,6 @@ go test ./... -run TestProcessList_StreamingMemoryEfficiency -v
 
 ## 🏠 Home Assistant Integration
 
-
 ShieldDNS has full first-class Home Assistant support:
 
 - **Official HA Addon** (run ShieldDNS directly inside Home Assistant with Ingress support):
@@ -506,10 +549,12 @@ ShieldDNS stands on the shoulders of giants. We would like to express our profou
 **ShieldDNS** is released under the **[ShieldDNS Personal & Internal Commercial License](LICENSE)**.
 
 ✅ **Allowed (Free)**:
+
 - Personal and home usage.
 - Internal business/company usage to protect your own networks or employees.
 
 ❌ **Prohibited (Without Permission)**:
+
 - Commercial hosted services (e.g., offering ShieldDNS as a paid cloud service or SaaS).
 - Reselling the software or packaging it into a commercial product for profit.
 

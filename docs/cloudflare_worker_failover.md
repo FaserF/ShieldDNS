@@ -6,8 +6,7 @@ This guide demonstrates how to configure high availability (HA), automatic healt
 
 ## 🎯 Architecture Overview
 
-```
-                          [ Client Devices ]
+```text
                        (DoH / Browser / Mobile)
                                   │
                                   ▼
@@ -51,6 +50,7 @@ Not all DNS protocols can be proxied through Cloudflare Workers. Cloudflare Work
 
 > [!NOTE]
 > **Recommended Dual-Stack Redundancy Setup:**
+>
 > - **For Browsers & DoH/DoH3 Mobile Clients:** Point client configuration to `https://worker.yourdomain.com/dns-query`.
 > - **For Android Private DNS (DoT) & Raw DNS Clients:** Configure your apex or subdomain (e.g. `dns.yourdomain.com`) with **two A/AAAA records** pointing directly to both server IPs (`dns1` and `dns2`). Android and modern OS resolver stacks automatically race and failover between multiple IP addresses.
 > - **Internal Cluster Sync:** ShieldDNS Primary-Replica synchronization operates independently over HTTPS `/api/cluster/...` and is always fully functional regardless of the client DNS transport.
@@ -70,17 +70,21 @@ Not all DNS protocols can be proxied through Cloudflare Workers. Cloudflare Work
 ## ⚙️ Step 1: Configure ShieldDNS Cluster Settings
 
 ### 1. On the Primary Node (`dns1.yourdomain.com`)
+
 1. Log in to the Admin Dashboard.
 2. Go to **Settings** &rarr; **Cluster & Multi-Node**.
 3. Set **Cluster Role** to `Primary (Central Configuration Master)`.
 4. Enter your Cloudflare Worker hostname in **Cloudflare Worker Dispatcher Domain**:
-   ```
+
+   ```text
    worker.yourdomain.com
    ```
+
 5. Click **Save Configuration**.
 6. Under **Access & Security**, create an API Key with `cluster:sync` (or Cluster Sync) permission. Save the generated key.
 
 ### 2. On the Secondary Node (`dns2.yourdomain.com`)
+
 1. Log in to the Admin Dashboard.
 2. Go to **Settings** &rarr; **Cluster & Multi-Node**.
 3. Set **Cluster Role** to `Secondary / Replica`.
@@ -99,6 +103,7 @@ Not all DNS protocols can be proxied through Cloudflare Workers. Cloudflare Work
 ### Option A: Using Wrangler CLI
 
 Create a new Wrangler project:
+
 ```bash
 npm create cloudflare@latest shielddns-dispatcher -- --type hello-world
 cd shielddns-dispatcher
@@ -361,6 +366,7 @@ async function handleLanding(request) {
 ```
 
 ### Option B: Using the Cloudflare Web Dashboard
+
 1. Log in to your Cloudflare Dashboard &rarr; **Workers & Pages**.
 2. Click **Create application** &rarr; **Create Worker**.
 3. Name it (e.g. `shielddns-dispatcher`) and click **Deploy**.
@@ -388,7 +394,7 @@ Configure your devices to use the Cloudflare Worker domain:
 The Worker provides clean shortcuts for quick management:
 
 | Path | Destination | Description |
-|---|---|---|
+| --- | --- | --- |
 | `https://worker.yourdomain.com/master` | `https://dns1.yourdomain.com/admin/` | Direct redirect to Primary Admin UI |
 | `https://worker.yourdomain.com/primary` | `https://dns1.yourdomain.com/admin/` | Alias for Primary Admin UI |
 | `https://worker.yourdomain.com/slave` | `https://dns2.yourdomain.com/admin/` | Direct redirect to Secondary/Replica Admin UI |
