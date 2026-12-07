@@ -107,8 +107,8 @@ var (
 	policySnapshotPtr      atomic.Pointer[PolicySnapshot]
 	policyProxyOnce        sync.Once
 	policyProxyPort        = "5354"
-	policyProxyLANPort     = "5355"
-	policyProxyTailnetPort = "5356"
+	policyProxyLANPort     = "15355"
+	policyProxyTailnetPort = "15356"
 	policyUDPClient        = &dns.Client{Timeout: 4 * time.Second}
 	policyTCPClient        = &dns.Client{Net: "tcp", Timeout: 4 * time.Second}
 	tailnetV4Net           *net.IPNet

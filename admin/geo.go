@@ -89,12 +89,12 @@ func syncCountryIPs(countryCode string) error {
 		dir := getGeoCacheDir()
 		_ = os.MkdirAll(dir, 0755)
 		dest := filepath.Join(dir, countryCode+".zone")
-		tmp := dest + ".tmp"
-		out, err := os.Create(tmp)
+		out, err := os.CreateTemp(dir, countryCode+".zone.*.tmp")
 		if err != nil {
 			resp.Body.Close()
 			return err
 		}
+		tmp := out.Name()
 		_, copyErr := io.Copy(out, resp.Body)
 		closeErr := out.Close()
 		resp.Body.Close()
