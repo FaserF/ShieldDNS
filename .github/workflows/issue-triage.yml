@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   triage:
-    uses: FaserF/repo-template/.github/workflows/reusable-issue-triage.yml@80885931a5ba5c1da7d5afe405f6e2ae8ae98a9a # v1.2.1
+    uses: FaserF/repo-template/.github/workflows/reusable-issue-triage.yml@bef0fcfe96d8ca84c2af28c77868826a3aa09a6c # v1.3.5
     with:
       auto_openhands: true
     secrets: inherit
