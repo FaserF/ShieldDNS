@@ -16,8 +16,9 @@ permissions:
   contents: read
   pull-requests: write
   issues: write
+  actions: write
 
 jobs:
   bot:
-    uses: FaserF/repo-template/.github/workflows/reusable-hermes-bot.yml@d8909a99a5f45948e1c2a6be1595738bdca7cf9e # v1.3.6
+    uses: FaserF/repo-template/.github/workflows/reusable-hermes-bot.yml@v1
     secrets: inherit
