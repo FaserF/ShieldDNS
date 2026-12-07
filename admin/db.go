@@ -106,6 +106,15 @@ func parseMySQLDSN(rawURL string) (string, error) {
 	if !q.Has("time_zone") {
 		q.Set("time_zone", "'+00:00'")
 	}
+	if !q.Has("timeout") {
+		q.Set("timeout", "10s")
+	}
+	if !q.Has("readTimeout") {
+		q.Set("readTimeout", "30s")
+	}
+	if !q.Has("writeTimeout") {
+		q.Set("writeTimeout", "30s")
+	}
 	return fmt.Sprintf("%s@tcp(%s:%s)/%s?%s", auth, host, port, dbName, q.Encode()), nil
 }
 
@@ -304,8 +313,9 @@ func initDB() {
 		}
 
 		db.SetMaxOpenConns(25)
-		db.SetMaxIdleConns(10)
-		db.SetConnMaxLifetime(10 * time.Minute)
+		db.SetMaxIdleConns(5)
+		db.SetConnMaxLifetime(5 * time.Minute)
+		db.SetConnMaxIdleTime(2 * time.Minute)
 
 		for attempt := 1; attempt <= 15; attempt++ {
 			if err = db.Ping(); err == nil {
