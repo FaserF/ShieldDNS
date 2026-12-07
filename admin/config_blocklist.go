@@ -68,7 +68,7 @@ func runBlocklistUpdate(cfg *Config, restartCore bool, cacheOnly bool) bool {
 	if cacheOnly {
 		anyCached := false
 		for _, r := range blockResults {
-			if r.Err == nil && (r.CachePath != "" || r.LocalFile != "") {
+			if r != nil && r.Err == nil && (r.CachePath != "" || r.LocalFile != "") {
 				anyCached = true
 				break
 			}
@@ -98,8 +98,12 @@ func runBlocklistUpdate(cfg *Config, restartCore bool, cacheOnly bool) bool {
 			continue
 		}
 		res := blockResults[i]
-		if res.Err != nil {
-			slog.Warn("Skipping blocklist due to fetch error", "name", list.Name, "error", res.Err)
+		if res == nil || res.Err != nil {
+			var errVal interface{}
+			if res != nil {
+				errVal = res.Err
+			}
+			slog.Warn("Skipping blocklist due to fetch error", "name", list.Name, "error", errVal)
 			continue
 		}
 		list.RemoteUpdatedAt = res.RemoteUpdatedAt
@@ -142,8 +146,12 @@ func runBlocklistUpdate(cfg *Config, restartCore bool, cacheOnly bool) bool {
 			continue
 		}
 		res := allowResults[i]
-		if res.Err != nil {
-			slog.Warn("Skipping allowlist due to fetch error", "name", list.Name, "error", res.Err)
+		if res == nil || res.Err != nil {
+			var errVal interface{}
+			if res != nil {
+				errVal = res.Err
+			}
+			slog.Warn("Skipping allowlist due to fetch error", "name", list.Name, "error", errVal)
 			continue
 		}
 		list.RemoteUpdatedAt = res.RemoteUpdatedAt

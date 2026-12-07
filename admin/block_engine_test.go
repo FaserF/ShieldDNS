@@ -184,3 +184,30 @@ func TestBlockListCacheRoundTripAnd304(t *testing.T) {
 		t.Fatalf("expected exactly 2 HTTP requests (cacheOnly must not hit network), got %d", hits.Load())
 	}
 }
+
+func TestHydrateBlockEngineFromCache_DisabledAndEmpty(t *testing.T) {
+	tmpDir := t.TempDir()
+	oldDataDir := DataDir
+	oldCacheDir := listCacheDir
+	DataDir = tmpDir
+	listCacheDir = filepath.Join(tmpDir, "list_cache")
+	defer func() {
+		DataDir = oldDataDir
+		listCacheDir = oldCacheDir
+	}()
+
+	cfg := &Config{
+		SmartBlockEngineEnabled: true,
+		ListCacheEnabled:        true,
+		Lists: []List{
+			{Name: "DisabledList", URL: "https://example.invalid/disabled.txt", Enabled: false},
+			{Name: "UncachedList", URL: "https://example.invalid/uncached.txt", Enabled: true},
+		},
+		Allowlists: []List{
+			{Name: "DisabledAllow", URL: "https://example.invalid/allow.txt", Enabled: false},
+		},
+	}
+	if hydrateBlockEngineFromCache(cfg) {
+		t.Fatal("expected false when only disabled or uncached lists exist")
+	}
+}
