@@ -445,6 +445,51 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		if newConfig.RetentionDays == 0 {
 			newConfig.RetentionDays = config.RetentionDays
 		}
+		if newConfig.ListFetchConcurrency <= 0 {
+			newConfig.ListFetchConcurrency = config.ListFetchConcurrency
+			if newConfig.ListFetchConcurrency <= 0 {
+				newConfig.ListFetchConcurrency = 6
+			}
+		} else if newConfig.ListFetchConcurrency > 32 {
+			newConfig.ListFetchConcurrency = 32
+		}
+		if newConfig.NegativeCacheTTLSeconds < 0 {
+			newConfig.NegativeCacheTTLSeconds = 0
+		} else if newConfig.NegativeCacheTTLSeconds > 3600 {
+			newConfig.NegativeCacheTTLSeconds = 3600
+		}
+		if newConfig.ReplicaRetentionDays < 0 {
+			newConfig.ReplicaRetentionDays = 0
+		} else if newConfig.ReplicaRetentionDays > 365 {
+			newConfig.ReplicaRetentionDays = 365
+		}
+		if newConfig.MaxQueryRows < 0 {
+			newConfig.MaxQueryRows = 0
+		} else if newConfig.MaxQueryRows > 0 && newConfig.MaxQueryRows < 50000 {
+			newConfig.MaxQueryRows = 50000
+		} else if newConfig.MaxQueryRows > 10000000 {
+			newConfig.MaxQueryRows = 10000000
+		}
+		if newConfig.StatsRefreshIntervalSeconds <= 0 {
+			newConfig.StatsRefreshIntervalSeconds = config.StatsRefreshIntervalSeconds
+			if newConfig.StatsRefreshIntervalSeconds <= 0 {
+				newConfig.StatsRefreshIntervalSeconds = 300
+			}
+		} else if newConfig.StatsRefreshIntervalSeconds < 30 {
+			newConfig.StatsRefreshIntervalSeconds = 30
+		} else if newConfig.StatsRefreshIntervalSeconds > 3600 {
+			newConfig.StatsRefreshIntervalSeconds = 3600
+		}
+		if newConfig.NextDNSQuotaSyncIntervalMinutes <= 0 {
+			newConfig.NextDNSQuotaSyncIntervalMinutes = config.NextDNSQuotaSyncIntervalMinutes
+			if newConfig.NextDNSQuotaSyncIntervalMinutes <= 0 {
+				newConfig.NextDNSQuotaSyncIntervalMinutes = 60
+			}
+		} else if newConfig.NextDNSQuotaSyncIntervalMinutes < 5 {
+			newConfig.NextDNSQuotaSyncIntervalMinutes = 5
+		} else if newConfig.NextDNSQuotaSyncIntervalMinutes > 1440 {
+			newConfig.NextDNSQuotaSyncIntervalMinutes = 1440
+		}
 		if !newConfig.MFAEnabled {
 			newConfig.MFAEnabled = config.MFAEnabled
 		}
@@ -569,6 +614,12 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 			newConfig.NextDNSProfileID, newConfig.NextDNSAPIKey, newConfig.NextDNSMonthlyLimit = config.NextDNSProfileID, config.NextDNSAPIKey, config.NextDNSMonthlyLimit
 			newConfig.NextDNSYouTube, newConfig.NextDNSReddit = config.NextDNSYouTube, config.NextDNSReddit
 			newConfig.Upstreams, newConfig.UpstreamDoT = config.Upstreams, config.UpstreamDoT
+			newConfig.SmartBlockEngineEnabled, newConfig.AutoCompressBlocklists = config.SmartBlockEngineEnabled, config.AutoCompressBlocklists
+			newConfig.ListCacheEnabled, newConfig.ListFetchConcurrency = config.ListCacheEnabled, config.ListFetchConcurrency
+			newConfig.PolicyProxyFastMappings, newConfig.NegativeCacheTTLSeconds = config.PolicyProxyFastMappings, config.NegativeCacheTTLSeconds
+			newConfig.GeoACLPrivateFastAllow, newConfig.GeoBlockOnReplicas = config.GeoACLPrivateFastAllow, config.GeoBlockOnReplicas
+			newConfig.CNAMECloakingEnabled = config.CNAMECloakingEnabled
+			newConfig.NextDNSQuotaSyncIntervalMinutes = config.NextDNSQuotaSyncIntervalMinutes
 			if newConfig.WebhookURL == "" && config.WebhookURL != "" {
 				newConfig.WebhookURL = config.WebhookURL
 				newConfig.WebhookToken = config.WebhookToken
@@ -607,6 +658,12 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 
 		updateCorefile()
 		restartCoreDNS() // Ensure Corefile changes (ACL) are applied
+		ReloadPolicySnapshot()
+		InvalidateNextDNSPatternCache()
+		if config.SmartBlockEngineEnabled != configHold.SmartBlockEngineEnabled ||
+			config.AutoCompressBlocklists != configHold.AutoCompressBlocklists {
+			go reloadRulesFastNoLock(config.Clone())
+		}
 		RecordAnnotation("config", "admin", "System configuration saved")
 		go syncNativeVPN(config.Clone())
 		initWebAuthn() // Update WebAuthn RPID if domain changed

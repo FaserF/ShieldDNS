@@ -17,12 +17,15 @@ import (
 var coreDNSEverStarted atomic.Bool
 
 type CorefileData struct {
-	DNSPort            string
-	DOTPort            string
-	InternalDOHPort    string
-	InternalEnginePort string
-	InternalPolicyPort string
-	DNSSEC             bool
+	DNSPort                   string
+	DOTPort                   string
+	InternalDOHPort           string
+	InternalEnginePort        string
+	InternalPolicyPort        string
+	InternalPolicyLANPort     string
+	InternalPolicyTailnetPort string
+	EnablePolicyViews         bool
+	DNSSEC                    bool
 	ServeStale         bool
 	Upstreams          string
 	TLSServerName      string
@@ -48,7 +51,7 @@ const CorefileTemplate = `{{.RoutingBlocks}}
     reload 10s
     {{if .FilteringEnabled}}
     hosts {{.HostsPath}} {
-        reload 0
+        reload 30s
         fallthrough
     }
     {{end}}
@@ -69,6 +72,32 @@ const CorefileTemplate = `{{.RoutingBlocks}}
     }
     errors
 }
+
+{{if .EnablePolicyViews}}
+.:{{.DNSPort}} {
+    view tailnet {
+        expr incidr(client_ip(), '100.64.0.0/10') || incidr(client_ip(), 'fd7a:115c:a1e0::/48')
+    }
+    metadata
+    forward . 127.0.0.1:{{.InternalPolicyTailnetPort}} {
+        expire 10s
+    }
+    log . "{remote} {type} {name} {rcode} {>rflags} {duration} \"{>User-Agent}\" \"{>X-Real-IP}\""
+    errors
+}
+
+.:{{.DNSPort}} {
+    view lan {
+        expr incidr(client_ip(), '192.168.0.0/16') || incidr(client_ip(), '10.0.0.0/8') || incidr(client_ip(), '172.16.0.0/12') || incidr(client_ip(), 'fc00::/7') || incidr(client_ip(), 'fe80::/10')
+    }
+    metadata
+    forward . 127.0.0.1:{{.InternalPolicyLANPort}} {
+        expire 10s
+    }
+    log . "{remote} {type} {name} {rcode} {>rflags} {duration} \"{>User-Agent}\" \"{>X-Real-IP}\""
+    errors
+}
+{{end}}
 
 .:{{.DNSPort}} {
     metadata

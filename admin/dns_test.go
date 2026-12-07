@@ -294,6 +294,7 @@ func TestUpdateCorefileTemplate(t *testing.T) {
 	configLock.Lock()
 	oldConfig := config.Clone()
 	config.Upstreams = []string{"1.1.1.1"}
+	config.PolicyProxyFastMappings = false
 	config.PreferEncrypted = false
 	config.DNSSECEnabled = true
 	config.ServeStale = true
@@ -413,6 +414,7 @@ func TestUpdateCorefileWildcardTemplates(t *testing.T) {
 	configLock.Lock()
 	oldConfig := config.Clone()
 	config.Upstreams = []string{"1.1.1.1"}
+	config.PolicyProxyFastMappings = false
 	config.CustomMappings = map[string]string{
 		"*.tailnet.fabiseitz.de":    "100.64.0.1",
 		"ha.tailnet.fabiseitz.de":   "100.64.0.2",

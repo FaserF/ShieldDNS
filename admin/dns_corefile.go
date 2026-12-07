@@ -157,17 +157,30 @@ func updateCorefile() bool {
 	if internalPolicyPort == "" {
 		internalPolicyPort = policyProxyPort
 	}
+	internalPolicyLANPort := os.Getenv("INTERNAL_POLICY_LAN_PORT")
+	if internalPolicyLANPort == "" {
+		internalPolicyLANPort = policyProxyLANPort
+	}
+	internalPolicyTailnetPort := os.Getenv("INTERNAL_POLICY_TAILNET_PORT")
+	if internalPolicyTailnetPort == "" {
+		internalPolicyTailnetPort = policyProxyTailnetPort
+	}
+	enablePolicyViews := true
 	if os.Getenv("DISABLE_POLICY_PROXY") == "true" {
 		internalPolicyPort = internalEnginePort
+		enablePolicyViews = false
 	}
 
 	data := CorefileData{
-		DNSPort:            dnsPort,
-		DOTPort:            dotPort,
-		InternalDOHPort:    internalDOHPort,
-		InternalEnginePort: internalEnginePort,
-		InternalPolicyPort: internalPolicyPort,
-		DNSSEC:             cfg.DNSSECEnabled,
+		DNSPort:                   dnsPort,
+		DOTPort:                   dotPort,
+		InternalDOHPort:           internalDOHPort,
+		InternalEnginePort:        internalEnginePort,
+		InternalPolicyPort:        internalPolicyPort,
+		InternalPolicyLANPort:     internalPolicyLANPort,
+		InternalPolicyTailnetPort: internalPolicyTailnetPort,
+		EnablePolicyViews:         enablePolicyViews,
+		DNSSEC:                    cfg.DNSSECEnabled,
 		ServeStale:         cfg.ServeStale,
 		Upstreams:          upstreamStr,
 		TLSServerName:      dotServerName,
@@ -423,6 +436,10 @@ func getRoutingZoneBlocks(cfg *Config, dnsPort, dotPort, dohPort string, hasCert
 		groupedDomains[k] = append(groupedDomains[k], matchDomain)
 	}
 
+	negTTL := cfg.NegativeCacheTTLSeconds
+	if negTTL < 0 {
+		negTTL = 300
+	}
 	enginePort := getInternalEnginePort()
 	for _, k := range groupKeys {
 		domains := groupedDomains[k]
@@ -439,7 +456,11 @@ func getRoutingZoneBlocks(cfg *Config, dnsPort, dotPort, dohPort string, hasCert
 		sb.WriteString("    cache 3600 {\n        success 20000\n        denial 1000\n        prefetch 1 1m 10%\n        serve_stale 1h\n    }\n")
 		for _, d := range domains {
 			// Suppress HTTPS/SVCB (type 65) for geo/NextDNS zones to prevent HTTP/3 direct handshake bypass and NextDNS FORMERR
-			sb.WriteString(fmt.Sprintf("    template IN HTTPS %s {\n        rcode NOERROR\n    }\n", d))
+			sb.WriteString(fmt.Sprintf("    template IN HTTPS %s {\n        rcode NOERROR\n", d))
+			if negTTL > 0 {
+				sb.WriteString(fmt.Sprintf("        authority \"%s %d IN SOA ns.shielddns.local. hostmaster.shielddns.local. 1 3600 600 86400 %d\"\n", d, negTTL, negTTL))
+			}
+			sb.WriteString("    }\n")
 		}
 		sb.WriteString(fmt.Sprintf("    forward . %s {\n        health_check 10s\n        expire 60s\n        max_concurrent 1000\n        policy sequential\n", k.upstreamStr))
 		if k.tlsServerName != "" {
@@ -459,6 +480,10 @@ func getTemplateBlocks(cfg *Config) string {
 
 	var sb strings.Builder
 
+	negTTL := cfg.NegativeCacheTTLSeconds
+	if negTTL < 0 {
+		negTTL = 300
+	}
 	// 1. SmartDNS / Geo-Proxy Redirection Blocks (YouTube Ad-Free & VPN Geo-Routed Domains)
 	geoZonesSet := make(map[string]bool)
 	geoIP := GetEffectiveGeoProxyIP(cfg)
@@ -471,23 +496,43 @@ func getTemplateBlocks(cfg *Config) string {
 				sb.WriteString(fmt.Sprintf("    template IN AAAA %s {\n", zone))
 				sb.WriteString(fmt.Sprintf("        answer \"{{ .Name }} 60 IN AAAA %s\"\n", geoIP))
 				sb.WriteString("    }\n")
-				sb.WriteString(fmt.Sprintf("    template IN A %s {\n        rcode NOERROR\n    }\n", zone))
+				sb.WriteString(fmt.Sprintf("    template IN A %s {\n        rcode NOERROR\n", zone))
+				if negTTL > 0 {
+					sb.WriteString(fmt.Sprintf("        authority \"%s %d IN SOA ns.shielddns.local. hostmaster.shielddns.local. 1 3600 600 86400 %d\"\n", zone, negTTL, negTTL))
+				}
+				sb.WriteString("    }\n")
 			} else {
 				sb.WriteString(fmt.Sprintf("    template IN A %s {\n", zone))
 				sb.WriteString(fmt.Sprintf("        answer \"{{ .Name }} 60 IN A %s\"\n", geoIP))
 				sb.WriteString("    }\n")
 				// Suppress AAAA and HTTPS (type 65 / QUIC) so Smart TVs & mobile apps connect via IPv4 TLS:443 to the SNI Geo-Proxy
-				sb.WriteString(fmt.Sprintf("    template IN AAAA %s {\n        rcode NOERROR\n    }\n", zone))
+				sb.WriteString(fmt.Sprintf("    template IN AAAA %s {\n        rcode NOERROR\n", zone))
+				if negTTL > 0 {
+					sb.WriteString(fmt.Sprintf("        authority \"%s %d IN SOA ns.shielddns.local. hostmaster.shielddns.local. 1 3600 600 86400 %d\"\n", zone, negTTL, negTTL))
+				}
+				sb.WriteString("    }\n")
 			}
-			sb.WriteString(fmt.Sprintf("    template IN HTTPS %s {\n        rcode NOERROR\n    }\n", zone))
+			sb.WriteString(fmt.Sprintf("    template IN HTTPS %s {\n        rcode NOERROR\n", zone))
+			if negTTL > 0 {
+				sb.WriteString(fmt.Sprintf("        authority \"%s %d IN SOA ns.shielddns.local. hostmaster.shielddns.local. 1 3600 600 86400 %d\"\n", zone, negTTL, negTTL))
+			}
+			sb.WriteString("    }\n")
 		}
 	}
 
 	// Suppress HTTPS/SVCB (type 65) for core YouTube CDN & Innertube API domains to prevent >1s Android retry stalls
 	for _, d := range []string{"youtubei.googleapis.com", "ytimg.com", "ggpht.com", "gvt1.com", "gvt2.com", "googlevideo.com", "s.youtube.com"} {
 		if !geoZonesSet[d] {
-			sb.WriteString(fmt.Sprintf("    template IN HTTPS %s {\n        rcode NOERROR\n    }\n", d))
+			sb.WriteString(fmt.Sprintf("    template IN HTTPS %s {\n        rcode NOERROR\n", d))
+			if negTTL > 0 {
+				sb.WriteString(fmt.Sprintf("        authority \"%s %d IN SOA ns.shielddns.local. hostmaster.shielddns.local. 1 3600 600 86400 %d\"\n", d, negTTL, negTTL))
+			}
+			sb.WriteString("    }\n")
 		}
+	}
+
+	if cfg.PolicyProxyFastMappings && os.Getenv("DISABLE_POLICY_PROXY") != "true" {
+		return sb.String()
 	}
 
 	if len(cfg.CustomMappings) == 0 {

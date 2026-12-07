@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"os"
 	"regexp"
 	"strings"
 	"sync"
@@ -91,18 +92,33 @@ type PolicySnapshot struct {
 	blockPageIP       string
 	globalSafeSearch       bool
 	globalYTMode           string
-	localPTRUpstreamsCount int
-	engineAddr             string
-	compiledAt             time.Time
+	localPTRUpstreamsCount  int
+	engineAddr              string
+	compiledAt              time.Time
+	smartBlockEngine        bool
+	policyProxyFastMappings bool
+	negativeCacheTTL        uint32
+	exactMappings           map[string]compiledMappingTarget
+	wildcardMappings        []compiledWildcardMapping
+	hasSchedules            bool
 }
 
 var (
-	policySnapshotPtr atomic.Pointer[PolicySnapshot]
-	policyProxyOnce   sync.Once
-	policyProxyPort   = "5354"
-	policyUDPClient   = &dns.Client{Timeout: 4 * time.Second}
-	policyTCPClient   = &dns.Client{Net: "tcp", Timeout: 4 * time.Second}
+	policySnapshotPtr      atomic.Pointer[PolicySnapshot]
+	policyProxyOnce        sync.Once
+	policyProxyPort        = "5354"
+	policyProxyLANPort     = "5355"
+	policyProxyTailnetPort = "5356"
+	policyUDPClient        = &dns.Client{Timeout: 4 * time.Second}
+	policyTCPClient        = &dns.Client{Net: "tcp", Timeout: 4 * time.Second}
+	tailnetV4Net           *net.IPNet
+	tailnetV6Net           *net.IPNet
 )
+
+func init() {
+	_, tailnetV4Net, _ = net.ParseCIDR("100.64.0.0/10")
+	_, tailnetV6Net, _ = net.ParseCIDR("fd7a:115c:a1e0::/48")
+}
 
 // ReloadPolicySnapshot compiles the current Config and active schedule states into an atomic snapshot.
 func ReloadPolicySnapshot() {
@@ -120,25 +136,36 @@ func ReloadPolicySnapshot() {
 
 func compilePolicySnapshot(cfg *Config, now time.Time) *PolicySnapshot {
 	enginePort := getInternalEnginePort()
+	negTTL := uint32(300)
+	if cfg.NegativeCacheTTLSeconds >= 0 {
+		negTTL = uint32(cfg.NegativeCacheTTLSeconds)
+	}
+	exactMap, wildMap := compileCustomMappings(cfg)
 	snap := &PolicySnapshot{
-		activeSchedules:  make(map[string]ScheduleRule),
-		autoPTR:          make(map[string]string),
-		clientBlock:      make(map[string]map[string]struct{}),
-		clientAllow:      make(map[string]map[string]struct{}),
-		clientUpstreams:  make(map[string]string),
-		blockedClients:      make(map[string]struct{}),
-		clusterRole:         cfg.ClusterRole,
-		clusterInstanceType: cfg.ClusterInstanceType,
-		cnameCloaking:       cfg.CNAMECloakingEnabled,
-		filteringEnabled:  cfg.FilteringEnabled,
-		filterAAAA:        cfg.FilterAAAA,
-		filterAAAADomains: append([]string(nil), cfg.FilterAAAADomains...),
-		blockPageIP:       cfg.BlockPageIP,
-		globalSafeSearch:       cfg.SafeSearchEnabled,
-		globalYTMode:           cfg.YouTubeRestriction,
-		localPTRUpstreamsCount: len(cfg.LocalPTRUpstreams),
-		engineAddr:             "127.0.0.1:" + enginePort,
-		compiledAt:       now,
+		activeSchedules:         make(map[string]ScheduleRule),
+		autoPTR:                 make(map[string]string),
+		clientBlock:             make(map[string]map[string]struct{}),
+		clientAllow:             make(map[string]map[string]struct{}),
+		clientUpstreams:         make(map[string]string),
+		blockedClients:          make(map[string]struct{}),
+		clusterRole:             cfg.ClusterRole,
+		clusterInstanceType:     cfg.ClusterInstanceType,
+		cnameCloaking:           cfg.CNAMECloakingEnabled,
+		filteringEnabled:        cfg.FilteringEnabled,
+		filterAAAA:              cfg.FilterAAAA,
+		filterAAAADomains:       append([]string(nil), cfg.FilterAAAADomains...),
+		blockPageIP:             cfg.BlockPageIP,
+		globalSafeSearch:        cfg.SafeSearchEnabled,
+		globalYTMode:            cfg.YouTubeRestriction,
+		localPTRUpstreamsCount:  len(cfg.LocalPTRUpstreams),
+		engineAddr:              "127.0.0.1:" + enginePort,
+		compiledAt:              now,
+		smartBlockEngine:        cfg.SmartBlockEngineEnabled && os.Getenv("DISABLE_POLICY_PROXY") != "true",
+		policyProxyFastMappings: cfg.PolicyProxyFastMappings,
+		negativeCacheTTL:        negTTL,
+		exactMappings:           exactMap,
+		wildcardMappings:        wildMap,
+		hasSchedules:            len(cfg.Schedules) > 0,
 	}
 
 	for _, bc := range cfg.BlockedClients {
@@ -475,7 +502,7 @@ func StartPolicyProxy() {
 	policyProxyOnce.Do(func() {
 		ReloadPolicySnapshot()
 
-		// Refresh schedule active states every 15s
+		// Refresh schedule active states every 15s only when schedules exist
 		go func() {
 			ticker := time.NewTicker(15 * time.Second)
 			defer ticker.Stop()
@@ -484,38 +511,74 @@ func StartPolicyProxy() {
 				case <-appCtx.Done():
 					return
 				case <-ticker.C:
+					if cur := policySnapshotPtr.Load(); cur != nil && !cur.hasSchedules {
+						continue
+					}
 					ReloadPolicySnapshot()
 				}
 			}
 		}()
 
-		addr := "127.0.0.1:" + policyProxyPort
-		handler := dns.HandlerFunc(handlePolicyDNSRequest)
+		listeners := []struct {
+			port      string
+			defaultIP string
+			scope     string
+		}{
+			{port: policyProxyPort, defaultIP: "", scope: "default"},
+			{port: policyProxyLANPort, defaultIP: "192.168.0.1", scope: "lan"},
+			{port: policyProxyTailnetPort, defaultIP: "100.64.0.1", scope: "tailnet"},
+		}
+		if p := os.Getenv("INTERNAL_POLICY_PORT"); p != "" {
+			listeners[0].port = p
+		}
+		if p := os.Getenv("INTERNAL_POLICY_LAN_PORT"); p != "" {
+			listeners[1].port = p
+		}
+		if p := os.Getenv("INTERNAL_POLICY_TAILNET_PORT"); p != "" {
+			listeners[2].port = p
+		}
 
-		for _, netType := range []string{"udp", "tcp"} {
-			srv := &dns.Server{
-				Addr:    addr,
-				Net:     netType,
-				Handler: handler,
-			}
-			go func(nt string, s *dns.Server) {
-				slog.Info("DNS Policy Proxy listening", "net", nt, "addr", addr)
-				if err := s.ListenAndServe(); err != nil {
-					slog.Error("DNS Policy Proxy stopped", "net", nt, "error", err)
+		for _, l := range listeners {
+			addr := "127.0.0.1:" + l.port
+			handler := makePolicyDNSHandler(l.defaultIP)
+			for _, netType := range []string{"udp", "tcp"} {
+				srv := &dns.Server{
+					Addr:    addr,
+					Net:     netType,
+					Handler: handler,
 				}
-			}(netType, srv)
+				go func(nt, a, sc string, s *dns.Server) {
+					slog.Info("DNS Policy Proxy listening", "net", nt, "addr", a, "scope", sc)
+					if err := s.ListenAndServe(); err != nil {
+						slog.Error("DNS Policy Proxy stopped", "net", nt, "addr", a, "error", err)
+					}
+				}(netType, addr, l.scope, srv)
+			}
 		}
 	})
 }
 
 func handlePolicyDNSRequest(w dns.ResponseWriter, r *dns.Msg) {
-	clientIP := extractRemoteIP(w.RemoteAddr())
-	// Check ECS option if forwarded from local CoreDNS
-	if clientIP == "127.0.0.1" || clientIP == "::1" {
-		if ecsIP := extractECSClientIP(r); ecsIP != "" {
-			clientIP = ecsIP
+	makePolicyDNSHandler("")(w, r)
+}
+
+func makePolicyDNSHandler(defaultClientIP string) dns.HandlerFunc {
+	return func(w dns.ResponseWriter, r *dns.Msg) {
+		clientIP := extractRemoteIP(w.RemoteAddr())
+		// Check ECS option if forwarded from local CoreDNS
+		if clientIP == "127.0.0.1" || clientIP == "::1" {
+			if ecsIP := extractECSClientIP(r); ecsIP != "" {
+				clientIP = ecsIP
+			} else if defaultClientIP != "" {
+				clientIP = defaultClientIP
+			}
 		}
+
+		handlePolicyDNSWithClientIP(w, r, clientIP)
 	}
+}
+
+func handlePolicyDNSWithClientIP(w dns.ResponseWriter, r *dns.Msg, clientIP string) {
 
 	if len(r.Question) > 0 {
 		q := r.Question[0]

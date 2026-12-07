@@ -403,7 +403,7 @@ func TestYouTubeAdblockAndSNIGeoRouting(t *testing.T) {
 
 	// Below limit: not exceeded
 	nextDNSCacheMu.Lock()
-	cachedNextDNSQueries = 100
+	cachedNextDNSQueries.Store(100)
 	cachedNextDNSMonth = time.Now().UTC().Month()
 	cachedNextDNSYear = time.Now().UTC().Year()
 	lastNextDNSQueryCheck = time.Now().UTC()
@@ -416,7 +416,7 @@ func TestYouTubeAdblockAndSNIGeoRouting(t *testing.T) {
 
 	// Simulate exceeding monthly limit
 	nextDNSCacheMu.Lock()
-	cachedNextDNSQueries = 500
+	cachedNextDNSQueries.Store(500)
 	lastNextDNSQueryCheck = time.Now().UTC()
 	nextDNSCacheMu.Unlock()
 

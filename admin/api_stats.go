@@ -43,9 +43,11 @@ func getStatsData() Stats {
 	s.AverageLatency = getCachedAverageLatency()
 
 	// 2. Refresh dynamic fields
-	blockAttributionLock.RLock()
-	s.BlockedDomains = int64(len(blockAttribution))
-	blockAttributionLock.RUnlock()
+	s.BlockedDomains = EngineBlockedDomainCount()
+	s.SubsumedDomains = EngineSubsumedCount()
+	if engBytes := EngineRAMBytes(); engBytes > 0 {
+		s.BlockEngineRAMMB = float64(engBytes) / (1024 * 1024)
+	}
 
 	// Unique clients (cached with background refresh)
 	s.UniqueClients = getCachedUniqueClients()
@@ -107,8 +109,12 @@ func getStatsData() Stats {
 		s.RAMAvailableMB = s.RAMTotalMB - s.RAMUsedMB
 	}
 
-	// Calculate CoreDNS & Filter Rules Estimated RAM (~1.3 KB per unique domain)
-	s.CoreDNSEstimatedMB = float64(s.BlockedDomains) * 1.3 / 1024.0
+	// Calculate CoreDNS & Filter Rules Estimated RAM
+	if s.BlockEngineRAMMB > 0 {
+		s.CoreDNSEstimatedMB = s.BlockEngineRAMMB + 40.0
+	} else {
+		s.CoreDNSEstimatedMB = float64(s.BlockedDomains) * 1.3 / 1024.0
+	}
 
 	configLock.RLock()
 	safetyBuffer := float64(config.RAMSafetyBufferMB)

@@ -40,6 +40,19 @@
                         </div>
                         <div id="blocked-countries-tags" class="tag-container"></div>
                     </div>
+                    <div class="form-group checkbox-group" style="margin-top: 15px;">
+                        <div class="checkbox-text">
+                            <div class="label-with-info">
+                                <label>Fast-Allow Private LAN &amp; Tailnet IPs in Geo-ACL</label>
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Prepends fast RFC 1918 / RFC 6598 (Tailscale) / ULA allow rules before country CIDR blocks so local clients skip large Geo-ACL scans. Default: ON."></i>
+                            </div>
+                            <p class="help">Bypass country CIDR scanning for private LAN, Tailnet (100.64.0.0/10), and loopback clients.</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="geo-acl-private-fast-allow-check">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
                     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 15px;">
                         <button type="button" id="block-high-risk-countries-btn" class="btn btn-sm danger-outline" style="width: fit-content;">
                             <i class="fas fa-shield-virus"></i> Block High-Risk Countries (Threat Intelligence)
@@ -302,13 +315,38 @@
                     </div>
 
                     <div class="form-group">
-                        <label>Cluster Query Log Replication</label>
+                        <div class="label-with-info">
+                            <label>Cluster Query Log Replication</label>
+                            <i class="fas fa-info-circle info-icon" data-tooltip="Control how DNS query logs are aggregated across cluster members."></i>
+                        </div>
                         <select id="cluster-log-sharing-select" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
                             <option value="local_only">Local Only (Each node stores and displays only its own queries)</option>
                             <option value="push_to_primary">Forward to Primary (Replicas send queries to Primary; Primary has unified cluster overview)</option>
                             <option value="full_sync">Full Sync (Both Primary and Replicas synchronize and share all query traffic)</option>
                         </select>
                         <p class="help">Control how DNS query logs are aggregated across cluster members.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-with-info">
+                            <label>Replica Data Retention (Days)</label>
+                            <i class="fas fa-info-circle info-icon" data-tooltip="Shorter query log retention applied automatically on replica nodes (e.g. Home Assistant OS) to minimize SD/SSD wear and DB size. Default: 3."></i>
+                        </div>
+                        <input type="number" id="replica-retention-input" min="1" max="365" value="3">
+                    </div>
+
+                    <div class="form-group checkbox-group">
+                        <div class="checkbox-text">
+                            <div class="label-with-info">
+                                <label>Enforce Geo-Blocking on Replicas</label>
+                                <i class="fas fa-info-circle info-icon" data-tooltip="When OFF, private LAN/Tailnet replica nodes skip downloading and compiling external country CIDR blocks. Default: OFF."></i>
+                            </div>
+                            <p class="help">Disable on LAN/HA replicas to avoid unnecessary ipdeny CIDR downloads and Geo-ACL overhead.</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="geo-block-on-replicas-check">
+                            <span class="slider"></span>
+                        </label>
                     </div>
 
                     <div class="form-group">

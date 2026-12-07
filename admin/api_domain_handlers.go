@@ -58,22 +58,23 @@ func handleBlockInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	blockAttributionLock.RLock()
-	blockLists := blockAttribution[domain]
-	blockAttributionLock.RUnlock()
-
-	allowLists := getAllowlistAttribution(domain)
+	blockLists, isBlocked, _ := EngineGetBlockAttribution(domain)
+	allowLists := EngineGetAllowAttribution(domain)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"domain":     domain,
-		"blocked":    len(blockLists) > 0,
+		"blocked":    isBlocked,
 		"lists":      blockLists,
 		"allowlists": allowLists,
 	})
 }
 
 func getAllowlistAttribution(domain string) []string {
+	return EngineGetAllowAttribution(domain)
+}
+
+func getAllowlistAttributionLegacy(domain string) []string {
 	allowAttributionLock.RLock()
 	defer allowAttributionLock.RUnlock()
 

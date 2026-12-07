@@ -97,8 +97,10 @@ def _write_json(path: str, data: dict, key_exclude: str = "timestamp") -> None:
                     f"No changes in {path} (excluding {key_exclude}). Skipping write."
                 )
                 return
-        except Exception:
-            pass
+        except (OSError, ValueError, TypeError) as exc:
+            print(
+                f"[generate_manifest] Existing JSON comparison skipped for {path}: {exc}"
+            )
 
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(data, fh, indent=2, ensure_ascii=False)
@@ -138,8 +140,7 @@ def parse_frontend_views():
         matches = re.findall(
             r'<section\s+[^>]*id="([^"]+)"\s+[^>]*class="[^"]*view[^"]*"', content
         )
-        for view_id in matches:
-            views.append(view_id)
+        views.extend(matches)
     return sorted(set(views))
 
 

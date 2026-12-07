@@ -110,6 +110,17 @@ func TestRebindAndFormatQuery(t *testing.T) {
 	if got := formatQuery(qHr); got != expectedHrMySQL {
 		t.Errorf("formatQuery mysql hr mismatch:\n got:  %s\n want: %s", got, expectedHrMySQL)
 	}
+
+	// Test 7-day window translation across dialects
+	q7d := "SELECT timestamp, status FROM queries WHERE timestamp >= datetime('now', '-7 days')"
+	dbDriver = "postgres"
+	if got, want := formatQuery(q7d), "SELECT timestamp, status FROM queries WHERE timestamp >= (NOW() - INTERVAL '7 days')"; got != want {
+		t.Errorf("formatQuery postgres 7d mismatch:\n got:  %s\n want: %s", got, want)
+	}
+	dbDriver = "mysql"
+	if got, want := formatQuery(q7d), "SELECT timestamp, status FROM queries WHERE timestamp >= (UTC_TIMESTAMP() - INTERVAL 7 DAY)"; got != want {
+		t.Errorf("formatQuery mysql 7d mismatch:\n got:  %s\n want: %s", got, want)
+	}
 }
 
 func TestParseMySQLDSN(t *testing.T) {

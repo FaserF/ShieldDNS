@@ -571,23 +571,9 @@ func handleSearch(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	blockAttributionLock.RLock()
-	lists, found := blockAttribution[query]
-	if !found {
-		// Check for wildcard match
-		parts := strings.Split(query, ".")
-		for i := 1; i < len(parts); i++ {
-			wildcard := "*." + strings.Join(parts[i:], ".")
-			if l, ok := blockAttribution[wildcard]; ok {
-				lists = l
-				found = true
-				break
-			}
-		}
-	}
-	blockAttributionLock.RUnlock()
+	lists, found, _ := EngineGetBlockAttribution(query)
 
-	if !found && hasLists && len(blockAttribution) == 0 {
+	if !found && hasLists && EngineBlockedDomainCount() == 0 {
 		http.Error(w, "Blocklist still loading", http.StatusServiceUnavailable)
 		return
 	}

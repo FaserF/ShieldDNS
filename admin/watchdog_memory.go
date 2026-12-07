@@ -148,10 +148,13 @@ func evaluateMemoryHealth() {
 	}
 
 	// Calculate estimated ShieldDNS memory
-	blockAttributionLock.RLock()
-	domainCount := len(blockAttribution)
-	blockAttributionLock.RUnlock()
-	estimatedShieldMB := float64(domainCount) * 1.3 / 1024.0
+	domainCount := EngineBlockedDomainCount()
+	var estimatedShieldMB float64
+	if engBytes := EngineRAMBytes(); engBytes > 0 {
+		estimatedShieldMB = float64(engBytes)/(1024*1024) + 40.0
+	} else {
+		estimatedShieldMB = float64(domainCount) * 1.3 / 1024.0
+	}
 
 	// Check Critical Memory Conditions:
 	// 1. Available RAM less than 250 MB, OR
@@ -435,11 +438,13 @@ func handleMemoryCapacity(w http.ResponseWriter, r *http.Request) {
 	usedMB := float64(usedKB) / 1024.0
 	availMB := float64(availKB) / 1024.0
 
-	blockAttributionLock.RLock()
-	domainCount := len(blockAttribution)
-	blockAttributionLock.RUnlock()
-
-	coreDNSEstimatedMB := float64(domainCount) * 1.3 / 1024.0
+	domainCount := EngineBlockedDomainCount()
+	var coreDNSEstimatedMB float64
+	if engBytes := EngineRAMBytes(); engBytes > 0 {
+		coreDNSEstimatedMB = float64(engBytes)/(1024*1024) + 40.0
+	} else {
+		coreDNSEstimatedMB = float64(domainCount) * 1.3 / 1024.0
+	}
 
 	configLock.RLock()
 	maxBudget := config.MaxRAMBudgetMB

@@ -59,22 +59,28 @@ func EvaluateDNSQuery(req *dns.Msg, clientIP string) (*dns.Msg, PolicyDecision) 
 		return resp, dec
 	}
 
-	// 1b. Fast local NXDOMAIN for RFC1918 private PTR queries when no local PTR upstream is configured
+	// 1c. O(1) Custom Mappings (Policy Proxy Fast Mappings with RFC 2308 AAAA/HTTPS suppression)
+	if resp := snap.matchCustomMapping(req, qName, q.Qtype); resp != nil {
+		dec.Action = "local"
+		dec.Reason = "Custom DNS mapping"
+		return resp, dec
+	}
+
+	// 1d. Fast local NXDOMAIN for RFC1918 private PTR queries when no local PTR upstream is configured
 	if q.Qtype == dns.TypePTR && snap.localPTRUpstreamsCount == 0 && isPrivateReverseZone(qName) {
 		resp := new(dns.Msg)
 		resp.SetRcode(req, dns.RcodeNameError)
 		resp.Authoritative = true
 		resp.RecursionAvailable = req.RecursionDesired
+		attachNegativeCacheSOA(resp, q.Name, snap.negativeCacheTTL)
 		dec.Action = "local"
 		dec.Reason = "RFC1918 private PTR fast NXDOMAIN"
 		return resp, dec
 	}
 
-	// 2. FilterAAAA for group, global config, or domain match
+	// 2. FilterAAAA for group, global config, or domain match (with RFC 2308 negative cache SOA)
 	if q.Qtype == dns.TypeAAAA && (dec.FilterAAAA || snap.filterAAAA || snap.matchFilterAAAADomain(qName)) {
-		resp := new(dns.Msg)
-		resp.SetReply(req)
-		resp.RecursionAvailable = req.RecursionDesired
+		resp := buildNODATAReply(req, snap.negativeCacheTTL)
 		dec.Action = "block"
 		dec.Status = StatusBlockedPolicy
 		dec.Reason = "FilterAAAA enabled"
@@ -201,6 +207,18 @@ func EvaluateDNSQuery(req *dns.Msg, clientIP string) (*dns.Msg, PolicyDecision) 
 		}
 	}
 
+	// 6b. Global Smart BlockEngine lookup (Zero-GC in-memory blocklist + allowlist precedence)
+	if snap.smartBlockEngine {
+		if eng := activeBlockEngine.Load(); eng != nil {
+			if blocked, _, _, _ := eng.Check(qName); blocked {
+				dec.Action = "block"
+				dec.Status = StatusBlocked
+				dec.Reason = "Blocklist (Smart Engine)"
+				return buildBlockedReplyWithSOA(req, snap.blockPageIP, snap.negativeCacheTTL), dec
+			}
+		}
+	}
+
 	// 7. Group-level SafeSearch override (when group overrides global)
 	if grp != nil && grp.raw.SafeSearchEnabled != nil && *grp.raw.SafeSearchEnabled {
 		ytMode := grp.raw.YouTubeRestriction
@@ -248,23 +266,7 @@ func InspectUpstreamCNAMEs(resp *dns.Msg, clientIP string) (string, bool) {
 }
 
 func isDomainBlockedByLists(domain string) bool {
-	blockAttributionLock.RLock()
-	defer blockAttributionLock.RUnlock()
-	if len(blockAttribution) == 0 {
-		return false
-	}
-	cur := domain
-	for cur != "" {
-		if sources, ok := blockAttribution[cur]; ok && len(sources) > 0 {
-			return true
-		}
-		idx := strings.IndexByte(cur, '.')
-		if idx < 0 {
-			break
-		}
-		cur = cur[idx+1:]
-	}
-	return false
+	return EngineIsDomainBlocked(domain)
 }
 
 func matchesDomainOrParent(domain string, set map[string]struct{}) bool {
@@ -485,6 +487,21 @@ func (s *PolicySnapshot) matchLocalRecord(req *dns.Msg, clientIP string, qName s
 	}
 
 	if len(resp.Answer) == 0 {
+		hasMatchingTypeRecord := false
+		hasIPv4Record := false
+		for _, rec := range matched {
+			rt := strings.ToUpper(strings.TrimSpace(rec.raw.Type))
+			if rt == "A" {
+				hasIPv4Record = true
+			}
+			if (qType == dns.TypeA && rt == "A") || (qType == dns.TypeAAAA && rt == "AAAA") {
+				hasMatchingTypeRecord = true
+			}
+		}
+		if hasIPv4Record && !hasMatchingTypeRecord && (qType == dns.TypeAAAA || qType == dns.TypeHTTPS || qType == dns.TypeSVCB) {
+			attachNegativeCacheSOA(resp, qFqdn, s.negativeCacheTTL)
+			return resp
+		}
 		return nil
 	}
 	return resp
@@ -495,12 +512,10 @@ func isTailnetClientIP(ipStr string) bool {
 	if parsed == nil {
 		return false
 	}
-	_, cgnat, _ := net.ParseCIDR("100.64.0.0/10")
-	if cgnat != nil && cgnat.Contains(parsed) {
+	if tailnetV4Net != nil && tailnetV4Net.Contains(parsed) {
 		return true
 	}
-	_, ula, _ := net.ParseCIDR("fd7a:115c:a1e0::/48")
-	return ula != nil && ula.Contains(parsed)
+	return tailnetV6Net != nil && tailnetV6Net.Contains(parsed)
 }
 
 func (s *PolicySnapshot) isSplitScopeActive(scope, clientIP string) bool {
@@ -551,6 +566,7 @@ func (s *PolicySnapshot) matchSplitMapping(req *dns.Msg, qName string, qType uin
 			}
 			// Suppress AAAA and HTTPS (Type 65) so dual-stack clients don't leak to public/Cloudflare IPv6
 			if qType == dns.TypeAAAA || qType == dns.TypeHTTPS {
+				attachNegativeCacheSOA(resp, qFqdn, s.negativeCacheTTL)
 				return resp, "Split-DNS IPv6/HTTPS suppression (" + sm.raw.Scope + ")"
 			}
 			return nil, ""
@@ -565,6 +581,7 @@ func (s *PolicySnapshot) matchSplitMapping(req *dns.Msg, qName string, qType uin
 			return resp, "Split-DNS mapping (" + sm.raw.Scope + ")"
 		}
 		if qType == dns.TypeHTTPS {
+			attachNegativeCacheSOA(resp, qFqdn, s.negativeCacheTTL)
 			return resp, "Split-DNS HTTPS suppression (" + sm.raw.Scope + ")"
 		}
 		return nil, ""

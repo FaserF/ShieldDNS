@@ -123,7 +123,9 @@ window.showListDetails = (list) => {
     urlEl.textContent = list.url;
     urlEl.href = list.url;
     getEl('modal-list-entries').textContent = list.entries?.toLocaleString() || '0';
-    const ramMB = Math.round((list.entries || 0) * 1.1 / 1024);
+    const smartEngine = state.currentConfig?.smart_block_engine_enabled !== false;
+    const effectiveEntries = (list.unique_entries !== undefined && list.unique_entries > 0) ? list.unique_entries : (list.entries || 0);
+    const ramMB = Math.round(effectiveEntries * (smartEngine ? 0.18 : 1.1) / 1024);
     getEl('modal-list-ram').textContent = `~${ramMB} MB`;
     
     // Standard Update (ShieldDNS last sync)

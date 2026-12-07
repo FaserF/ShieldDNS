@@ -143,10 +143,12 @@ func TestPolicyProxy_GroupsSchedulesLocalRecordsAndCNAMECloaking(t *testing.T) {
 	}
 
 	// 7. CNAME Cloaking inspection
+	prevEngine := activeBlockEngine.Swap(nil)
 	blockAttributionLock.Lock()
 	blockAttribution["cloaked.tracker.example"] = []string{"TestList"}
 	blockAttributionLock.Unlock()
 	defer func() {
+		activeBlockEngine.Store(prevEngine)
 		blockAttributionLock.Lock()
 		delete(blockAttribution, "cloaked.tracker.example")
 		blockAttributionLock.Unlock()

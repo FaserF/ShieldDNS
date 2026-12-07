@@ -20,7 +20,7 @@ import (
 )
 
 var (
-	Version        = "v1.13.13"
+	Version        = "v1.13.14"
 	Subversion = "0"
 	CommitID   = ""
 )
@@ -275,6 +275,8 @@ func startWorkers() {
 
 	// Sequential execution prevents multiple concurrent CoreDNS restarts or duplicate blocklist runs
 	go func() {
+		// Warm BlockEngine from local list_cache in <1s before network sync
+		hydrateBlockEngineFromCache(nil)
 		updateCorefile()
 		go startCoreDNS(appCtx)
 

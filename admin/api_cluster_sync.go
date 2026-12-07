@@ -352,6 +352,33 @@ func applyClusterExport(exp ClusterConfigExport, primaryURL, apiToken, instType 
 	if exp.AITimeoutSeconds > 0 {
 		config.AITimeoutSeconds = exp.AITimeoutSeconds
 	}
+	if exp.BlockPageIP != "" {
+		config.BlockPageIP = exp.BlockPageIP
+	}
+	config.SmartBlockEngineEnabled = exp.SmartBlockEngineEnabled
+	config.AutoCompressBlocklists = exp.AutoCompressBlocklists
+	config.ListCacheEnabled = exp.ListCacheEnabled
+	if exp.ListFetchConcurrency > 0 {
+		config.ListFetchConcurrency = exp.ListFetchConcurrency
+	}
+	config.PolicyProxyFastMappings = exp.PolicyProxyFastMappings
+	if exp.NegativeCacheTTLSeconds >= 0 {
+		config.NegativeCacheTTLSeconds = exp.NegativeCacheTTLSeconds
+	}
+	config.GeoACLPrivateFastAllow = exp.GeoACLPrivateFastAllow
+	config.GeoBlockOnReplicas = exp.GeoBlockOnReplicas
+	if exp.ReplicaRetentionDays >= 0 {
+		config.ReplicaRetentionDays = exp.ReplicaRetentionDays
+	}
+	if exp.StatsRefreshIntervalSeconds > 0 {
+		config.StatsRefreshIntervalSeconds = exp.StatsRefreshIntervalSeconds
+	}
+	if exp.NextDNSQuotaSyncIntervalMinutes > 0 {
+		config.NextDNSQuotaSyncIntervalMinutes = exp.NextDNSQuotaSyncIntervalMinutes
+	}
+	if config.MaxQueryRows <= 0 {
+		config.MaxQueryRows = 500000
+	}
 	config.AIAutoBlockThreats = exp.AIAutoBlockThreats
 	config.AIAutoBlockAds = exp.AIAutoBlockAds
 	config.AIAutoFlagFalsePositives = exp.AIAutoFlagFalsePositives
@@ -388,21 +415,22 @@ func applyClusterExport(exp ClusterConfigExport, primaryURL, apiToken, instType 
 	cfgClone := config.Clone()
 	configLock.Unlock()
 	ReloadPolicySnapshot()
+	InvalidateNextDNSPatternCache()
 
-	blockAttributionLock.RLock()
-	attributionEmpty := len(blockAttribution) == 0
-	blockAttributionLock.RUnlock()
+	attributionEmpty := EngineBlockedDomainCount() == 0
 
 	if !testMode {
 		go func(countries []string, maliciousEnabled, maliciousTrigger bool) {
+			geoDir := getGeoCacheDir()
 			for _, c := range countries {
 				cc := strings.ToLower(strings.TrimSpace(c))
 				if len(cc) != 2 || cc[0] < 'a' || cc[0] > 'z' || cc[1] < 'a' || cc[1] > 'z' {
 					continue
 				}
-				zonePath := filepath.Join(geoCacheDir, cc+".zone")
+				zonePath := filepath.Join(geoDir, cc+".zone")
 				if _, err := os.Stat(zonePath); os.IsNotExist(err) {
 					_ = syncCountryIPs(cc)
+					time.Sleep(300 * time.Millisecond)
 				}
 			}
 			maliciousMu.RLock()
@@ -421,7 +449,7 @@ func applyClusterExport(exp ClusterConfigExport, primaryURL, apiToken, instType 
 		}(exp.BlockedCountries, exp.MaliciousIPBlockingEnabled, maliciousNewlyEnabled)
 
 		if listsChanged || attributionEmpty {
-			go updateBlocklist(nil, true)
+			go updateBlocklist(nil, false)
 		} else if customRulesChanged {
 			go reloadRulesFastNoLock(cfgClone)
 		}

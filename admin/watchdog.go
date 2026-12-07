@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net"
+	"os"
 	"time"
 )
 
@@ -29,34 +30,38 @@ func startDNSWatchdog(ctx context.Context) {
 				continue
 			}
 
-			// Create a resolver that specifically targets the local DNS server
-			r := &net.Resolver{
-				PreferGo: true,
-				Dial: func(dialCtx context.Context, network, address string) (net.Conn, error) {
-					d := net.Dialer{Timeout: 5 * time.Second}
-					return d.DialContext(dialCtx, "udp", "127.0.0.1:53")
-				},
+			dnsPort := os.Getenv("DNS_PORT")
+			if dnsPort == "" {
+				dnsPort = "53"
 			}
+			dnsAddr := net.JoinHostPort("127.0.0.1", dnsPort)
 
 			// Try to resolve a known stable domain to verify connectivity.
 			// Using a malware domain for health checks is risky because a successful block
 			// (NXDOMAIN) would be interpreted as a failure by LookupHost.
-			checkOnce := func() error {
+			checkOnce := func(proto string) error {
+				r := &net.Resolver{
+					PreferGo: true,
+					Dial: func(dialCtx context.Context, network, address string) (net.Conn, error) {
+						d := net.Dialer{Timeout: 5 * time.Second}
+						return d.DialContext(dialCtx, proto, dnsAddr)
+					},
+				}
 				checkCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 				defer cancel()
 				_, err := r.LookupHost(checkCtx, "google.com")
 				return err
 			}
 
-			err := checkOnce()
+			err := checkOnce("udp")
 			if err != nil {
-				// Retry once after a brief pause to avoid false warnings during CoreDNS startup or reload
+				// Retry once via TCP after a brief pause to avoid false warnings during UDP bursts or CoreDNS reload
 				select {
 				case <-ctx.Done():
 					return
 				case <-time.After(2 * time.Second):
 				}
-				err = checkOnce()
+				err = checkOnce("tcp")
 			}
 
 			if err != nil {

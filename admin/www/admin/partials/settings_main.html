@@ -110,6 +110,92 @@
                                 <span class="slider"></span>
                             </label>
                         </div>
+
+                        <div class="form-group checkbox-group">
+                            <div class="checkbox-text">
+                                <div class="label-with-info">
+                                    <label>Smart Block Engine (Zero-GC Compact Index)</label>
+                                    <i class="fas fa-info-circle info-icon" data-tooltip="Evaluates all blocklists and allowlists inside ShieldDNS using a zero-GC open-addressed hash table instead of generating giant Corefile hosts files. Supports 1,000+ lists in minimal RAM. Default: ON."></i>
+                                </div>
+                                <p class="help">Evaluates all blocklists in a compact in-memory hash engine instead of giant Corefile hosts entries.</p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="smart-block-engine-check">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="form-group checkbox-group">
+                            <div class="checkbox-text">
+                                <div class="label-with-info">
+                                    <label>Auto-Compress Blocklists (Subsumption &amp; Dedup)</label>
+                                    <i class="fas fa-info-circle info-icon" data-tooltip="Automatically removes cross-list duplicates and redundant subdomains when a parent domain is already blocked (e.g. sub.tracker.com subsumed by tracker.com). Default: ON."></i>
+                                </div>
+                                <p class="help">Deduplicates identical rules across lists and subsumes redundant subdomains under blocked parent domains.</p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="auto-compress-blocklists-check">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="form-group checkbox-group">
+                            <div class="checkbox-text">
+                                <div class="label-with-info">
+                                    <label>Persistent List Cache (HTTP 304 &amp; Instant Boot)</label>
+                                    <i class="fas fa-info-circle info-icon" data-tooltip="Caches downloaded blocklists on disk with ETag/Last-Modified/SHA-256 metadata for instant startup hydration and conditional 304 Not Modified fetches. Default: ON."></i>
+                                </div>
+                                <p class="help">Caches lists to disk for instant startup hydration and conditional HTTP 304 updates.</p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="list-cache-enabled-check">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="label-with-info">
+                                <label>List Fetch Concurrency</label>
+                                <i class="fas fa-info-circle info-icon" data-tooltip="Maximum number of blocklists downloaded simultaneously during refresh (1-16). Default: 6."></i>
+                            </div>
+                            <input type="number" id="list-fetch-concurrency-input" min="1" max="16" value="6">
+                        </div>
+
+                        <div class="form-group checkbox-group">
+                            <div class="checkbox-text">
+                                <div class="label-with-info">
+                                    <label>CNAME Cloaking Protection</label>
+                                    <i class="fas fa-info-circle info-icon" data-tooltip="Inspects CNAME response chains and blocks hidden first-party trackers whose CNAME targets match active blocklists. Default: ON."></i>
+                                </div>
+                                <p class="help">Detects and blocks first-party CNAME cloaking trackers pointing to blocked domains.</p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="cname-cloaking-check">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="form-group checkbox-group">
+                            <div class="checkbox-text">
+                                <div class="label-with-info">
+                                    <label>Fast Custom Mappings in Policy Proxy</label>
+                                    <i class="fas fa-info-circle info-icon" data-tooltip="Evaluates custom domain-to-IP mappings in O(1) memory inside the Policy Proxy instead of generating hundreds of Corefile template blocks. Default: ON."></i>
+                                </div>
+                                <p class="help">Handles custom domain mappings in O(1) memory without Corefile template bloat.</p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="policy-proxy-fast-mappings-check">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="label-with-info">
+                                <label>Negative Cache SOA TTL (Seconds)</label>
+                                <i class="fas fa-info-circle info-icon" data-tooltip="RFC 2308 synthetic SOA minimum TTL attached to NODATA/NXDOMAIN/blocked replies (0 disables, 5-3600s). Prevents repeated uncached AAAA/HTTPS query storms. Default: 300."></i>
+                            </div>
+                            <input type="number" id="negative-cache-ttl-input" min="0" max="3600" value="300">
+                        </div>
                     </div>
 
                     <div class="settings-section" data-category="dns">
@@ -632,7 +718,28 @@
                             <label>Data Retention (Days)</label>
                             <i class="fas fa-info-circle info-icon" data-tooltip="The number of days to keep query logs and statistics in the local database before they are permanently purged."></i>
                         </div>
-                        <input type="number" id="retention-input" min="1" max="365" value="30">
+                        <input type="number" id="retention-input" min="1" max="365" value="7">
+                    </div>
+                    <div class="form-group">
+                        <div class="label-with-info">
+                            <label>Max Query Log Rows (Soft Cap)</label>
+                            <i class="fas fa-info-circle info-icon" data-tooltip="Maximum number of query log rows retained before batched pruning triggers (10,000 - 10,000,000). Default: 2,000,000 (Primary) / 500,000 (Replica)."></i>
+                        </div>
+                        <input type="number" id="max-query-rows-input" min="10000" max="10000000" step="10000" value="2000000">
+                    </div>
+                    <div class="form-group">
+                        <div class="label-with-info">
+                            <label>Background Stats Refresh Interval (Seconds)</label>
+                            <i class="fas fa-info-circle info-icon" data-tooltip="How often background DB stats aggregates refresh when new queries arrive (15-3600s). Default: 300."></i>
+                        </div>
+                        <input type="number" id="stats-refresh-interval-input" min="15" max="3600" value="300">
+                    </div>
+                    <div class="form-group">
+                        <div class="label-with-info">
+                            <label>NextDNS Quota DB Sync Interval (Minutes)</label>
+                            <i class="fas fa-info-circle info-icon" data-tooltip="How often the NextDNS monthly query counter reconciles against the database (5-1440 min). In-memory atomic counter stays exact in between. Default: 60."></i>
+                        </div>
+                        <input type="number" id="nextdns-quota-sync-interval-input" min="5" max="1440" value="60">
                     </div>
                     <div class="form-group">
                         <label>Latency Test Interval (Minutes)</label>

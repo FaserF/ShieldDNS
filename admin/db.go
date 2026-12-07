@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
@@ -18,8 +19,9 @@ import (
 )
 
 var (
-	db       *sql.DB
-	dbDriver = "sqlite" // "sqlite", "postgres", or "mysql"
+	db              *sql.DB
+	dbDriver        = "sqlite" // "sqlite", "postgres", or "mysql"
+	lastLogFlushSeq atomic.Int64
 )
 
 func closeDB() {
@@ -55,6 +57,7 @@ func formatQuery(query string) string {
 	switch dbDriver {
 	case "postgres":
 		query = strings.ReplaceAll(query, "datetime('now', '-24 hours')", "(NOW() - INTERVAL '24 hours')")
+		query = strings.ReplaceAll(query, "datetime('now', '-7 days')", "(NOW() - INTERVAL '7 days')")
 		query = strings.ReplaceAll(query, "datetime('now')", "NOW()")
 		query = strings.ReplaceAll(query, "strftime('%Y-%m-%d %H:00:00', timestamp) as hr", "date_trunc('hour', timestamp) as hr")
 		query = strings.ReplaceAll(query, "strftime('%Y-%m-%d %H:00:00', timestamp)", "to_char(timestamp, 'YYYY-MM-DD HH24:00:00')")
@@ -64,6 +67,7 @@ func formatQuery(query string) string {
 		return rebind(query)
 	case "mysql":
 		query = strings.ReplaceAll(query, "datetime('now', '-24 hours')", "(UTC_TIMESTAMP() - INTERVAL 24 HOUR)")
+		query = strings.ReplaceAll(query, "datetime('now', '-7 days')", "(UTC_TIMESTAMP() - INTERVAL 7 DAY)")
 		query = strings.ReplaceAll(query, "datetime('now')", "UTC_TIMESTAMP()")
 		query = strings.ReplaceAll(query, "strftime('%Y-%m-%d %H:00:00', timestamp) as hr", "DATE_FORMAT(timestamp, '%Y-%m-%d %H:00:00') as hr")
 		query = strings.ReplaceAll(query, "strftime('%Y-%m-%d %H:00:00', timestamp)", "DATE_FORMAT(timestamp, '%Y-%m-%d %H:00:00')")
@@ -260,11 +264,6 @@ func initDB() {
 				country_code TEXT,
 				node_name TEXT DEFAULT ''
 			);
-			CREATE INDEX IF NOT EXISTS idx_timestamp ON queries(timestamp);
-			CREATE INDEX IF NOT EXISTS idx_status ON queries(status);
-			CREATE INDEX IF NOT EXISTS idx_client ON queries(client_ip);
-			CREATE INDEX IF NOT EXISTS idx_domain ON queries(domain);
-			CREATE INDEX IF NOT EXISTS idx_timestamp_status ON queries(timestamp, status);
 			CREATE INDEX IF NOT EXISTS idx_queries_client_ts ON queries(client_ip, timestamp);
 			CREATE INDEX IF NOT EXISTS idx_queries_ts_client ON queries(timestamp, client_ip);
 			CREATE INDEX IF NOT EXISTS idx_queries_domain_ts ON queries(domain, timestamp);
@@ -277,7 +276,6 @@ func initDB() {
 				user_agent TEXT,
 				last_seen TIMESTAMP WITH TIME ZONE
 			);
-			CREATE INDEX IF NOT EXISTS idx_clients_ip ON clients(ip);
 
 			CREATE TABLE IF NOT EXISTS hourly_stats (
 				timestamp TIMESTAMP WITH TIME ZONE PRIMARY KEY,
@@ -378,11 +376,6 @@ func initDB() {
 				country_code TEXT,
 				node_name TEXT DEFAULT ''
 			);
-			CREATE INDEX IF NOT EXISTS idx_timestamp ON queries(timestamp);
-			CREATE INDEX IF NOT EXISTS idx_status ON queries(status);
-			CREATE INDEX IF NOT EXISTS idx_client ON queries(client_ip);
-			CREATE INDEX IF NOT EXISTS idx_domain ON queries(domain);
-			CREATE INDEX IF NOT EXISTS idx_timestamp_status ON queries(timestamp, status);
 			CREATE INDEX IF NOT EXISTS idx_queries_client_ts ON queries(client_ip, timestamp);
 			CREATE INDEX IF NOT EXISTS idx_queries_ts_client ON queries(timestamp, client_ip);
 			CREATE INDEX IF NOT EXISTS idx_queries_domain_ts ON queries(domain, timestamp);
@@ -394,7 +387,6 @@ func initDB() {
 				user_agent TEXT,
 				last_seen DATETIME
 			);
-			CREATE INDEX IF NOT EXISTS idx_clients_ip ON clients(ip);
 			CREATE TABLE IF NOT EXISTS hourly_stats (
 				timestamp DATETIME PRIMARY KEY,
 				total INTEGER DEFAULT 0,
@@ -498,26 +490,67 @@ func startDBWorker(ctx context.Context) {
 	cleanup := func() {
 		configLock.RLock()
 		days := config.RetentionDays
+		if config.ClusterRole == "replica" && config.ReplicaRetentionDays > 0 {
+			days = config.ReplicaRetentionDays
+		}
+		if days <= 0 {
+			days = 7
+		}
+		maxRows := config.MaxQueryRows
+		if maxRows <= 0 {
+			if config.ClusterRole == "replica" {
+				maxRows = 500000
+			} else {
+				maxRows = 2000000
+			}
+		}
 		configLock.RUnlock()
 
 		if db != nil {
-			// 1. Regular TTL purge based on RetentionDays
-			cutoff := time.Now().UTC().AddDate(0, 0, -days).Format("2006-01-02 15:04:05")
-			res, err := dbExecContext(ctx, "DELETE FROM queries WHERE timestamp < ?", cutoff)
-			if err != nil {
-				slog.Error("Error purging old queries", "error", err)
+			// 1. Regular TTL purge in non-blocking 5,000-row batches
+			var cutoffArg interface{}
+			if dbDriver == "postgres" {
+				cutoffArg = time.Now().UTC().AddDate(0, 0, -days)
 			} else {
-				deleted, _ := res.RowsAffected()
-				if deleted > 0 {
-					slog.Info("Database maintenance: TTL purge complete", "days_retained", days, "rows_deleted", deleted)
+				cutoffArg = time.Now().UTC().AddDate(0, 0, -days).Format("2006-01-02 15:04:05")
+			}
+			var ttlDeleted int64
+			ttlBatchQuery := "DELETE FROM queries WHERE id IN (SELECT id FROM queries WHERE timestamp < ? LIMIT 5000)"
+			if dbDriver == "mysql" {
+				ttlBatchQuery = "DELETE FROM queries WHERE timestamp < ? LIMIT 5000"
+			}
+			for batchIdx := 0; batchIdx < 100; batchIdx++ {
+				delCtx, delCancel := context.WithTimeout(ctx, 20*time.Second)
+				res, err := dbExecContext(delCtx, ttlBatchQuery, cutoffArg)
+				delCancel()
+				if err != nil {
+					slog.Error("Error purging old queries", "error", err)
+					break
 				}
+				rows, _ := res.RowsAffected()
+				ttlDeleted += rows
+				if rows < 5000 {
+					break
+				}
+				time.Sleep(50 * time.Millisecond)
+			}
+			if ttlDeleted > 0 {
+				slog.Info("Database maintenance: TTL purge complete", "days_retained", days, "rows_deleted", ttlDeleted)
 			}
 
-			// 2. Resource Safety: Hard cap on total queries (max 5M rows) in non-blocking chunks
+			// 2. Resource Safety: Hard cap on total queries using fast catalog estimate
 			var totalRows int
-			err = dbQueryRowContext(ctx, "SELECT COUNT(*) FROM queries").Scan(&totalRows)
-			if err == nil && totalRows > 5000000 {
-				overage := totalRows - 5000000 + 50000
+			var estErr error
+			switch dbDriver {
+			case "postgres":
+				estErr = dbQueryRowContext(ctx, "SELECT COALESCE(reltuples::bigint, 0) FROM pg_class WHERE relname = 'queries'").Scan(&totalRows)
+			case "mysql":
+				estErr = dbQueryRowContext(ctx, "SELECT COALESCE(TABLE_ROWS, 0) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'queries'").Scan(&totalRows)
+			default:
+				estErr = dbQueryRowContext(ctx, "SELECT COUNT(*) FROM queries").Scan(&totalRows)
+			}
+			if estErr == nil && totalRows > maxRows {
+				overage := totalRows - maxRows + 50000
 				deletedTotal := 0
 				pruneQuery := "DELETE FROM queries WHERE id IN (SELECT id FROM queries ORDER BY timestamp ASC LIMIT ?)"
 				if dbDriver == "mysql" {
@@ -542,15 +575,26 @@ func startDBWorker(ctx context.Context) {
 					}
 					time.Sleep(100 * time.Millisecond) // Yield lock to allow flushes and queries
 				}
-				slog.Info("Database maintenance: Row cap prune complete", "total_before", totalRows, "deleted", deletedTotal)
+				slog.Info("Database maintenance: Row cap prune complete", "total_before", totalRows, "max_rows", maxRows, "deleted", deletedTotal)
 			}
 
-			// 3. Reclaim space incrementally (SQLite only)
+			// 3. Reclaim space incrementally
 			if dbDriver == "sqlite" {
-				_, err = db.ExecContext(ctx, "PRAGMA incremental_vacuum(5000)")
-				if err != nil {
-					slog.Error("Error running incremental vacuum", "error", err)
+				if _, vacErr := db.ExecContext(ctx, "PRAGMA incremental_vacuum(5000)"); vacErr != nil {
+					slog.Error("Error running incremental vacuum", "error", vacErr)
 				}
+			} else if dbDriver == "postgres" && ttlDeleted > 1000 {
+				vacCtx, vacCancel := context.WithTimeout(ctx, 2*time.Minute)
+				if _, vErr := db.ExecContext(vacCtx, "VACUUM ANALYZE queries"); vErr != nil {
+					slog.Warn("Database maintenance: PostgreSQL VACUUM ANALYZE failed", "error", vErr)
+				}
+				vacCancel()
+			} else if dbDriver == "mysql" && ttlDeleted > 1000 {
+				anaCtx, anaCancel := context.WithTimeout(ctx, 1*time.Minute)
+				if _, aErr := db.ExecContext(anaCtx, "ANALYZE TABLE queries"); aErr != nil {
+					slog.Warn("Database maintenance: MariaDB ANALYZE TABLE failed", "error", aErr)
+				}
+				anaCancel()
 			}
 		}
 	}
@@ -613,16 +657,31 @@ func startLogWorker(ctx context.Context) {
 		}
 	}()
 
-	// 3. Stats Refresher (Every minute) - Quiet update
+	// 3. Stats Refresher (Dynamic interval, skips DB scan when idle)
 	go func() {
-		ticker := time.NewTicker(1 * time.Minute)
-		defer ticker.Stop()
+		var lastSeenSeq int64 = -1
+		getInterval := func() time.Duration {
+			configLock.RLock()
+			sec := config.StatsRefreshIntervalSeconds
+			configLock.RUnlock()
+			if sec < 15 {
+				sec = 300
+			}
+			return time.Duration(sec) * time.Second
+		}
+		timer := time.NewTimer(getInterval())
+		defer timer.Stop()
 		for {
 			select {
 			case <-ctx.Done():
 				return
-			case <-ticker.C:
-				refreshStats()
+			case <-timer.C:
+				curSeq := lastLogFlushSeq.Load()
+				if curSeq != lastSeenSeq {
+					lastSeenSeq = curSeq
+					refreshStats()
+				}
+				timer.Reset(getInterval())
 			}
 		}
 	}()
@@ -684,6 +743,8 @@ func flushLogs(queries []Query) {
 
 	if err := tx.Commit(); err != nil {
 		slog.Error("Error committing log transaction", "error", err)
+	} else {
+		lastLogFlushSeq.Add(1)
 	}
 }
 
@@ -701,11 +762,6 @@ func initMySQLSchema(targetDB *sql.DB) error {
 			country_code VARCHAR(16),
 			node_name VARCHAR(128) DEFAULT ''
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
-		`CREATE INDEX IF NOT EXISTS idx_timestamp ON queries(timestamp)`,
-		`CREATE INDEX IF NOT EXISTS idx_status ON queries(status)`,
-		`CREATE INDEX IF NOT EXISTS idx_client ON queries(client_ip)`,
-		`CREATE INDEX IF NOT EXISTS idx_domain ON queries(domain)`,
-		`CREATE INDEX IF NOT EXISTS idx_timestamp_status ON queries(timestamp, status)`,
 		`CREATE INDEX IF NOT EXISTS idx_queries_client_ts ON queries(client_ip, timestamp)`,
 		`CREATE INDEX IF NOT EXISTS idx_queries_ts_client ON queries(timestamp, client_ip)`,
 		`CREATE INDEX IF NOT EXISTS idx_queries_domain_ts ON queries(domain, timestamp)`,
@@ -717,7 +773,6 @@ func initMySQLSchema(targetDB *sql.DB) error {
 			user_agent TEXT,
 			last_seen DATETIME
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
-		`CREATE INDEX IF NOT EXISTS idx_clients_ip ON clients(ip)`,
 		`CREATE TABLE IF NOT EXISTS hourly_stats (
 			timestamp DATETIME PRIMARY KEY,
 			total BIGINT DEFAULT 0,

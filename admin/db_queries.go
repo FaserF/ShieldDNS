@@ -261,6 +261,8 @@ func ClearQueryLogs() error {
 	}
 	if dbDriver == "sqlite" {
 		_, _ = db.Exec("VACUUM")
+	} else if dbDriver == "postgres" {
+		_, _ = db.Exec("VACUUM ANALYZE queries")
 	}
 	slog.Info("All query logs cleared manually")
 	return nil

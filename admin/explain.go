@@ -481,36 +481,8 @@ func lookupCustomMapping(domain string, mappings map[string]string) (ip, pattern
 }
 
 func lookupBlockAttribution(domain string) ([]string, bool) {
-	blockAttributionLock.RLock()
-	defer blockAttributionLock.RUnlock()
-	importantAttributionLock.RLock()
-	defer importantAttributionLock.RUnlock()
-
-	var matched []string
-	isImportant := false
-
-	if lists, ok := blockAttribution[domain]; ok {
-		for _, l := range lists {
-			matched = appendUniqueString(matched, l)
-		}
-		if _, imp := importantAttribution[domain]; imp {
-			isImportant = true
-		}
-	}
-
-	parts := strings.Split(domain, ".")
-	for i := 0; i < len(parts); i++ {
-		wc := "*." + strings.Join(parts[i:], ".")
-		if lists, ok := blockAttribution[wc]; ok {
-			for _, l := range lists {
-				matched = appendUniqueString(matched, l)
-			}
-			if _, imp := importantAttribution[wc]; imp {
-				isImportant = true
-			}
-		}
-	}
-	return matched, isImportant
+	lists, _, isImp := EngineGetBlockAttribution(domain)
+	return lists, isImp
 }
 
 func lookupWildcardMap(domain string, m map[string]string) (string, bool) {

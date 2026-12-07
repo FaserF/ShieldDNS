@@ -75,13 +75,8 @@ var mcpFilteringTools = []mcpToolDefinition{
 				}
 			}
 
-			blockAttributionLock.RLock()
-			blockLists := blockAttribution[domain]
-			blockAttributionLock.RUnlock()
-
-			allowLists := getAllowlistAttribution(domain)
-
-			isBlocked := len(blockLists) > 0
+			blockLists, isBlocked, _ := EngineGetBlockAttribution(domain)
+			allowLists := EngineGetAllowAttribution(domain)
 			isAllowed := len(allowLists) > 0
 
 			return map[string]interface{}{

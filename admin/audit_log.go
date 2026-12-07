@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -56,8 +57,22 @@ func initAuditLogTable() {
 			prev_hash TEXT NOT NULL,
 			entry_hash TEXT NOT NULL
 		)`
+	} else if dbDriver == "mysql" {
+		ddl = `CREATE TABLE IF NOT EXISTS audit_log (
+			seq BIGINT AUTO_INCREMENT PRIMARY KEY,
+			timestamp VARCHAR(64) NOT NULL,
+			actor VARCHAR(128) NOT NULL,
+			remote_ip VARCHAR(64) NOT NULL,
+			action VARCHAR(128) NOT NULL,
+			target VARCHAR(255) NOT NULL,
+			detail TEXT NOT NULL,
+			prev_hash VARCHAR(64) NOT NULL,
+			entry_hash VARCHAR(64) NOT NULL
+		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
 	}
-	_, _ = dbExec(ddl)
+	if _, err := dbExec(ddl); err != nil {
+		slog.Warn("Failed to initialize audit_log table", "driver", dbDriver, "error", err)
+	}
 }
 
 func computeAuditHash(prevHash string, seq int64, ts, actor, remoteIP, action, target, detail string) string {
@@ -125,10 +140,12 @@ func RecordAuditEventExplicit(actor, remoteIP, action, target, detail string) {
 	}
 	nextSeq := lastSeq + 1
 	entryHash := computeAuditHash(prevHash, nextSeq, ts, actor, remoteIP, action, target, detail)
-	_, _ = dbExec(
+	if _, err := dbExec(
 		"INSERT INTO audit_log (seq, timestamp, actor, remote_ip, action, target, detail, prev_hash, entry_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
 		nextSeq, ts, actor, remoteIP, action, target, detail, prevHash, entryHash,
-	)
+	); err != nil {
+		slog.Warn("Failed to persist audit_log entry", "action", action, "error", err)
+	}
 }
 
 // VerifyAuditChain validates the entire hash chain and returns (valid, count, errorMessage).

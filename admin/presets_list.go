@@ -8,7 +8,7 @@ var DefaultPresets = []List{
 
 	// --- General Blocking ---
 	{Name: "AdGuard Base Filter", URL: "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt", Enabled: false, Category: "General Blocking", IsRecommended: true, Priority: "normal"},
-	{Name: "EasyList (Domains)", URL: "https://justdomains.github.io/blocklists/lists/easylist-justdomains.txt", Enabled: false, Category: "General Blocking", IsRecommended: true, Priority: "normal"},
+	{Name: "EasyList (Domains)", URL: "https://justdomains.github.io/blocklists/lists/easylist-justdomains.txt", Enabled: false, Category: "General Blocking", IsRecommended: false, Priority: "normal"},
 	{Name: "HaGeZi Multi (Light)", URL: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/light.txt", Enabled: false, Category: "General Blocking", Priority: "normal"},
 	{Name: "HaGeZi Multi (Normal)", URL: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/multi.txt", Enabled: false, Category: "General Blocking", Priority: "normal"},
 	{Name: "HaGeZi Multi (Pro)", URL: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt", Enabled: false, Category: "General Blocking", IsRecommended: true, Priority: "normal"},
@@ -64,11 +64,10 @@ var DefaultPresets = []List{
 	{Name: "Dandelion Sprout's Game Console List", URL: "https://raw.githubusercontent.com/DandelionSprout/adfilt/master/GameConsoleAdblockList.txt", Enabled: false, Category: "Specialized & Content", Priority: "normal"},
 	{Name: "Sunshine Youtube Blocking", URL: "https://www.sunshine.it/blacklist.txt", Enabled: false, Category: "Specialized & Content", Priority: "normal"},
 	{Name: "Smart-TV Blocklist (Perflyst)", URL: "https://raw.githubusercontent.com/Perflyst/PiHoleBlocklist/master/SmartTV-AGH.txt", Enabled: false, Category: "Specialized & Content", Priority: "normal"},
-	{Name: "Game Console Adblock (DandelionSprout)", URL: "https://raw.githubusercontent.com/DandelionSprout/adfilt/master/GameConsoleAdblockList.txt", Enabled: false, Category: "Specialized & Content", Priority: "normal"},
 
 	// --- Regional & Languages ---
 	{Name: "EasyList Germany", URL: "https://easylist.to/easylistgermany/easylistgermany.txt", Enabled: false, Category: "Regional & Languages", IsRecommended: true, Priority: "normal"},
-	{Name: "KADhost (German Blocklist)", URL: "https://raw.githubusercontent.com/FiltersHeroes/KADhosts/master/KADhosts.txt", Enabled: false, Category: "Regional & Languages", IsRecommended: true, Priority: "normal"},
+	{Name: "KADhosts (Polish Anti-Scam)", URL: "https://raw.githubusercontent.com/FiltersHeroes/KADhosts/master/KADhosts.txt", Enabled: false, Category: "Regional & Languages", IsRecommended: false, Priority: "normal"},
 	{Name: "hostsVN", URL: "https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts", Enabled: false, Category: "Regional & Languages", Priority: "normal"},
 	{Name: "German Websites Ad", URL: "https://raw.githubusercontent.com/deathbybandaid/piholeparser/master/Subscribable-Lists/CountryCodesLists/Germany.txt", Enabled: false, Category: "Regional & Languages", IsRecommended: true, Priority: "normal"},
 

@@ -183,35 +183,24 @@ func parseLogLine(line string) {
 		}
 	}
 
-	blockAttributionLock.RLock()
-	found := false
-	if _, ok := blockAttribution[qDomain]; ok {
-		found = true
+	isBlocked := EngineIsDomainBlocked(qDomain)
+
+	// Client-specific filter rules override ($client modifier) using lock-free PolicySnapshot when available
+	if snap := policySnapshotPtr.Load(); snap != nil {
+		if allowMap := snap.clientAllow[clientIP]; allowMap != nil && matchesDomainOrParent(qDomain, allowMap) {
+			isBlocked = false
+		} else if blockMap := snap.clientBlock[clientIP]; blockMap != nil && matchesDomainOrParent(qDomain, blockMap) {
+			isBlocked = true
+		}
 	} else {
-		// Check for wildcard match (*.domain.com, *.com, etc.)
-		parts := strings.Split(qDomain, ".")
-		for i := 1; i < len(parts); i++ {
-			wildcard := "*." + strings.Join(parts[i:], ".")
-			if _, ok := blockAttribution[wildcard]; ok {
-				found = true
+		configLock.RLock()
+		for _, cr := range config.ClientRules {
+			if cr.ClientIP == clientIP && (strings.EqualFold(cr.Domain, qDomain) || strings.HasSuffix(qDomain, "."+cr.Domain)) {
+				isBlocked = !cr.IsAllowlist
 				break
 			}
 		}
-	}
-	blockAttributionLock.RUnlock()
-
-	isBlocked := found
-
-	// Client-specific filter rules override ($client modifier)
-	configLock.RLock()
-	clientRules := append([]ClientRule{}, config.ClientRules...)
-	configLock.RUnlock()
-
-	for _, cr := range clientRules {
-		if cr.ClientIP == clientIP && (strings.EqualFold(cr.Domain, qDomain) || strings.HasSuffix(qDomain, "."+cr.Domain)) {
-			isBlocked = !cr.IsAllowlist
-			break
-		}
+		configLock.RUnlock()
 	}
 
 	status := StatusAllowed

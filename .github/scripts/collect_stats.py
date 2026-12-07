@@ -197,8 +197,10 @@ def get_github_repo_slug() -> str:
         match = re.search(r"github\.com[:/]([^/]+)/([^/.]+)", remote_url)
         if match:
             return f"{match.group(1)}/{match.group(2)}"
-    except Exception:  # noqa: BLE001
-        pass
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(
+            f"[collect_stats] Could not read remote origin URL: {exc}", file=sys.stderr
+        )
     return "FaserF/ShieldDNS"
 
 
@@ -252,8 +254,11 @@ def resolve_github_user_dynamic(
                     else f"https://github.com/{username}"
                 )
                 return username, profile_url, is_bot
-    except Exception:  # noqa: BLE001
-        pass
+    except OSError as exc:
+        print(
+            f"[collect_stats] GitHub commit lookup skipped for {sha[:7]}: {exc}",
+            file=sys.stderr,
+        )
 
     username = name.replace(" ", "")
     profile_url = f"https://github.com/{username}"
@@ -296,13 +301,19 @@ def collect_contributors() -> list[dict]:
             stderr=subprocess.DEVNULL,
             text=True,
         )
-    except Exception:  # noqa: BLE001
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(
+            f"[collect_stats] git log unavailable, checking fallback: {exc}",
+            file=sys.stderr,
+        )
         if os.path.exists(fallback_path):
             try:
                 with open(fallback_path, encoding="utf-8") as f:
                     return json.load(f)
-            except Exception:  # noqa: BLE001
-                pass
+            except (OSError, ValueError) as fb_exc:
+                print(
+                    f"[collect_stats] Fallback read failed: {fb_exc}", file=sys.stderr
+                )
         return []
 
     fallback_total_commits = 0
@@ -314,8 +325,11 @@ def collect_contributors() -> list[dict]:
                 fallback_total_commits = sum(
                     c.get("commit_count", 0) for c in fallback_data
                 )
-        except Exception:  # noqa: BLE001
-            pass
+        except (OSError, ValueError, TypeError) as exc:
+            print(
+                f"[collect_stats] Could not inspect fallback commits: {exc}",
+                file=sys.stderr,
+            )
 
     parsed_total_commits = len(git_log.strip().split("\n")) if git_log else 0
     if (
@@ -489,8 +503,11 @@ def collect() -> dict:
                 match = re.search(r'Version\s*=\s*"v?([^"]+)"', content)
                 if match:
                     version = match.group(1)
-        except Exception:  # noqa: BLE001
-            pass
+        except (OSError, ValueError) as exc:
+            print(
+                f"[collect_stats] Could not parse admin/main.go version: {exc}",
+                file=sys.stderr,
+            )
 
     # Read current Git commit hash
     commit_id = "unknown"
@@ -557,8 +574,11 @@ def write_json(stats: dict, path: str = OUTPUT_JSON) -> None:
                     should_write_fallback = check_contributors_changed(
                         old_fallback, contribs
                     )
-                except Exception:  # noqa: BLE001
-                    pass
+                except (OSError, ValueError, TypeError) as exc:
+                    print(
+                        f"[collect_stats] Could not compare fallback contributors: {exc}",
+                        file=sys.stderr,
+                    )
 
             if should_write_fallback:
                 with open(fallback_path, "w", encoding="utf-8") as f:
@@ -567,8 +587,11 @@ def write_json(stats: dict, path: str = OUTPUT_JSON) -> None:
                     f"[collect_stats] Contributors fallback JSON updated at {fallback_path}",
                     file=sys.stderr,
                 )
-        except Exception:  # noqa: BLE001
-            pass
+        except (OSError, subprocess.SubprocessError) as exc:
+            print(
+                f"[collect_stats] Skipping fallback update outside git tree: {exc}",
+                file=sys.stderr,
+            )
     else:
         if not os.path.exists(contributors_path):
             fallback_contribs = [

@@ -138,6 +138,19 @@ type Config struct {
 	AIConfidenceThreshold      float64                      `json:"ai_confidence_threshold"`
 	AIAuditIntervalMinutes     int                          `json:"ai_audit_interval_minutes"`
 	AIRules                    map[string]AIRuleMetadata    `json:"ai_rules"`
+	// Performance & self-optimization knobs (all UI-configurable)
+	SmartBlockEngineEnabled         bool `json:"smart_block_engine_enabled"`
+	AutoCompressBlocklists          bool `json:"auto_compress_blocklists"`
+	ListCacheEnabled                bool `json:"list_cache_enabled"`
+	ListFetchConcurrency            int  `json:"list_fetch_concurrency"`
+	PolicyProxyFastMappings         bool `json:"policy_proxy_fast_mappings"`
+	NegativeCacheTTLSeconds         int  `json:"negative_cache_ttl_seconds"`
+	GeoACLPrivateFastAllow          bool `json:"geo_acl_private_fast_allow"`
+	GeoBlockOnReplicas              bool `json:"geo_block_on_replicas"`
+	ReplicaRetentionDays            int  `json:"replica_retention_days"`
+	MaxQueryRows                    int  `json:"max_query_rows"`
+	StatsRefreshIntervalSeconds     int  `json:"stats_refresh_interval_seconds"`
+	NextDNSQuotaSyncIntervalMinutes int  `json:"nextdns_quota_sync_interval_minutes"`
 	// TelltaleDNS-inspired Policy, Privacy, Observability, SIEM & Cluster Ops
 	Groups                []ClientGroup    `json:"groups,omitempty"`
 	Schedules             []ScheduleRule   `json:"schedules,omitempty"`
@@ -368,6 +381,18 @@ type ClusterConfigExport struct {
 	AIAuditIntervalMinutes     int                          `json:"ai_audit_interval_minutes,omitempty"`
 	AIAPIKey                   string                       `json:"ai_api_key,omitempty"`
 	AITimeoutSeconds           int                          `json:"ai_timeout_seconds,omitempty"`
+	BlockPageIP                string                       `json:"block_page_ip,omitempty"`
+	SmartBlockEngineEnabled         bool `json:"smart_block_engine_enabled"`
+	AutoCompressBlocklists          bool `json:"auto_compress_blocklists"`
+	ListCacheEnabled                bool `json:"list_cache_enabled"`
+	ListFetchConcurrency            int  `json:"list_fetch_concurrency,omitempty"`
+	PolicyProxyFastMappings         bool `json:"policy_proxy_fast_mappings"`
+	NegativeCacheTTLSeconds         int  `json:"negative_cache_ttl_seconds"`
+	GeoACLPrivateFastAllow          bool `json:"geo_acl_private_fast_allow"`
+	GeoBlockOnReplicas              bool `json:"geo_block_on_replicas"`
+	ReplicaRetentionDays            int  `json:"replica_retention_days"`
+	StatsRefreshIntervalSeconds     int  `json:"stats_refresh_interval_seconds,omitempty"`
+	NextDNSQuotaSyncIntervalMinutes int  `json:"nextdns_quota_sync_interval_minutes,omitempty"`
 	APIKeys                    []APIKey                     `json:"api_keys,omitempty"`
 	Timestamp                  time.Time                    `json:"timestamp"`
 }
@@ -426,6 +451,13 @@ type List struct {
 	Entries            int       `json:"entries"`
 	UpdatedAt          time.Time `json:"updated_at"`
 	RemoteUpdatedAt    time.Time `json:"remote_updated_at"`
+	// Smart compression metrics (filled by BlockEngine)
+	UniqueEntries   int     `json:"unique_entries,omitempty"`
+	SubsumedEntries int     `json:"subsumed_entries,omitempty"`
+	OverlapPercent  float64 `json:"overlap_percent,omitempty"`
+	DuplicateOf     string  `json:"duplicate_of,omitempty"`
+	CacheStatus     string  `json:"cache_status,omitempty"`
+	ContentSHA256   string  `json:"content_sha256,omitempty"`
 }
 
 type Stats struct {
@@ -461,6 +493,8 @@ type Stats struct {
 	BlockedDomains          int64            `json:"blocked_domains"`
 	CoreDNSAlive            bool             `json:"coredns_alive"`
 	TopCountries            map[string]int64 `json:"top_countries"`
+	BlockEngineRAMMB        float64          `json:"block_engine_ram_mb,omitempty"`
+	SubsumedDomains         int64            `json:"subsumed_domains,omitempty"`
 
 	// Internal Cache Metadata
 	LastUpdate time.Time `json:"-"`

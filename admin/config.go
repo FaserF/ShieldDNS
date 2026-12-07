@@ -30,6 +30,8 @@ func initPaths() {
 	MappingsPath = filepath.Join(DataDir, "mappings.hosts")
 	DBPath = filepath.Join(DataDir, "queries.db")
 	CombinedHostsPath = filepath.Join(DataDir, "shielddns.hosts")
+	geoCacheDir = filepath.Join(DataDir, "geo")
+	listCacheDir = filepath.Join(DataDir, "list_cache")
 
 	if cp := os.Getenv("COREFILE_PATH"); cp != "" {
 		CorefilePath = cp
@@ -55,6 +57,7 @@ func loadConfig() {
 		UpstreamDoT:                []string{"unfiltered.joindns4.eu", "dns.quad9.net", "one.one.one.one", "dns.google"},
 		PreferEncrypted:            true,
 		FilteringEnabled:           true,
+		RetentionDays:              7,
 		AdminDomain:                "shielddns.local",
 		BlockPageIP:                "0.0.0.0",
 		Lists:                      DefaultPresets,
@@ -123,6 +126,18 @@ func loadConfig() {
 		AIConfidenceThreshold:      0.80,
 		AIAuditIntervalMinutes:     5,
 		AIRules:                    make(map[string]AIRuleMetadata),
+		SmartBlockEngineEnabled:         true,
+		AutoCompressBlocklists:          true,
+		ListCacheEnabled:                true,
+		ListFetchConcurrency:            6,
+		PolicyProxyFastMappings:         true,
+		NegativeCacheTTLSeconds:         300,
+		GeoACLPrivateFastAllow:          true,
+		GeoBlockOnReplicas:              false,
+		ReplicaRetentionDays:            3,
+		MaxQueryRows:                    2000000,
+		StatsRefreshIntervalSeconds:     300,
+		NextDNSQuotaSyncIntervalMinutes: 60,
 	}
 
 	isNew := false
@@ -362,6 +377,41 @@ func loadConfig() {
 	}
 	if config.SNIProxyPort <= 0 {
 		config.SNIProxyPort = 8444
+	}
+	if config.RetentionDays <= 0 {
+		config.RetentionDays = 7
+	}
+	if config.ListFetchConcurrency <= 0 {
+		config.ListFetchConcurrency = 6
+	} else if config.ListFetchConcurrency > 32 {
+		config.ListFetchConcurrency = 32
+	}
+	if config.NegativeCacheTTLSeconds < 0 {
+		config.NegativeCacheTTLSeconds = 300
+	} else if config.NegativeCacheTTLSeconds > 3600 {
+		config.NegativeCacheTTLSeconds = 3600
+	}
+	if config.ReplicaRetentionDays < 0 {
+		config.ReplicaRetentionDays = 3
+	} else if config.ReplicaRetentionDays > 365 {
+		config.ReplicaRetentionDays = 365
+	}
+	if config.MaxQueryRows < 0 {
+		config.MaxQueryRows = 0
+	}
+	if config.StatsRefreshIntervalSeconds <= 0 {
+		config.StatsRefreshIntervalSeconds = 300
+	} else if config.StatsRefreshIntervalSeconds < 30 {
+		config.StatsRefreshIntervalSeconds = 30
+	} else if config.StatsRefreshIntervalSeconds > 3600 {
+		config.StatsRefreshIntervalSeconds = 3600
+	}
+	if config.NextDNSQuotaSyncIntervalMinutes <= 0 {
+		config.NextDNSQuotaSyncIntervalMinutes = 60
+	} else if config.NextDNSQuotaSyncIntervalMinutes < 5 {
+		config.NextDNSQuotaSyncIntervalMinutes = 5
+	} else if config.NextDNSQuotaSyncIntervalMinutes > 1440 {
+		config.NextDNSQuotaSyncIntervalMinutes = 1440
 	}
 	debugModeEnabled.Store(config.DebugMode)
 }

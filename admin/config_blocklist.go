@@ -17,7 +17,24 @@ import (
 
 var blocklistUpdateLock sync.Mutex
 
+// hydrateBlockEngineFromCache loads cached blocklists into BlockEngine immediately at boot.
+func hydrateBlockEngineFromCache(cfg *Config) bool {
+	if cfg == nil {
+		configLock.RLock()
+		cfg = config.Clone()
+		configLock.RUnlock()
+	}
+	if !cfg.SmartBlockEngineEnabled || !cfg.ListCacheEnabled || os.Getenv("DISABLE_POLICY_PROXY") == "true" {
+		return false
+	}
+	return runBlocklistUpdate(cfg, false, true)
+}
+
 func updateBlocklist(cfg *Config, restartCore bool) {
+	runBlocklistUpdate(cfg, restartCore, false)
+}
+
+func runBlocklistUpdate(cfg *Config, restartCore bool, cacheOnly bool) bool {
 	blocklistUpdateLock.Lock()
 	defer blocklistUpdateLock.Unlock()
 
@@ -26,14 +43,40 @@ func updateBlocklist(cfg *Config, restartCore bool) {
 		cfg = config.Clone()
 		configLock.RUnlock()
 	}
-	slog.Info("Updating blocklists")
 
-	blocklists := cfg.Lists
-	allowlists := cfg.Allowlists
-	customBlocked := cfg.CustomBlocked
-	customAllowed := cfg.CustomAllowed
-	customMappings := cfg.CustomMappings
-	blockPageIP := cfg.BlockPageIP
+	smartEngine := cfg.SmartBlockEngineEnabled && os.Getenv("DISABLE_POLICY_PROXY") != "true"
+	if cacheOnly {
+		slog.Info("Hydrating Smart BlockEngine from local list cache")
+	} else {
+		slog.Info("Updating blocklists", "smart_engine", smartEngine, "cache_enabled", cfg.ListCacheEnabled)
+	}
+
+	blocklists := make([]List, len(cfg.Lists))
+	copy(blocklists, cfg.Lists)
+	allowlists := make([]List, len(cfg.Allowlists))
+	copy(allowlists, cfg.Allowlists)
+
+	concurrency := cfg.ListFetchConcurrency
+	if concurrency <= 0 {
+		concurrency = 6
+	}
+	useCache := cfg.ListCacheEnabled || cacheOnly
+
+	blockResults := fetchListsParallel(blocklists, false, concurrency, useCache, cacheOnly)
+	allowResults := fetchListsParallel(allowlists, true, concurrency, useCache, cacheOnly)
+
+	if cacheOnly {
+		anyCached := false
+		for _, r := range blockResults {
+			if r.Err == nil && (r.CachePath != "" || r.LocalFile != "") {
+				anyCached = true
+				break
+			}
+		}
+		if !anyCached {
+			return false
+		}
+	}
 
 	blockAttributionLock.RLock()
 	prevCap := len(blockAttribution)
@@ -45,6 +88,7 @@ func updateBlocklist(cfg *Config, restartCore bool) {
 	importantBlocks := make(map[string]struct{})
 	customAllowedSet := make(map[string]struct{})
 
+	seenBlockSHA := make(map[string]struct{ name string; entries int })
 	for i := range blocklists {
 		list := &blocklists[i]
 		if !list.Enabled || list.EmergencySuspended {
@@ -53,20 +97,182 @@ func updateBlocklist(cfg *Config, restartCore bool) {
 			}
 			continue
 		}
-		slog.Info("Processing blocklist", "name", list.Name)
-		processList(list, newBlockAttribution, allowDomains, nil, importantBlocks)
+		res := blockResults[i]
+		if res.Err != nil {
+			slog.Warn("Skipping blocklist due to fetch error", "name", list.Name, "error", res.Err)
+			continue
+		}
+		list.RemoteUpdatedAt = res.RemoteUpdatedAt
+		list.CacheStatus = res.CacheStatus
+		list.ContentSHA256 = res.ContentSHA256
+		list.DuplicateOf = ""
+
+		if res.ContentSHA256 != "" {
+			if orig, dup := seenBlockSHA[res.ContentSHA256]; dup {
+				list.DuplicateOf = orig.name
+				list.CacheStatus = "dedup_sha256"
+				list.Entries = orig.entries
+				list.UniqueEntries = 0
+				list.SubsumedEntries = 0
+				list.OverlapPercent = 100
+				list.UpdatedAt = time.Now()
+				slog.Info("Deduplicated identical blocklist via SHA-256", "name", list.Name, "duplicate_of", orig.name)
+				continue
+			}
+		}
+
+		reader, err := openFetchedListReader(res)
+		if err != nil {
+			slog.Warn("Could not open fetched blocklist", "name", list.Name, "error", err)
+			continue
+		}
+		slog.Info("Processing blocklist", "name", list.Name, "cache_status", res.CacheStatus)
+		parseListStream(reader, list, newBlockAttribution, allowDomains, nil, importantBlocks, !smartEngine)
+		_ = reader.Close()
+
+		if res.ContentSHA256 != "" {
+			seenBlockSHA[res.ContentSHA256] = struct{ name string; entries int }{name: list.Name, entries: list.Entries}
+		}
 	}
 
+	seenAllowSHA := make(map[string]struct{ name string; entries int })
 	for i := range allowlists {
 		list := &allowlists[i]
 		if !list.Enabled {
 			continue
 		}
-		slog.Info("Processing allowlist", "name", list.Name)
-		processList(list, nil, allowDomains, newAllowAttribution, nil) // Allowlists populate allowDomains and allowAttribution
+		res := allowResults[i]
+		if res.Err != nil {
+			slog.Warn("Skipping allowlist due to fetch error", "name", list.Name, "error", res.Err)
+			continue
+		}
+		list.RemoteUpdatedAt = res.RemoteUpdatedAt
+		list.CacheStatus = res.CacheStatus
+		list.ContentSHA256 = res.ContentSHA256
+		list.DuplicateOf = ""
+
+		if res.ContentSHA256 != "" {
+			if orig, dup := seenAllowSHA[res.ContentSHA256]; dup {
+				list.DuplicateOf = orig.name
+				list.CacheStatus = "dedup_sha256"
+				list.Entries = orig.entries
+				list.UpdatedAt = time.Now()
+				continue
+			}
+		}
+
+		reader, err := openFetchedListReader(res)
+		if err != nil {
+			slog.Warn("Could not open fetched allowlist", "name", list.Name, "error", err)
+			continue
+		}
+		slog.Info("Processing allowlist", "name", list.Name, "cache_status", res.CacheStatus)
+		parseListStream(reader, list, nil, allowDomains, newAllowAttribution, nil, !smartEngine)
+		_ = reader.Close()
+
+		if res.ContentSHA256 != "" {
+			seenAllowSHA[res.ContentSHA256] = struct{ name string; entries int }{name: list.Name, entries: list.Entries}
+		}
 	}
 
-	// Update the config lists with the new metadata (Entries, UpdatedAt, and RemoteUpdatedAt)
+	for _, d := range cfg.CustomBlocked {
+		newBlockAttribution[d] = append(newBlockAttribution[d], "Custom Blocklist")
+		if !smartEngine && !strings.HasPrefix(d, "*.") {
+			newBlockAttribution["*."+d] = append(newBlockAttribution["*."+d], "Custom Blocklist")
+		}
+	}
+	for _, d := range cfg.CustomAllowed {
+		allowDomains[d] = struct{}{}
+		customAllowedSet[d] = struct{}{}
+		newAllowAttribution[d] = append(newAllowAttribution[d], "Custom Allowlist")
+		if !strings.HasPrefix(d, "*.") {
+			allowDomains["*."+d] = struct{}{}
+			customAllowedSet["*."+d] = struct{}{}
+			newAllowAttribution["*."+d] = append(newAllowAttribution["*."+d], "Custom Allowlist")
+		}
+	}
+	for domain, attr := range GetBlockedServiceDomains(cfg) {
+		newBlockAttribution[domain] = append(newBlockAttribution[domain], attr)
+	}
+
+	effectiveMappings := GetSafeSearchMappings(cfg)
+	for k, v := range cfg.CustomMappings {
+		effectiveMappings[k] = v
+	}
+
+	if smartEngine {
+		newBlockAttribution["shielddns-maleware.test"] = []string{"ShieldDNS Built-in Test Domain"}
+		eng := BuildBlockEngineFromAttribution(newBlockAttribution, newAllowAttribution, allowDomains, importantBlocks, customAllowedSet, cfg.AutoCompressBlocklists)
+		activeBlockEngine.Store(eng)
+
+		for i := range blocklists {
+			if blocklists[i].DuplicateOf != "" {
+				continue
+			}
+			if st, ok := eng.listStats[blocklists[i].Name]; ok {
+				blocklists[i].UniqueEntries = st.UniqueEntries
+				blocklists[i].SubsumedEntries = st.SubsumedEntries
+				blocklists[i].OverlapPercent = st.OverlapPercent
+			} else if blocklists[i].Enabled && blocklists[i].Entries > 0 {
+				blocklists[i].UniqueEntries = 0
+				blocklists[i].SubsumedEntries = 0
+				blocklists[i].OverlapPercent = 100
+			}
+		}
+
+		syncListMetadataToConfig(blocklists, allowlists, !cacheOnly)
+
+		// Release temporary legacy maps so Go returns heap pages promptly (keep non-nil maps)
+		blockAttributionLock.Lock()
+		blockAttribution = make(map[string][]string)
+		blockAttributionLock.Unlock()
+		importantAttributionLock.Lock()
+		importantAttribution = make(map[string]struct{})
+		importantAttributionLock.Unlock()
+		allowAttributionLock.Lock()
+		allowAttribution = make(map[string][]string)
+		allowAttributionLock.Unlock()
+
+		var hostsMappings map[string]string
+		if !cfg.PolicyProxyFastMappings {
+			hostsMappings = effectiveMappings
+		}
+		os.MkdirAll(filepath.Dir(CombinedHostsPath), 0755)
+		if err := writeCombinedHostsStreaming(CombinedHostsPath, hostsMappings, nil, cfg.BlockPageIP, true); err != nil {
+			slog.Error("Failed to stream minimal CombinedHostsPath", "error", err)
+		}
+		if BlocklistPath != "" && BlocklistPath != CombinedHostsPath {
+			if err := symlinkOrCopyAtomic(CombinedHostsPath, BlocklistPath); err != nil {
+				slog.Error("Failed to link CombinedHostsPath to BlocklistPath", "error", err)
+			}
+		}
+		if AllowlistPath != "" {
+			if err := writeAllowlistStreaming(AllowlistPath, allowDomains); err != nil {
+				slog.Error("Failed to stream AllowlistPath", "error", err)
+			}
+		}
+		writeMappingsFile(effectiveMappings)
+
+		slog.Info("Smart BlockEngine updated",
+			"compressed_domains", eng.totalBlocked,
+			"raw_unique", eng.rawUnique,
+			"subsumed", eng.subsumedCount,
+			"ram_mb", fmt.Sprintf("%.1f", float64(eng.ramBytes)/(1024*1024)))
+		if restartCore {
+			restartCoreDNS()
+		}
+		debug.FreeOSMemory()
+		return true
+	}
+
+	// Legacy mode (SmartBlockEngineEnabled == false or DISABLE_POLICY_PROXY == true)
+	activeBlockEngine.Store(nil)
+	syncListMetadataToConfig(blocklists, allowlists, !cacheOnly)
+	applyCurrentRules(newBlockAttribution, newAllowAttribution, allowDomains, importantBlocks, customAllowedSet, effectiveMappings, cfg.BlockPageIP, restartCore)
+	return true
+}
+
+func syncListMetadataToConfig(blocklists, allowlists []List, save bool) {
 	configLock.Lock()
 	for _, l := range blocklists {
 		targetURL := strings.ToLower(strings.TrimSpace(l.URL))
@@ -75,6 +281,12 @@ func updateBlocklist(cfg *Config, restartCore bool) {
 				config.Lists[j].Entries = l.Entries
 				config.Lists[j].UpdatedAt = l.UpdatedAt
 				config.Lists[j].RemoteUpdatedAt = l.RemoteUpdatedAt
+				config.Lists[j].UniqueEntries = l.UniqueEntries
+				config.Lists[j].SubsumedEntries = l.SubsumedEntries
+				config.Lists[j].OverlapPercent = l.OverlapPercent
+				config.Lists[j].DuplicateOf = l.DuplicateOf
+				config.Lists[j].CacheStatus = l.CacheStatus
+				config.Lists[j].ContentSHA256 = l.ContentSHA256
 				break
 			}
 		}
@@ -86,45 +298,19 @@ func updateBlocklist(cfg *Config, restartCore bool) {
 				config.Allowlists[j].Entries = l.Entries
 				config.Allowlists[j].UpdatedAt = l.UpdatedAt
 				config.Allowlists[j].RemoteUpdatedAt = l.RemoteUpdatedAt
+				config.Allowlists[j].DuplicateOf = l.DuplicateOf
+				config.Allowlists[j].CacheStatus = l.CacheStatus
+				config.Allowlists[j].ContentSHA256 = l.ContentSHA256
 				break
 			}
 		}
 	}
-	if err := saveConfigNoLock(); err != nil {
-		slog.Error("Failed to save config after blocklist update", "error", err)
+	if save {
+		if err := saveConfigNoLock(); err != nil {
+			slog.Error("Failed to save config after blocklist update", "error", err)
+		}
 	}
 	configLock.Unlock()
-
-	// Add Custom Rules
-	for _, d := range customBlocked {
-		newBlockAttribution[d] = append(newBlockAttribution[d], "Custom Blocklist")
-		if !strings.HasPrefix(d, "*.") {
-			newBlockAttribution["*."+d] = append(newBlockAttribution["*."+d], "Custom Blocklist")
-		}
-	}
-	for _, d := range customAllowed {
-		allowDomains[d] = struct{}{}
-		customAllowedSet[d] = struct{}{}
-		newAllowAttribution[d] = append(newAllowAttribution[d], "Custom Allowlist")
-		if !strings.HasPrefix(d, "*.") {
-			allowDomains["*."+d] = struct{}{}
-			customAllowedSet["*."+d] = struct{}{}
-			newAllowAttribution["*."+d] = append(newAllowAttribution["*."+d], "Custom Allowlist")
-		}
-	}
-
-	// Add Blocked Services Catalog Rules
-	for domain, attr := range GetBlockedServiceDomains(cfg) {
-		newBlockAttribution[domain] = append(newBlockAttribution[domain], attr)
-	}
-
-	// Merge SafeSearch VIP mappings with explicit CustomMappings (explicit mappings win)
-	effectiveMappings := GetSafeSearchMappings(cfg)
-	for k, v := range customMappings {
-		effectiveMappings[k] = v
-	}
-
-	applyCurrentRules(newBlockAttribution, newAllowAttribution, allowDomains, importantBlocks, customAllowedSet, effectiveMappings, blockPageIP, restartCore)
 }
 
 func applyCurrentRules(attribution map[string][]string, allowAttr map[string][]string, allowSet map[string]struct{}, importantSet map[string]struct{}, customAllowedSet map[string]struct{}, mappings map[string]string, blockIP string, restartCore bool) {
@@ -144,25 +330,17 @@ func applyCurrentRules(attribution map[string][]string, allowAttr map[string][]s
 
 	// Remove allowlisted domains (and their subdomains) from attribution in O(N) time
 	for ad := range attribution {
-		// If domain is marked $important, standard allowlists cannot unblock it.
-		// Only explicit user custom allowed rules can unblock an $important rule.
 		if _, isImp := importantSet[ad]; isImp {
 			if _, inCustom := customAllowedSet[ad]; !inCustom {
 				continue
 			}
 		}
 
-		// Exact match
 		if _, ok := allowSet[ad]; ok {
 			delete(attribution, ad)
 			continue
 		}
 
-		// Subdomain match: only user custom allowed rules or explicit wildcard allow rules
-		// can unblock a subdomain that was explicitly flagged by a blocklist.
-		// Standard general allowlists (e.g. for apex domains like "google.com" or "spiegel.de")
-		// must NOT blanket-unblock ad/tracking subdomains (like "adservice.google.com" or "ad.spiegel.de").
-		// Walk dot boundaries in-place to avoid allocating []string + joined strings for 3M+ domains.
 		isWWW := strings.HasPrefix(ad, "www.")
 		rest := ad
 		firstStep := true
@@ -191,11 +369,6 @@ func applyCurrentRules(attribution map[string][]string, allowAttr map[string][]s
 		}
 	}
 
-	// Subdomain exception handling:
-	// If a specific subdomain is allowlisted (e.g. "mydealz.digidip.net"),
-	// any broader parent wildcard block in attribution (e.g. "*.digidip.net")
-	// will match and block that subdomain in CoreDNS hosts plugin.
-	// We delete conflicting parent wildcards from attribution so the allowlisted subdomain can resolve.
 	for allowed := range allowSet {
 		rest := strings.TrimPrefix(allowed, "*.")
 		for {
@@ -216,21 +389,17 @@ func applyCurrentRules(attribution map[string][]string, allowAttr map[string][]s
 		}
 	}
 
-	// Always enforce blocking for the built-in test domain regardless of allowlists
 	attribution["shielddns-maleware.test"] = []string{"ShieldDNS Built-in Test Domain"}
 
-	// Update global attribution map
 	blockAttributionLock.Lock()
 	blockAttribution = attribution
 	slog.Info("Blocklist attribution updated", "total_blocked_domains", len(blockAttribution))
 	blockAttributionLock.Unlock()
 
-	// Update global important attribution map
 	importantAttributionLock.Lock()
 	importantAttribution = importantSet
 	importantAttributionLock.Unlock()
 
-	// Update global allow attribution map
 	allowAttributionLock.Lock()
 	allowAttribution = allowAttr
 	allowAttributionLock.Unlock()
@@ -243,25 +412,22 @@ func applyCurrentRules(attribution map[string][]string, allowAttr map[string][]s
 		isIPv4 = true
 	}
 
-	// Stream Combined Hosts File for CoreDNS directly to disk without building a 100MB+ string in RAM
 	os.MkdirAll(filepath.Dir(CombinedHostsPath), 0755)
 	if err := writeCombinedHostsStreaming(CombinedHostsPath, mappings, attribution, blockIP, isIPv4); err != nil {
 		slog.Error("Failed to stream CombinedHostsPath", "error", err)
 	}
 	if BlocklistPath != "" && BlocklistPath != CombinedHostsPath {
-		if err := copyFileAtomic(CombinedHostsPath, BlocklistPath); err != nil {
-			slog.Error("Failed to copy CombinedHostsPath to BlocklistPath", "error", err)
+		if err := symlinkOrCopyAtomic(CombinedHostsPath, BlocklistPath); err != nil {
+			slog.Error("Failed to link CombinedHostsPath to BlocklistPath", "error", err)
 		}
 	}
 
-	// Stream Allowlist for tracking
 	if AllowlistPath != "" {
 		if err := writeAllowlistStreaming(AllowlistPath, allowSet); err != nil {
 			slog.Error("Failed to stream AllowlistPath", "error", err)
 		}
 	}
 
-	// Write Custom Mappings separately too
 	writeMappingsFile(mappings)
 
 	slog.Info("Rules updated", "host_file", CombinedHostsPath, "count", len(attribution))
@@ -269,7 +435,6 @@ func applyCurrentRules(attribution map[string][]string, allowAttr map[string][]s
 		restartCoreDNS()
 	}
 
-	// Return dead temporary parsing/building heap pages back to the OS immediately
 	debug.FreeOSMemory()
 }
 
@@ -313,8 +478,6 @@ func writeCombinedHostsStreaming(targetPath string, mappings map[string]string, 
 		_, _ = bw.WriteString(domain)
 		_ = bw.WriteByte('\n')
 		if isIPv4 {
-			// Synthesize IPv6 unspecified address (::) for IPv4 block IPs so dual-stack clients
-			// querying AAAA records do not fall through to upstream public DNS.
 			_, _ = bw.WriteString(":: ")
 			_, _ = bw.WriteString(domain)
 			_ = bw.WriteByte('\n')
@@ -360,6 +523,26 @@ func writeAllowlistStreaming(targetPath string, allowSet map[string]struct{}) er
 	return os.Rename(tmpPath, targetPath)
 }
 
+func symlinkOrCopyAtomic(src, dst string) error {
+	if dst == "" || dst == src {
+		return nil
+	}
+	os.MkdirAll(filepath.Dir(dst), 0755)
+	target := src
+	if filepath.Dir(src) == filepath.Dir(dst) {
+		target = filepath.Base(src)
+	}
+	tmpLink := dst + ".symlink.tmp"
+	_ = os.Remove(tmpLink)
+	if err := os.Symlink(target, tmpLink); err == nil {
+		if err := os.Rename(tmpLink, dst); err == nil {
+			return nil
+		}
+		_ = os.Remove(tmpLink)
+	}
+	return copyFileAtomic(src, dst)
+}
+
 func copyFileAtomic(src, dst string) error {
 	in, err := os.Open(src)
 	if err != nil {
@@ -394,15 +577,26 @@ func reloadRulesFast() {
 }
 
 func reloadRulesFastNoLock(cfg *Config) {
-	// We start with a copy of current attribution IF it exists, otherwise full update required
+	if cfg == nil {
+		return
+	}
+	smartEngine := cfg.SmartBlockEngineEnabled && os.Getenv("DISABLE_POLICY_PROXY") != "true"
+
 	blockAttributionLock.RLock()
 	if blockAttribution == nil {
 		blockAttributionLock.RUnlock()
-		go updateBlocklist(cfg, true)
+		if smartEngine && activeBlockEngine.Load() != nil {
+			go func(c *Config) {
+				if !runBlocklistUpdate(c, true, true) {
+					updateBlocklist(c, true)
+				}
+			}(cfg)
+		} else {
+			go updateBlocklist(cfg, true)
+		}
 		return
 	}
 
-	// Build set of suspended list names for emergency relief
 	suspendedListNames := make(map[string]struct{})
 	for _, l := range cfg.Lists {
 		if l.EmergencySuspended {
@@ -410,7 +604,6 @@ func reloadRulesFastNoLock(cfg *Config) {
 		}
 	}
 
-	// Filter out existing "Custom Blocklist" entries and any emergency suspended lists
 	newAttribution := make(map[string][]string)
 	for d, lists := range blockAttribution {
 		var filtered []string
@@ -432,10 +625,9 @@ func reloadRulesFastNoLock(cfg *Config) {
 	newAllowAttribution := make(map[string][]string)
 	customAllowedSet := make(map[string]struct{})
 
-	// RE-APPLY CURRENT CUSTOM RULES
 	for _, d := range cfg.CustomBlocked {
 		newAttribution[d] = append(newAttribution[d], "Custom Blocklist")
-		if !strings.HasPrefix(d, "*.") {
+		if !smartEngine && !strings.HasPrefix(d, "*.") {
 			wildcard := "*." + d
 			newAttribution[wildcard] = append(newAttribution[wildcard], "Custom Blocklist")
 		}
@@ -444,9 +636,6 @@ func reloadRulesFastNoLock(cfg *Config) {
 		allowDomains[d] = struct{}{}
 		customAllowedSet[d] = struct{}{}
 		newAllowAttribution[d] = append(newAllowAttribution[d], "Custom Allowlist")
-		// For allowlists, we don't strictly need to add *.d because applyCurrentRules
-		// already handles subdomain allowance by checking parent domains.
-		// However, adding it explicitly doesn't hurt and makes attribution clearer.
 		if !strings.HasPrefix(d, "*.") {
 			allowDomains["*."+d] = struct{}{}
 			customAllowedSet["*."+d] = struct{}{}
@@ -454,7 +643,6 @@ func reloadRulesFastNoLock(cfg *Config) {
 		}
 	}
 
-	// RE-APPLY BLOCKED SERVICES CATALOG
 	for domain, attr := range GetBlockedServiceDomains(cfg) {
 		newAttribution[domain] = append(newAttribution[domain], attr)
 	}
@@ -471,6 +659,26 @@ func reloadRulesFastNoLock(cfg *Config) {
 		effectiveMappings[k] = v
 	}
 
+	if smartEngine {
+		newAttribution["shielddns-maleware.test"] = []string{"ShieldDNS Built-in Test Domain"}
+		eng := BuildBlockEngineFromAttribution(newAttribution, newAllowAttribution, allowDomains, importantCopy, customAllowedSet, cfg.AutoCompressBlocklists)
+		activeBlockEngine.Store(eng)
+		blockAttributionLock.Lock()
+		blockAttribution = make(map[string][]string)
+		blockAttributionLock.Unlock()
+		var hostsMappings map[string]string
+		if !cfg.PolicyProxyFastMappings {
+			hostsMappings = effectiveMappings
+		}
+		_ = writeCombinedHostsStreaming(CombinedHostsPath, hostsMappings, nil, cfg.BlockPageIP, true)
+		_ = symlinkOrCopyAtomic(CombinedHostsPath, BlocklistPath)
+		writeMappingsFile(effectiveMappings)
+		restartCoreDNS()
+		debug.FreeOSMemory()
+		return
+	}
+
+	activeBlockEngine.Store(nil)
 	applyCurrentRules(newAttribution, newAllowAttribution, allowDomains, importantCopy, customAllowedSet, effectiveMappings, cfg.BlockPageIP, true)
 }
 
@@ -479,15 +687,12 @@ func processList(list *List, blockMap map[string][]string, allowMap map[string]s
 
 	if strings.HasPrefix(list.URL, "file://") {
 		path := strings.TrimPrefix(list.URL, "file://")
-
-		// Security: Restrict local file access to within DataDir
 		absDataDir, _ := filepath.Abs(DataDir)
 		absPath, _ := filepath.Abs(path)
 		if !strings.HasPrefix(absPath, absDataDir) {
 			slog.Warn("Access denied: local list file must be within DataDir", "name", list.Name, "path", path)
 			return
 		}
-
 		file, err := os.Open(path)
 		if err != nil {
 			slog.Warn("Could not open local list file", "name", list.Name, "path", path, "error", err)
@@ -520,11 +725,7 @@ func processList(list *List, blockMap map[string][]string, allowMap map[string]s
 			}
 			reader = file
 		} else {
-			if !useLocal && err != nil {
-				slog.Debug("Local official list fallback not present, downloading remote", "name", list.Name)
-			}
 			if !testMode && !isValidListURL(list.URL) {
-				// Give a specific message when the URL uses plain HTTP
 				if strings.HasPrefix(strings.ToLower(list.URL), "http://") {
 					slog.Warn("Blocklist URL rejected: only HTTPS is allowed, plain HTTP is insecure – skipping list", "name", list.Name, "url", list.URL)
 				} else {
@@ -538,18 +739,19 @@ func processList(list *List, blockMap map[string][]string, allowMap map[string]s
 				slog.Warn("Could not fetch remote list", "name", list.Name, "url", list.URL, "error", err)
 				return
 			}
-			// Capture remote update time with specialized GitHub support
 			list.RemoteUpdatedAt = getRemoteUpdateTime(list.URL, resp.Header)
-
 			reader = resp.Body
 			defer resp.Body.Close()
 		}
 	}
 
+	parseListStream(reader, list, blockMap, allowMap, allowAttr, importantMap, true)
+}
+
+func parseListStream(reader io.Reader, list *List, blockMap map[string][]string, allowMap map[string]struct{}, allowAttr map[string][]string, importantMap map[string]struct{}, expandWildcards bool) {
 	listIsAllowlist := blockMap == nil
 	scanner := bufio.NewScanner(reader)
-	// Some list lines might be long, increase buffer size if needed
-	const maxCapacity = 1024 * 1024 // 1MB line buffer
+	const maxCapacity = 1024 * 1024
 	buf := make([]byte, maxCapacity)
 	scanner.Buffer(buf, maxCapacity)
 
@@ -560,7 +762,6 @@ func processList(list *List, blockMap map[string][]string, allowMap map[string]s
 			continue
 		}
 
-		// Skip AdGuard/uBlock Origin cosmetic filters and advanced rules
 		if strings.Contains(line, "##") || strings.Contains(line, "#@#") ||
 			strings.Contains(line, "#?#") || strings.Contains(line, "#$#") ||
 			strings.Contains(line, "#@$#") || strings.Contains(line, "#%#") ||
@@ -574,12 +775,10 @@ func processList(list *List, blockMap map[string][]string, allowMap map[string]s
 			line = line[2:]
 		}
 
-		// 3. Handle AdGuard / AdBlock Plus syntax (||domain^, @@||domain^, $modifiers)
 		if parsedRule := ParseAdblockRule(line); parsedRule != nil && parsedRule.Domain != "" {
 			if isAllowlist {
 				parsedRule.IsAllowlist = true
 			}
-			// Skip badfilter if requested
 			hasBadFilter := false
 			for _, m := range parsedRule.Modifiers {
 				if m == "badfilter" {
@@ -588,11 +787,11 @@ func processList(list *List, blockMap map[string][]string, allowMap map[string]s
 				}
 			}
 			if !hasBadFilter {
-				if added := addDomain(parsedRule.Domain, parsedRule.IsAllowlist, list.Name, true, blockMap, allowMap, allowAttr); added {
+				if added := addDomain(parsedRule.Domain, parsedRule.IsAllowlist, list.Name, expandWildcards, blockMap, allowMap, allowAttr); added {
 					count++
 					if parsedRule.IsImportant && !parsedRule.IsAllowlist && importantMap != nil {
 						importantMap[parsedRule.Domain] = struct{}{}
-						if !strings.HasPrefix(parsedRule.Domain, "*.") {
+						if expandWildcards && !strings.HasPrefix(parsedRule.Domain, "*.") {
 							importantMap["*."+parsedRule.Domain] = struct{}{}
 						}
 					}
@@ -601,13 +800,12 @@ func processList(list *List, blockMap map[string][]string, allowMap map[string]s
 			}
 		}
 
-		// 4. Handle Hosts: 0.0.0.0 domain1 domain2 ...
 		if strings.HasPrefix(line, "0.0.0.0 ") || strings.HasPrefix(line, "127.0.0.1 ") || strings.HasPrefix(line, "::1 ") || strings.HasPrefix(line, ":: ") {
 			parts := strings.Fields(line)
 			for i := 1; i < len(parts); i++ {
 				d := NormalizeDomain(parts[i])
 				if d != "" {
-					if added := addDomain(d, isAllowlist, list.Name, true, blockMap, allowMap, allowAttr); added {
+					if added := addDomain(d, isAllowlist, list.Name, expandWildcards, blockMap, allowMap, allowAttr); added {
 						count++
 					}
 				}
@@ -615,13 +813,12 @@ func processList(list *List, blockMap map[string][]string, allowMap map[string]s
 			continue
 		}
 
-		// 5. Handle Dnsmasq: address=/domain/0.0.0.0
 		if strings.HasPrefix(line, "address=/") {
 			parts := strings.Split(line, "/")
 			if len(parts) >= 3 {
 				d := NormalizeDomain(parts[1])
 				if d != "" {
-					if added := addDomain(d, isAllowlist, list.Name, true, blockMap, allowMap, allowAttr); added {
+					if added := addDomain(d, isAllowlist, list.Name, expandWildcards, blockMap, allowMap, allowAttr); added {
 						count++
 					}
 				}
@@ -629,9 +826,6 @@ func processList(list *List, blockMap map[string][]string, allowMap map[string]s
 			continue
 		}
 
-		// 6. Fallback: Raw domain or comma-separated list
-		// In hosts/domain files, comments after a domain must be preceded by whitespace (e.g. "domain.com # comment").
-		// Any inline '#' or '!' without leading whitespace indicates a cosmetic selector or invalid syntax.
 		if idx := strings.Index(line, "#"); idx != -1 {
 			if idx > 0 && (line[idx-1] == ' ' || line[idx-1] == '\t') {
 				line = strings.TrimSpace(line[:idx])
@@ -655,7 +849,7 @@ func processList(list *List, blockMap map[string][]string, allowMap map[string]s
 			for _, sub := range subParts {
 				d := NormalizeDomain(sub)
 				if d != "" {
-					if added := addDomain(d, isAllowlist, list.Name, true, blockMap, allowMap, allowAttr); added {
+					if added := addDomain(d, isAllowlist, list.Name, expandWildcards, blockMap, allowMap, allowAttr); added {
 						count++
 					}
 				}
@@ -719,4 +913,3 @@ func startBackgroundUpdater(ctx context.Context) {
 		}
 	}
 }
-

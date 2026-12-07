@@ -98,6 +98,8 @@ func TestHandleStats(t *testing.T) {
 }
 
 func TestHandleSearch(t *testing.T) {
+	prevEngine := activeBlockEngine.Swap(nil)
+	defer activeBlockEngine.Store(prevEngine)
 	blockAttributionLock.Lock()
 	blockAttribution = map[string][]string{
 		"blocked.com": {"List A", "List B"},
@@ -136,6 +138,8 @@ func TestHandleSearch(t *testing.T) {
 }
 
 func TestBlockAttribution(t *testing.T) {
+	prevEngine := activeBlockEngine.Load()
+	defer activeBlockEngine.Store(prevEngine)
 	configLock.Lock()
 	config.Lists = []List{
 		{Name: "Test List", URL: "http://test.loc/list", Enabled: true},
@@ -153,18 +157,17 @@ func TestBlockAttribution(t *testing.T) {
 
 	updateBlocklist(nil, false)
 
-	blockAttributionLock.RLock()
-	defer blockAttributionLock.RUnlock()
-
-	if _, ok := blockAttribution["custom.test"]; !ok {
+	attrs, ok, _ := EngineGetBlockAttribution("custom.test")
+	if !ok || len(attrs) == 0 {
 		t.Errorf("custom.test not found in attribution")
-	}
-	if blockAttribution["custom.test"][0] != "Custom Blocklist" {
-		t.Errorf("expected Custom Blocklist attribution, got %v", blockAttribution["custom.test"])
+	} else if attrs[0] != "Custom Blocklist" {
+		t.Errorf("expected Custom Blocklist attribution, got %v", attrs)
 	}
 }
 
 func TestParseLogLine_DefaultFormat(t *testing.T) {
+	prevEngine := activeBlockEngine.Swap(nil)
+	defer activeBlockEngine.Store(prevEngine)
 	statsLock.Lock()
 	stats.TotalQueries = 0
 	stats.BlockedQueries = 0

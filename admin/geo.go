@@ -12,12 +12,24 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 )
 
 var (
 	geoCacheDir = filepath.Join(DataDir, "geo")
 	geoMu       sync.Mutex
+	geoHTTP     = &http.Client{Timeout: 15 * time.Second}
 )
+
+func getGeoCacheDir() string {
+	if geoCacheDir != "" && geoCacheDir != filepath.Join("/data", "geo") {
+		return geoCacheDir
+	}
+	if DataDir != "" {
+		return filepath.Join(DataDir, "geo")
+	}
+	return geoCacheDir
+}
 
 const (
 	maxCountryRulesPerCountry = 250
@@ -25,12 +37,13 @@ const (
 )
 
 func initGeo() {
-	if _, err := os.Stat(geoCacheDir); os.IsNotExist(err) {
-		os.MkdirAll(geoCacheDir, 0755)
+	dir := getGeoCacheDir()
+	if _, err := os.Stat(dir); os.IsNotExist(err) {
+		os.MkdirAll(dir, 0755)
 	}
 }
 
-// syncCountryIPs downloads the CIDR list for a given country code (e.g., "cn", "ru")
+// syncCountryIPs downloads the CIDR list for a given country code (e.g., "cn", "ru") with backoff retries.
 func syncCountryIPs(countryCode string) error {
 	countryCode = strings.ToLower(countryCode)
 	// Security: Explicit check to satisfy CodeQL go/path-injection rule
@@ -48,25 +61,54 @@ func syncCountryIPs(countryCode string) error {
 	}
 	url := fmt.Sprintf("https://www.ipdeny.com/ipblocks/data/aggregated/%s-aggregated.zone", countryCode)
 
-	resp, err := http.Get(url)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			time.Sleep(time.Duration(1<<(attempt-1)) * time.Second)
+		}
+		req, err := http.NewRequest(http.MethodGet, url, nil)
+		if err != nil {
+			return err
+		}
+		req.Header.Set("User-Agent", "ShieldDNS/"+FullVersion)
+		resp, err := geoHTTP.Do(req)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable || resp.StatusCode >= 500 {
+			resp.Body.Close()
+			lastErr = fmt.Errorf("failed to download: status %d", resp.StatusCode)
+			continue
+		}
+		if resp.StatusCode != http.StatusOK {
+			resp.Body.Close()
+			return fmt.Errorf("failed to download: status %d", resp.StatusCode)
+		}
 
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("failed to download: status %d", resp.StatusCode)
+		dir := getGeoCacheDir()
+		_ = os.MkdirAll(dir, 0755)
+		dest := filepath.Join(dir, countryCode+".zone")
+		tmp := dest + ".tmp"
+		out, err := os.Create(tmp)
+		if err != nil {
+			resp.Body.Close()
+			return err
+		}
+		_, copyErr := io.Copy(out, resp.Body)
+		closeErr := out.Close()
+		resp.Body.Close()
+		if copyErr != nil {
+			_ = os.Remove(tmp)
+			return copyErr
+		}
+		if closeErr != nil {
+			_ = os.Remove(tmp)
+			return closeErr
+		}
+		return os.Rename(tmp, dest)
 	}
-
-	dest := filepath.Join(geoCacheDir, countryCode+".zone")
-	out, err := os.Create(dest)
-	if err != nil {
-		return err
-	}
-	defer out.Close()
-
-	_, err = io.Copy(out, resp.Body)
-	return err
+	return lastErr
 }
 
 func getGeoACLRules(cfg *Config) string {
@@ -79,9 +121,12 @@ func getGeoACLRules(cfg *Config) string {
 	var countryRules []string
 	var activeBroaderPrefixes []netip.Prefix
 
-	// Add country-based CIDRs
+	skipCountryACLs := cfg.ClusterRole == "replica" && cfg.ClusterInstanceType != "public" && !cfg.GeoBlockOnReplicas
+
+	// Add country-based CIDRs unless disabled for non-public replicas
+	geoDir := getGeoCacheDir()
 	for _, cc := range countries {
-		if len(countryRules) >= maxTotalCountryRules {
+		if skipCountryACLs || len(countryRules) >= maxTotalCountryRules {
 			break
 		}
 		cc = strings.ToLower(cc)
@@ -102,14 +147,15 @@ func getGeoACLRules(cfg *Config) string {
 			slog.Warn("Skipping invalid country code", "country", cc)
 			continue
 		}
-		path := filepath.Join(geoCacheDir, cc+".zone")
+		path := filepath.Join(geoDir, cc+".zone")
 
-		// If file doesn't exist, try to sync it once
+		// If file doesn't exist, try to sync it once (with pacing to avoid ipdeny 503 rate limits)
 		if _, err := os.Stat(path); os.IsNotExist(err) {
 			if err := syncCountryIPs(cc); err != nil {
 				slog.Error("Failed to sync country IPs", "country", cc, "error", err)
 				continue
 			}
+			time.Sleep(300 * time.Millisecond)
 		}
 
 		file, err := os.Open(path)
@@ -158,36 +204,44 @@ func getGeoACLRules(cfg *Config) string {
 		}
 	}
 
-	var rules []string
-	rules = append(rules, countryRules...)
-
-	// Add manually blocked client IPs
-	for _, ip := range blockedClients {
-		ip = strings.TrimSpace(ip)
-		if ip != "" {
-			rules = append(rules, ip)
+	sanitizeRule := func(r string) string {
+		r = strings.TrimSpace(r)
+		if r != "" && !strings.ContainsAny(r, " \t\n\r{}#;\"'") {
+			return r
 		}
-	}
-
-	// Validate rule formats to prevent Corefile injection
-	var safeRules []string
-	for _, rule := range rules {
-		rule = strings.TrimSpace(rule)
-		// Ensure it only contains valid characters for IP/CIDR to prevent escaping the acl block
-		// Specifically block whitespace to prevent injecting statements like "} server { "
-		if rule != "" && !strings.ContainsAny(rule, " \t\n\r{}#;\"'") {
-			safeRules = append(safeRules, rule)
-		}
-	}
-
-	if len(safeRules) == 0 {
 		return ""
 	}
 
-	// Build acl block with one rule per line to avoid CoreDNS line-length limits
+	var safeBlockedClients []string
+	for _, ip := range blockedClients {
+		if sr := sanitizeRule(ip); sr != "" {
+			safeBlockedClients = append(safeBlockedClients, sr)
+		}
+	}
+
+	var safeCountryRules []string
+	for _, rule := range countryRules {
+		if sr := sanitizeRule(rule); sr != "" {
+			safeCountryRules = append(safeCountryRules, sr)
+		}
+	}
+
+	if len(safeBlockedClients) == 0 && len(safeCountryRules) == 0 {
+		return ""
+	}
+
+	// Build acl block with explicit client blocks first, optional private/Tailnet fast-allow, then country blocks
 	var sb strings.Builder
 	sb.WriteString("\n    acl {\n")
-	for _, rule := range safeRules {
+	for _, rule := range safeBlockedClients {
+		sb.WriteString("        block net ")
+		sb.WriteString(rule)
+		sb.WriteString("\n")
+	}
+	if len(safeCountryRules) > 0 && cfg.GeoACLPrivateFastAllow {
+		sb.WriteString("        allow net 127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 ::1 fc00::/7 fe80::/10\n")
+	}
+	for _, rule := range safeCountryRules {
 		sb.WriteString("        block net ")
 		sb.WriteString(rule)
 		sb.WriteString("\n")

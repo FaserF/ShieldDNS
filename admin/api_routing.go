@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -261,13 +262,19 @@ func handleRoutingRules(w http.ResponseWriter, r *http.Request) {
 }
 
 var (
-	cachedNextDNSQueries   int64
-	cachedNextDNSMonth     time.Month
-	cachedNextDNSYear      int
-	lastNextDNSQueryCheck  time.Time
-	cachedNextDNSExceeded  atomic.Bool
-	nextDNSCacheMu         sync.Mutex
+	cachedNextDNSQueries  atomic.Int64
+	cachedNextDNSMonth    time.Month
+	cachedNextDNSYear     int
+	lastNextDNSQueryCheck time.Time
+	cachedNextDNSExceeded atomic.Bool
+	nextDNSCacheMu        sync.Mutex
+	nextDNSPatternsCache  atomic.Pointer[[]string]
 )
+
+// InvalidateNextDNSPatternCache clears the cached NextDNS domain patterns.
+func InvalidateNextDNSPatternCache() {
+	nextDNSPatternsCache.Store(nil)
+}
 
 // GetNextDNSMonthlyLimit returns the configured monthly limit, or 0 if unconstrained.
 func GetNextDNSMonthlyLimit(cfg *Config) int64 {
@@ -281,6 +288,11 @@ func GetNextDNSMonthlyLimit(cfg *Config) int64 {
 func getNextDNSDomainPatterns(cfg *Config) []string {
 	if cfg == nil {
 		return nil
+	}
+	if !testMode {
+		if cached := nextDNSPatternsCache.Load(); cached != nil {
+			return *cached
+		}
 	}
 	seen := make(map[string]bool)
 	var patterns []string
@@ -309,6 +321,11 @@ func getNextDNSDomainPatterns(cfg *Config) []string {
 		if r.Enabled && r.Target == "nextdns" && r.MatchType != "client_ip" {
 			addDom(r.Match)
 		}
+	}
+	if !testMode {
+		cp := make([]string, len(patterns))
+		copy(cp, patterns)
+		nextDNSPatternsCache.Store(&cp)
 	}
 	return patterns
 }
@@ -353,8 +370,10 @@ func queryNextDNSMonthlyCount(cfg *Config) int64 {
 	}
 
 	q := fmt.Sprintf("SELECT COUNT(id) FROM queries WHERE timestamp >= ? AND (%s)", strings.Join(conds, " OR "))
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
 	var count int64
-	row := dbQueryRow(q, args...)
+	row := dbQueryRowContext(ctx, q, args...)
 	if row != nil {
 		if err := row.Scan(&count); err == nil {
 			return count
@@ -372,18 +391,23 @@ func GetNextDNSMonthlyQueries(cfg *Config) int64 {
 	curMonth := now.Month()
 	curYear := now.Year()
 
-	// If calendar month rolled over or cache is expired (>2m) or uninitialized, refresh from DB
-	if curMonth != cachedNextDNSMonth || curYear != cachedNextDNSYear || time.Since(lastNextDNSQueryCheck) > 2*time.Minute {
+	syncInterval := 60 * time.Minute
+	if cfg != nil && cfg.NextDNSQuotaSyncIntervalMinutes > 0 {
+		syncInterval = time.Duration(cfg.NextDNSQuotaSyncIntervalMinutes) * time.Minute
+	}
+
+	// If calendar month rolled over or cache is expired or uninitialized, refresh from DB
+	if curMonth != cachedNextDNSMonth || curYear != cachedNextDNSYear || time.Since(lastNextDNSQueryCheck) > syncInterval {
 		count := queryNextDNSMonthlyCount(cfg)
-		cachedNextDNSQueries = count
+		cachedNextDNSQueries.Store(count)
 		cachedNextDNSMonth = curMonth
 		cachedNextDNSYear = curYear
 		lastNextDNSQueryCheck = now
 		limit := GetNextDNSMonthlyLimit(cfg)
-		cachedNextDNSExceeded.Store(count >= limit)
+		cachedNextDNSExceeded.Store(limit > 0 && count >= limit)
 	}
 
-	return cachedNextDNSQueries
+	return cachedNextDNSQueries.Load()
 }
 
 // isNextDNSQuotaExceeded checks whether NextDNS has exceeded its configured monthly limit.
@@ -425,9 +449,9 @@ func TrackNextDNSQuery(domain string) {
 		return
 	}
 
-	newCount := atomic.AddInt64(&cachedNextDNSQueries, 1)
+	newCount := cachedNextDNSQueries.Add(1)
 	limit := GetNextDNSMonthlyLimit(&cfg)
-	if newCount >= limit && !cachedNextDNSExceeded.Load() {
+	if limit > 0 && newCount >= limit && !cachedNextDNSExceeded.Load() {
 		cachedNextDNSExceeded.Store(true)
 		slog.Warn("NextDNS monthly query limit reached. Automatically switching fallback to standard ShieldDNS / Geo-Proxy routing until month reset.", "queries", newCount, "limit", limit)
 		updateCorefile()

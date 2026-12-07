@@ -101,8 +101,10 @@ if __name__ == "__main__":
                 match = re.search(r'Version\s*=\s*"v?([^"]+)"', core_content)
                 if match:
                     latest_tag = match.group(1)
-        except Exception:  # noqa: BLE001
-            pass
+        except OSError as exc:
+            print(
+                f"[bump_version] Failed to read admin/main.go: {exc}", file=sys.stderr
+            )
 
     new_v = bump_version(latest_tag, bump_type, suffix)
 

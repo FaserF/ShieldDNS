@@ -213,6 +213,30 @@ func getCachedDBSizeBytes() int64 {
 	return refreshDBSizeCache()
 }
 
+func getStatsRefreshTTL() time.Duration {
+	configLock.RLock()
+	sec := config.StatsRefreshIntervalSeconds
+	configLock.RUnlock()
+	if sec <= 0 {
+		return statsFreshTTL
+	}
+	if sec < 15 {
+		sec = 15
+	}
+	if sec > 300 {
+		sec = 300
+	}
+	return time.Duration(sec) * time.Second
+}
+
+func getStatsStaleMaxAge() time.Duration {
+	age := getStatsRefreshTTL() * 2
+	if age < statsStaleMaxAge {
+		return statsStaleMaxAge
+	}
+	return age
+}
+
 func refreshStatsCache() Stats {
 	statsFlightMu.Lock()
 	defer statsFlightMu.Unlock()
@@ -233,10 +257,10 @@ func getCachedStatsResponse() Stats {
 
 	if !cachedAt.IsZero() {
 		age := time.Since(cachedAt)
-		if age < statsFreshTTL {
+		if age < getStatsRefreshTTL() {
 			return cached
 		}
-		if age < statsStaleMaxAge && !testMode {
+		if age < getStatsStaleMaxAge() && !testMode {
 			if statsRefreshing.CompareAndSwap(false, true) {
 				go func() {
 					defer statsRefreshing.Store(false)
@@ -254,7 +278,7 @@ func getCachedStatsResponse() Stats {
 	cached = statsCache
 	cachedAt = statsCacheTime
 	statsCacheMu.Unlock()
-	if !cachedAt.IsZero() && time.Since(cachedAt) < statsFreshTTL {
+	if !cachedAt.IsZero() && time.Since(cachedAt) < getStatsRefreshTTL() {
 		return cached
 	}
 
@@ -494,10 +518,16 @@ func ensurePerformanceIndexes() {
 		stmts := []string{
 			"CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_queries_ts_duration ON queries(timestamp, duration_ms)",
 			"CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_queries_blocked_ts_domain ON queries(timestamp, domain) WHERE status LIKE 'Blocked%'",
+			"DROP INDEX CONCURRENTLY IF EXISTS idx_timestamp",
+			"DROP INDEX CONCURRENTLY IF EXISTS idx_status",
+			"DROP INDEX CONCURRENTLY IF EXISTS idx_client",
+			"DROP INDEX CONCURRENTLY IF EXISTS idx_domain",
+			"DROP INDEX CONCURRENTLY IF EXISTS idx_timestamp_status",
+			"DROP INDEX CONCURRENTLY IF EXISTS idx_clients_ip",
 		}
 		for _, stmt := range stmts {
 			if _, err := db.ExecContext(ctx, stmt); err != nil {
-				slog.Warn("Performance index creation notice", "driver", "postgres", "error", err)
+				slog.Warn("Performance index maintenance notice", "driver", "postgres", "error", err)
 			}
 		}
 	case "mysql":
@@ -523,14 +553,46 @@ func ensurePerformanceIndexes() {
 				slog.Warn("Performance index creation notice", "driver", "mysql", "index", idx.name, "error", err)
 			}
 		}
+		redundant := []struct {
+			table string
+			name  string
+		}{
+			{"queries", "idx_timestamp"},
+			{"queries", "idx_status"},
+			{"queries", "idx_client"},
+			{"queries", "idx_domain"},
+			{"queries", "idx_timestamp_status"},
+			{"clients", "idx_clients_ip"},
+		}
+		for _, idx := range redundant {
+			var count int
+			err := db.QueryRowContext(
+				ctx,
+				"SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = ? AND index_name = ?",
+				idx.table, idx.name,
+			).Scan(&count)
+			if err != nil || count == 0 {
+				continue
+			}
+			stmt := fmt.Sprintf("DROP INDEX %s ON %s", idx.name, idx.table)
+			if _, err := db.ExecContext(ctx, stmt); err != nil {
+				slog.Warn("Redundant index cleanup notice", "driver", "mysql", "table", idx.table, "index", idx.name, "error", err)
+			}
+		}
 	case "sqlite":
 		stmts := []string{
 			"CREATE INDEX IF NOT EXISTS idx_queries_ts_duration ON queries(timestamp, duration_ms)",
 			"CREATE INDEX IF NOT EXISTS idx_queries_blocked_ts_domain ON queries(timestamp, domain) WHERE status LIKE 'Blocked%'",
+			"DROP INDEX IF EXISTS idx_timestamp",
+			"DROP INDEX IF EXISTS idx_status",
+			"DROP INDEX IF EXISTS idx_client",
+			"DROP INDEX IF EXISTS idx_domain",
+			"DROP INDEX IF EXISTS idx_timestamp_status",
+			"DROP INDEX IF EXISTS idx_clients_ip",
 		}
 		for _, stmt := range stmts {
 			if _, err := db.ExecContext(ctx, stmt); err != nil {
-				slog.Warn("Performance index creation notice", "driver", "sqlite", "error", err)
+				slog.Warn("Performance index maintenance notice", "driver", "sqlite", "error", err)
 			}
 		}
 	}

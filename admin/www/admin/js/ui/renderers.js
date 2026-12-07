@@ -260,6 +260,19 @@ export function renderConfig(cfg) {
     if (getEl('ai-audit-interval-input')) getEl('ai-audit-interval-input').value = cfg.ai_audit_interval_minutes || 5;
     if (getEl('anonymize-client-ips-check')) getEl('anonymize-client-ips-check').checked = !!cfg.anonymize_client_ips;
     if (getEl('dns-rebinding-protection-check')) getEl('dns-rebinding-protection-check').checked = !!cfg.dns_rebinding_protection;
+    if (getEl('smart-block-engine-check')) getEl('smart-block-engine-check').checked = cfg.smart_block_engine_enabled !== false;
+    if (getEl('auto-compress-blocklists-check')) getEl('auto-compress-blocklists-check').checked = cfg.auto_compress_blocklists !== false;
+    if (getEl('list-cache-enabled-check')) getEl('list-cache-enabled-check').checked = cfg.list_cache_enabled !== false;
+    if (getEl('list-fetch-concurrency-input')) getEl('list-fetch-concurrency-input').value = cfg.list_fetch_concurrency || 6;
+    if (getEl('cname-cloaking-check')) getEl('cname-cloaking-check').checked = cfg.cname_cloaking_enabled !== false;
+    if (getEl('policy-proxy-fast-mappings-check')) getEl('policy-proxy-fast-mappings-check').checked = cfg.policy_proxy_fast_mappings !== false;
+    if (getEl('negative-cache-ttl-input')) getEl('negative-cache-ttl-input').value = cfg.negative_cache_ttl_seconds !== undefined ? cfg.negative_cache_ttl_seconds : 300;
+    if (getEl('max-query-rows-input')) getEl('max-query-rows-input').value = cfg.max_query_rows || 2000000;
+    if (getEl('stats-refresh-interval-input')) getEl('stats-refresh-interval-input').value = cfg.stats_refresh_interval_seconds || 300;
+    if (getEl('nextdns-quota-sync-interval-input')) getEl('nextdns-quota-sync-interval-input').value = cfg.nextdns_quota_sync_interval_minutes || 60;
+    if (getEl('geo-acl-private-fast-allow-check')) getEl('geo-acl-private-fast-allow-check').checked = cfg.geo_acl_private_fast_allow !== false;
+    if (getEl('replica-retention-input')) getEl('replica-retention-input').value = cfg.replica_retention_days || 3;
+    if (getEl('geo-block-on-replicas-check')) getEl('geo-block-on-replicas-check').checked = !!cfg.geo_block_on_replicas;
     if (getEl('strip-ecs-check')) getEl('strip-ecs-check').checked = !!cfg.strip_ecs;
     if (getEl('youtube-adblock-check')) getEl('youtube-adblock-check').checked = !!cfg.youtube_adblock_enabled;
     if (getEl('twitch-adblock-check')) getEl('twitch-adblock-check').checked = !!cfg.twitch_adblock_enabled;
@@ -405,11 +418,18 @@ export function renderConfig(cfg) {
         }
     }
 
+    const smartEngine = cfg.smart_block_engine_enabled !== false;
+    const perDomainFactor = smartEngine ? 0.18 : 1.3;
+
     const activeBlocks = getEl('active-blocklists-list');
     if (activeBlocks) {
         activeBlocks.innerHTML = (cfg.lists || []).map((list, i) => {
-            const ramMB = Math.round((list.entries || 0) * 1.3 / 1024);
+            const effectiveEntries = (list.unique_entries !== undefined && list.unique_entries > 0) ? list.unique_entries : (list.entries || 0);
+            const ramMB = Math.max(0, Math.round(effectiveEntries * perDomainFactor / 1024));
             const ramBadge = list.enabled ? `<span class="badge secondary" style="margin-left: 8px; font-weight: 500;">~${ramMB} MB RAM</span>` : '';
+            const dedupBadge = (list.enabled && list.duplicate_of) ? `<span class="badge warning" style="margin-left: 6px; font-weight: 500;" title="Exact content duplicate of ${helpers.escapeHTML(list.duplicate_of)}">Dup of ${helpers.escapeHTML(list.duplicate_of)}</span>` :
+                ((list.enabled && list.overlap_percent > 0) ? `<span class="badge secondary" style="margin-left: 6px; font-weight: 500;" title="Unique: ${(list.unique_entries || 0).toLocaleString()}, Subsumed: ${(list.subsumed_entries || 0).toLocaleString()}">${list.overlap_percent.toFixed(0)}% overlap</span>` : '');
+            const cacheBadge = (list.enabled && list.cache_status) ? `<span class="badge secondary" style="margin-left: 6px; font-size: 0.7rem; opacity: 0.85;">${helpers.escapeHTML(list.cache_status)}</span>` : '';
             
             // Priority Selector
             const prio = (list.priority || 'normal').toLowerCase();
@@ -434,6 +454,8 @@ export function renderConfig(cfg) {
                     <h3 style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
                         ${helpers.escapeHTML(list.name)}
                         ${ramBadge}
+                        ${dedupBadge}
+                        ${cacheBadge}
                         ${suspendedBadge}
                         ${prioPill}
                     </h3>
@@ -664,7 +686,9 @@ export function renderRAMCapacity(stats, cfg) {
     const budgetMB = Number(stats.ram_budget_mb || (cfg.max_ram_budget_mb > 0 ? cfg.max_ram_budget_mb : Math.max(256, totalMB * 0.8)));
     const safetyMB = Number(stats.ram_safety_buffer_mb || (cfg.ram_safety_buffer_mb > 0 ? cfg.ram_safety_buffer_mb : Math.max(256, totalMB * 0.2)));
     const domainCount = Number(stats.blocked_domains || 0);
-    const shieldMB = Number(stats.coredns_estimated_mb || (domainCount * 1.3 / 1024));
+    const smartEngine = cfg.smart_block_engine_enabled !== false;
+    const perDomainFactor = smartEngine ? 0.18 : 1.3;
+    const shieldMB = Number(stats.block_engine_ram_mb > 0 ? stats.block_engine_ram_mb : (stats.coredns_estimated_mb || (domainCount * perDomainFactor / 1024)));
 
     const shieldValEl = getEl('ram-shielddns-val');
     const budgetValEl = getEl('ram-budget-val');
@@ -746,10 +770,12 @@ export function previewProjectedRAM(entries, listName, isEnabling) {
     const cfg = state.currentConfig || {};
     const totalMB = Number(stats.ram_total_mb || 4096);
     const domainCount = Number(stats.blocked_domains || 0);
-    const currentShieldMB = Number(stats.coredns_estimated_mb || (domainCount * 1.3 / 1024));
+    const smartEngine = cfg.smart_block_engine_enabled !== false;
+    const perDomainFactor = smartEngine ? 0.18 : 1.3;
+    const currentShieldMB = Number(stats.block_engine_ram_mb > 0 ? stats.block_engine_ram_mb : (stats.coredns_estimated_mb || (domainCount * perDomainFactor / 1024)));
     const budgetMB = Number(stats.ram_budget_mb || (cfg.max_ram_budget_mb > 0 ? cfg.max_ram_budget_mb : Math.max(256, totalMB * 0.8)));
 
-    const deltaMB = Math.round((Number(entries) || 0) * 1.3 / 1024);
+    const deltaMB = Math.round((Number(entries) || 0) * perDomainFactor / 1024);
     const projectedShieldMB = isEnabling ? (currentShieldMB + deltaMB) : Math.max(0, currentShieldMB - deltaMB);
 
     const callout = getEl('ram-projected-callout');
