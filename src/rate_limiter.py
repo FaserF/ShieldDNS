@@ -60,7 +60,7 @@ def load_blocklist(blocklist_path: str = DEFAULT_BLOCKLIST_PATH) -> list[str]:
     if not os.path.exists(blocklist_path):
         return []
     try:
-        with open(blocklist_path, "r", encoding="utf-8") as f:
+        with open(blocklist_path, encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, list):
                 return [str(x) for x in data if isinstance(x, str)]
@@ -224,6 +224,6 @@ class RateLimiterService:
                 "ignored_rfc1918": [],
                 "ignored_whitelisted": [],
             }
-        with open(file_path, "r", encoding="utf-8") as f:
+        with open(file_path, encoding="utf-8") as f:
             lines = f.readlines()
         return self.process_logs(lines, window_hours, now)

@@ -6,16 +6,16 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-src_dir = os.path.dirname(os.path.abspath(__file__))
-if src_dir not in sys.path:
-    sys.path.insert(0, src_dir)
-
-from whitelist_manager import (
+from src.whitelist_manager import (
     is_rfc1918,
     load_whitelist,
     save_whitelist,
     shielddns_manage_autoblock_whitelist,
 )
+
+src_dir = os.path.dirname(os.path.abspath(__file__))
+if src_dir not in sys.path:
+    sys.path.insert(0, src_dir)
 
 
 class TestWhitelistManager(unittest.TestCase):
@@ -82,7 +82,7 @@ class TestWhitelistManager(unittest.TestCase):
         save_whitelist(entries, self.whitelist_path)
 
         self.assertTrue(os.path.exists(self.whitelist_path))
-        with open(self.whitelist_path, "r", encoding="utf-8") as f:
+        with open(self.whitelist_path, encoding="utf-8") as f:
             data = json.load(f)
         self.assertEqual(data, {"whitelist": entries})
 
@@ -93,7 +93,7 @@ class TestWhitelistManager(unittest.TestCase):
                 save_whitelist(["8.8.8.8"], self.whitelist_path)
 
             # The original file should still contain the old data, because replace failed
-            with open(self.whitelist_path, "r", encoding="utf-8") as f:
+            with open(self.whitelist_path, encoding="utf-8") as f:
                 data = json.load(f)
             self.assertEqual(data, {"whitelist": entries})
 

@@ -6,21 +6,21 @@ import tempfile
 import unittest
 from datetime import UTC, datetime, timedelta
 
-src_dir = os.path.dirname(os.path.abspath(__file__))
-if src_dir not in sys.path:
-    sys.path.insert(0, src_dir)
-
-from rate_limiter import (
+from src.rate_limiter import (
     RateLimiterService,
     is_whitelisted,
     load_blocklist,
     parse_log_line,
 )
-from whitelist_manager import (
+from src.whitelist_manager import (
     is_rfc1918,
     load_whitelist,
     shielddns_manage_autoblock_whitelist,
 )
+
+src_dir = os.path.dirname(os.path.abspath(__file__))
+if src_dir not in sys.path:
+    sys.path.insert(0, src_dir)
 
 
 class TestShieldDNSRateLimiting(unittest.TestCase):
@@ -226,7 +226,7 @@ class TestShieldDNSRateLimiting(unittest.TestCase):
         self.assertNotIn("192.168.1.50", blocked)
 
         self.assertTrue(os.path.exists(self.log_path))
-        with open(self.log_path, "r", encoding="utf-8") as f:
+        with open(self.log_path, encoding="utf-8") as f:
             log_entries = [json.loads(line) for line in f if line.strip()]
         self.assertEqual(len(log_entries), 1)
         self.assertEqual(log_entries[0]["ip_address"], "203.0.113.50")

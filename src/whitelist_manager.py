@@ -32,7 +32,7 @@ def load_whitelist(config_path: str = DEFAULT_CONFIG_PATH) -> list[str]:
     if not os.path.exists(config_path):
         return []
     try:
-        with open(config_path, "r", encoding="utf-8") as f:
+        with open(config_path, encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, list):
                 return [str(x) for x in data if isinstance(x, str)]
