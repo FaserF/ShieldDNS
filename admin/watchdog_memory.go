@@ -274,7 +274,7 @@ func triggerEmergencyLoadShedding(availMB, totalMB, estimatedShieldMB, budgetMB 
 	}
 
 	freedMB := float64(topCandidate.Entries) * 1.3 / 1024.0
-	slog.Warn("EMERGENCY LOAD SHEDDING ACTIVATED: List temporarily suspended to prevent system freeze",
+	slog.Info("EMERGENCY LOAD SHEDDING ACTIVATED: List temporarily suspended to prevent system freeze",
 		"list", topCandidate.Name,
 		"priority", topCandidate.Priority,
 		"entries", topCandidate.Entries,
