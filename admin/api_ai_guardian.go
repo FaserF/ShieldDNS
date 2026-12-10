@@ -100,7 +100,7 @@ func CallOpenAIChatCompletion(ctx context.Context, messages []OpenAIChatMessage)
 		Model:       model,
 		Messages:    messages,
 		Temperature: 0.1,
-		MaxTokens:   1000,
+		MaxTokens:   2048,
 	}
 
 	bodyBytes, err := json.Marshal(reqBody)

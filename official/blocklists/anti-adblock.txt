@@ -20,6 +20,7 @@
 ||adshield.io^$important
 ||error-report.com^$important
 ||content-loader.com^$important
+||stg.content-loader.com^$important
 ||html-load.com^$important
 ||css-load.com^$important
 ||js-loader.com^$important
