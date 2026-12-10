@@ -19,6 +19,10 @@
 ||ad-shield.io^$important
 ||adshield.io^$important
 ||error-report.com^$important
+||content-loader.com^$important
+||html-load.com^$important
+||css-load.com^$important
+||js-loader.com^$important
 
 # Google Funding Choices (Anti-adblock nag banners)
 ||fundingchoicesmessages.google.com^$important
