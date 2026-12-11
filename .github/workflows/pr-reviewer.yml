@@ -11,5 +11,5 @@ permissions:
 
 jobs:
   review:
-    uses: FaserF/repo-template/.github/workflows/reusable-pr-reviewer.yml@2f55db4339e1805fe14d6732fb47a7ac0b9381d5 # v1.3.8
+    uses: FaserF/repo-template/.github/workflows/reusable-pr-reviewer.yml@66ea16f155d1a193156f6eea84558dc80321ea03 # v1.4.0
     secrets: inherit
