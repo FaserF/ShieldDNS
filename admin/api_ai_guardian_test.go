@@ -240,3 +240,12 @@ func TestStripAIThinkingTags(t *testing.T) {
 		t.Errorf("stripAIThinkingTags() = %q; want %q", got, want)
 	}
 }
+
+func TestIsLikelyFalsePositiveDGA(t *testing.T) {
+	if !isLikelyFalsePositiveDGA("blessjelly.loclx.io", 0.85) {
+		t.Errorf("expected blessjelly.loclx.io at 0.85 confidence to be flagged as likely DGA false positive")
+	}
+	if isLikelyFalsePositiveDGA("xk93m2q8z71p4v.xyz", 0.90) {
+		t.Errorf("expected random digit-heavy domain xk93m2q8z71p4v.xyz NOT to be treated as false positive")
+	}
+}

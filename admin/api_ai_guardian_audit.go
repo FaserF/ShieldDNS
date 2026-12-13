@@ -109,10 +109,10 @@ func RunAIGuardianAuditCycle(ctx context.Context) (*AIAuditReport, error) {
 			}
 			// Skip domains that already have custom rules unless checking for false positives
 			isBlocked := isDomainBlockStatus(c.Status)
-			if !isBlocked && customBlockedMap[c.Domain] {
+			if customAllowedMap[c.Domain] {
 				continue
 			}
-			if isBlocked && customAllowedMap[c.Domain] {
+			if !isBlocked && customBlockedMap[c.Domain] {
 				continue
 			}
 			candidates = append(candidates, c)
@@ -143,6 +143,10 @@ func RunAIGuardianAuditCycle(ctx context.Context) (*AIAuditReport, error) {
 
 		// Autonomous Threat Blocking (phishing, malware_c2, dga)
 		if verdict.IsThreat && (verdict.ThreatType == "phishing" || verdict.ThreatType == "malware_c2" || verdict.ThreatType == "dga") {
+			if verdict.ThreatType == "dga" && isLikelyFalsePositiveDGA(cand.Domain, verdict.Confidence) {
+				slog.Debug("Skipping autonomous DGA block for pronounceable/tunnel domain", "domain", cand.Domain, "confidence", verdict.Confidence)
+				continue
+			}
 			report.ThreatsDetected++
 			if autoBlockThreats && verdict.RecommendedAction == "block" && verdict.Confidence >= threshold && !customBlockedMap[cand.Domain] {
 				domainsToBlock = append(domainsToBlock, cand.Domain)
@@ -263,4 +267,36 @@ func RunAIGuardianAuditCycle(ctx context.Context) (*AIAuditReport, error) {
 	slog.Info("AI Guardian audit cycle completed", "domains", report.DomainsInspected, "threats", report.ThreatsDetected, "blocked", len(report.AutoBlockedDomains), "duration_ms", report.DurationMs)
 
 	return report, nil
+}
+
+// isLikelyFalsePositiveDGA guards against autonomous AI false-positives on pronounceable
+// subdomains (e.g., blessjelly.loclx.io) and reverse-tunnel/DDNS providers.
+func isLikelyFalsePositiveDGA(domain string, confidence float64) bool {
+	d := strings.ToLower(strings.TrimSpace(domain))
+	parts := strings.Split(d, ".")
+	if len(parts) < 2 {
+		return false
+	}
+
+	label := parts[0]
+	vowels := 0
+	digits := 0
+	for _, r := range label {
+		switch r {
+		case 'a', 'e', 'i', 'o', 'u', 'y':
+			vowels++
+		case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
+			digits++
+		}
+	}
+
+	tunnelSuffixes := []string{".loclx.io", ".trycloudflare.com", ".ngrok-free.app", ".ngrok.io", ".duckdns.org", ".localto.net"}
+	for _, sfx := range tunnelSuffixes {
+		if strings.HasSuffix(d, sfx) && digits <= 2 && vowels >= 2 && confidence < 0.95 {
+			return true
+		}
+	}
+
+	// Pronounceable, digit-free, reasonably short labels are rarely true DGA
+	return digits == 0 && len(label) <= 18 && vowels >= 2 && confidence < 0.92
 }
