@@ -15,6 +15,7 @@ import { initClusterUI } from './ui/cluster.js';
 import { initModalsUI } from './ui/modals.js';
 import { initUIMode } from './core/mode.js';
 import { initHelpDrawer } from './core/help.js';
+import { initAppShell } from './core/app_shell.js';
 import { updateChartAnnotations } from './ui/charts.js';
 import {
     loadExtendedAnalytics,
@@ -131,6 +132,7 @@ function initializeApp() {
     // 6. Feature init
     initDohFilterToggle();
     initMobileTooltips();
+    initAppShell();
 }
 
 async function refreshAll() {

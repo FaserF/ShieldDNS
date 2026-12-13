@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-12-13T03:20:20Z",
+  "sources": ["shielddns", "openwrt", "fritzbox"],
+  "nodes": [
+    { "id": "wan", "label": "Telekom VDSL2 250", "type": "wan", "ip": "84.142.198.42", "status": "online" },
+    { "id": "fritz-1", "label": "FRITZ!Box 7590 AX", "type": "gateway", "ip": "192.168.178.1", "mac": "DC:39:6F:00:00:01", "source": "fritzbox", "status": "online" },
+    { "id": "dns-1", "label": "ShieldDNS + Home-Assistant", "type": "dns", "ip": "192.168.178.44", "mac": "AA:BB:CC:11:22:44", "source": "shielddns", "status": "online", "queries": 15210, "blocked_pct": 2.7 },
+    { "id": "ap-office", "label": "OpenWrt-AP-Office", "type": "ap", "ip": "192.168.178.2", "mac": "AA:BB:CC:11:22:02", "source": "openwrt", "status": "online", "clients": 9 },
+    { "id": "ap-living", "label": "OpenWrt-AP-LivingRoom", "type": "ap", "ip": "192.168.178.3", "mac": "AA:BB:CC:11:22:03", "source": "openwrt", "status": "online", "clients": 6 },
+    { "id": "c-ws", "label": "Fabian-Workstation", "type": "client", "ip": "192.168.178.10", "mac": "AA:BB:CC:11:22:10", "source": "merged", "status": "online", "queries": 42150, "blocked_pct": 14.5 },
+    { "id": "c-pixel", "label": "Pixel-9-Pro", "type": "client", "ip": "192.168.178.22", "mac": "AA:BB:CC:11:22:22", "source": "merged", "status": "online", "queries": 28900, "blocked_pct": 32.6 },
+    { "id": "c-atv", "label": "Apple-TV-4K", "type": "client", "ip": "192.168.178.35", "mac": "AA:BB:CC:11:22:35", "source": "merged", "status": "online", "queries": 19400, "blocked_pct": 40.3 },
+    { "id": "c-t14", "label": "ThinkPad-T14", "type": "client", "ip": "192.168.178.51", "mac": "AA:BB:CC:11:22:51", "source": "merged", "status": "online", "queries": 12840, "blocked_pct": 22.7 }
+  ],
+  "edges": [
+    { "from": "wan", "to": "fritz-1", "link": "VDSL2 265/45 Mbps" },
+    { "from": "fritz-1", "to": "dns-1", "link": "LAN 1GbE" },
+    { "from": "fritz-1", "to": "ap-office", "link": "LAN 1GbE" },
+    { "from": "fritz-1", "to": "ap-living", "link": "LAN 1GbE" },
+    { "from": "fritz-1", "to": "c-ws", "link": "LAN 2.5GbE" },
+    { "from": "ap-office", "to": "c-t14", "link": "Wi-Fi 6 (5 GHz)" },
+    { "from": "ap-living", "to": "c-pixel", "link": "Wi-Fi 6 (5 GHz)" },
+    { "from": "ap-living", "to": "c-atv", "link": "Wired 1GbE" }
+  ]
+}

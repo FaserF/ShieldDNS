@@ -13,11 +13,21 @@ const ASSETS = [
     'css/utilities.css',
     'css/responsive.css',
     'css/ui-fixes.css',
+    'css/app-shell.css',
     'js/app.js',
     'utils.js',
     'manifest.json',
     'js/services/api.js',
+    'js/services/demo_api.js',
     'js/services/fetch.js',
+    'js/ui/shared_ui.js',
+    'js/core/app_shell.js',
+    'js/core/refresh_manager.js',
+    'js/core/offline_store.js',
+    'js/core/notifications.js',
+    'js/apps/openwrt.js',
+    'js/apps/fritzbox.js',
+    'js/apps/topology.js',
     'js/ui/helpers.js',
     'js/ui/charts.js',
     'js/ui/scroller.js',
@@ -99,6 +109,19 @@ self.addEventListener('fetch', (event) => {
 
             // Return cached response if available, otherwise wait for network
             return cachedResponse || fetchPromise;
+        })
+    );
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const targetUrl = (event.notification.data && event.notification.data.url) || './';
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+            for (const client of clients) {
+                if ('focus' in client) return client.focus();
+            }
+            if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
         })
     );
 });

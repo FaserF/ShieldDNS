@@ -158,6 +158,20 @@ func setupRouter() *http.ServeMux {
 	mux.Handle("/api/reset", authMiddleware(http.HandlerFunc(handleReset)))
 	mux.Handle("/api/config/reset-lists", authMiddleware(http.HandlerFunc(handleResetLists)))
 
+	// Multi-App Launcher, OpenWrt (uapi + netui), Fritz!Box & Unified Topology
+	mux.Handle("/api/apps/status", authMiddleware(http.HandlerFunc(handleAppsStatus)))
+	mux.Handle("/api/integrations", authMiddleware(http.HandlerFunc(handleSaveIntegrations)))
+	mux.Handle("/api/topology", authMiddleware(http.HandlerFunc(handleUnifiedTopology)))
+	mux.Handle("/api/openwrt/login", authMiddleware(http.HandlerFunc(handleOpenWrtLogin)))
+	mux.Handle("/api/openwrt/overview", authMiddleware(http.HandlerFunc(handleOpenWrtOverview)))
+	mux.Handle("/api/openwrt/apply", authMiddleware(http.HandlerFunc(handleOpenWrtApply)))
+	mux.Handle("/api/openwrt/confirm", authMiddleware(http.HandlerFunc(handleOpenWrtConfirm)))
+	mux.Handle("/api/openwrt/revert", authMiddleware(http.HandlerFunc(handleOpenWrtRevert)))
+	mux.Handle("/api/openwrt/proxy/", authMiddleware(http.HandlerFunc(handleOpenWrtUAPIProxy)))
+	mux.Handle("/api/fritzbox/login", authMiddleware(http.HandlerFunc(handleFritzLogin)))
+	mux.Handle("/api/fritzbox/overview", authMiddleware(http.HandlerFunc(handleFritzOverview)))
+	mux.Handle("/api/fritzbox/data", authMiddleware(http.HandlerFunc(handleFritzDataProxy)))
+
 	// Public API
 	mux.HandleFunc("/api/block-info", handleBlockInfo)
 
@@ -581,4 +595,3 @@ func setupStaticHandlers(mux *http.ServeMux) {
 		http.FileServer(http.FS(wwwFS)).ServeHTTP(w, r)
 	})
 }
-

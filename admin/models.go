@@ -31,7 +31,7 @@ type Config struct {
 	AdminPasswordHashed        string                       `json:"admin_password_hashed"`
 	APIKeys                    []APIKey                     `json:"api_keys"`
 	FilteringEnabled           bool                         `json:"filtering_enabled"`
-	AdminDomain                string                       `json:"admin_domain"`  // e.g. dns.example.org
+	AdminDomain                string                       `json:"admin_domain"` // e.g. dns.example.org
 	TrustedHostDomains         []string                     `json:"trusted_host_domains"`
 	BlockPageIP                string                       `json:"block_page_ip"` // IP of the ShieldDNS server
 	LatencyTestInterval        int                          `json:"latency_test_interval"`
@@ -168,6 +168,41 @@ type Config struct {
 	SLOTargetLatencyMs    float64          `json:"slo_target_latency_ms,omitempty"`
 	MaintenanceMode       bool             `json:"maintenance_mode"`
 	MaintenanceReason     string           `json:"maintenance_reason,omitempty"`
+	// Multi-App Integrations & Refresh Intervals
+	OpenWrt          OpenWrtIntegrationConfig  `json:"openwrt,omitempty"`
+	FritzBox         FritzBoxIntegrationConfig `json:"fritzbox,omitempty"`
+	RefreshIntervals RefreshIntervalsConfig    `json:"refresh_intervals,omitempty"`
+}
+
+// OpenWrtIntegrationConfig stores connection settings and opt-in encrypted credentials for OpenWrt (uapi).
+type OpenWrtIntegrationConfig struct {
+	Enabled         bool   `json:"enabled"`
+	BaseURL         string `json:"base_url"`
+	AuthMode        string `json:"auth_mode"` // "bearer" or "basic"
+	Username        string `json:"username,omitempty"`
+	EncryptedSecret string `json:"encrypted_secret,omitempty"`
+	SaveCredentials bool   `json:"save_credentials"`
+	VerifyTLS       bool   `json:"verify_tls"`
+	HasCredentials  bool   `json:"has_credentials,omitempty"`
+}
+
+// FritzBoxIntegrationConfig stores connection settings and opt-in encrypted credentials for Fritz!Box.
+type FritzBoxIntegrationConfig struct {
+	Enabled         bool   `json:"enabled"`
+	BaseURL         string `json:"base_url"`
+	Username        string `json:"username,omitempty"`
+	EncryptedSecret string `json:"encrypted_secret,omitempty"`
+	SaveCredentials bool   `json:"save_credentials"`
+	VerifyTLS       bool   `json:"verify_tls"`
+	HasCredentials  bool   `json:"has_credentials,omitempty"`
+}
+
+// RefreshIntervalsConfig defines configurable polling intervals (seconds; 0 = manual/on-open only).
+type RefreshIntervalsConfig struct {
+	ShieldDNS int `json:"shielddns_sec"`
+	OpenWrt   int `json:"openwrt_sec"`
+	FritzBox  int `json:"fritzbox_sec"`
+	Topology  int `json:"topology_sec"`
 }
 
 // ClientGroup defines a named policy group for clients matched by IP, CIDR/VLAN, or MAC.
@@ -289,112 +324,112 @@ type ClusterReplica struct {
 }
 
 type ClusterConfigExport struct {
-	PrimaryURL                 string                       `json:"primary_url"`
-	PrimaryEmergencyShedding   bool                         `json:"primary_emergency_shedding,omitempty"`
-	PrimaryDNSTarget           string                       `json:"primary_dns_target,omitempty"`
-	AdminPasswordHashed        string                       `json:"admin_password_hashed,omitempty"`
-	ClusterWorkerDomain        string                       `json:"cluster_worker_domain,omitempty"`
-	ClusterLogSharingMode      string                       `json:"cluster_log_sharing_mode,omitempty"`
-	FilteringEnabled           bool                         `json:"filtering_enabled"`
-	Lists                      []List                       `json:"lists"`
-	Allowlists                 []List                       `json:"allowlists"`
-	CustomBlocked              []string                     `json:"custom_blocked"`
-	CustomAllowed              []string                     `json:"custom_allowed"`
-	CustomMappings             map[string]string            `json:"custom_mappings"`
-	SplitMappings              []SplitMapping               `json:"split_mappings,omitempty"`
-	AutoblockWhitelist         []string                     `json:"autoblock_whitelist"`
-	BlockedCountries           []string                     `json:"blocked_countries"`
-	SmartSelectionPolicy       string                       `json:"smart_selection_policy"`
-	ServeStale                 bool                         `json:"serve_stale"`
-	DNSSECEnabled              bool                         `json:"dnssec_enabled"`
-	AbuseDetectionEnabled      bool                         `json:"abuse_detection_enabled"`
-	AbuseDGAThreshold          float64                      `json:"abuse_dga_threshold"`
-	AbuseDGAMinLen             int                          `json:"abuse_dga_min_len"`
-	MaliciousIPBlockingEnabled bool                         `json:"malicious_ip_blocking_enabled"`
-	MaliciousIPInterval        int                          `json:"malicious_ip_interval"`
-	VerifyUpstreamTLS          bool                         `json:"verify_upstream_tls"`
-	PreferEncrypted            bool                         `json:"prefer_encrypted"`
-	Upstreams                  []string                     `json:"upstreams"`
-	UpstreamDoT                []string                     `json:"upstream_dot"`
-	DoHRateLimit               int                          `json:"doh_rate_limit"`
-	DoH3Enabled                bool                         `json:"doh3_enabled"`
-	RateLimitRate              int                          `json:"rate_limit_rate"`
-	RateLimitBurst             int                          `json:"rate_limit_burst"`
-	ECHOptimizationEnabled     bool                         `json:"ech_optimization_enabled"`
-	DNSRebindingProtection     bool                         `json:"dns_rebinding_protection"`
-	StripECS                   bool                         `json:"strip_ecs"`
-	RoutingRules               []RoutingRule                `json:"routing_rules,omitempty"`
-	WireGuardGateway           string                       `json:"wireguard_gateway,omitempty"`
-	YouTubeAdblockEnabled      bool                         `json:"youtube_adblock_enabled"`
-	TwitchAdblockEnabled       bool                         `json:"twitch_adblock_enabled"`
-	RedditAdblockEnabled       bool                         `json:"reddit_adblock_enabled"`
-	SpotifyAdblockEnabled      bool                         `json:"spotify_adblock_enabled"`
-	SocialAdblockEnabled       bool                         `json:"social_adblock_enabled"`
-	SmartTVAdblockEnabled      bool                         `json:"smarttv_adblock_enabled"`
-	BlockedServices            []string                     `json:"blocked_services"`
-	SafeSearchEnabled          bool                         `json:"safesearch_enabled"`
-	YouTubeRestriction         string                       `json:"youtube_restriction"`
-	VPNProvider                string                       `json:"vpn_provider,omitempty"`
-	VPNMode                    string                       `json:"vpn_mode,omitempty"` // "proxy", "native_openvpn", "native_wireguard", "interface", "tailscale"
-	VPNDefaultCountry          string                       `json:"vpn_default_country,omitempty"`
-	VPNProxyURL                string                       `json:"vpn_proxy_url,omitempty"`
-	VPNCountryProxies          map[string]string            `json:"vpn_country_proxies,omitempty"`
-	VPNInterface               string                       `json:"vpn_interface,omitempty"`
-	VPNConfigContent           string                       `json:"vpn_config_content,omitempty"`
-	VPNUsername                string                       `json:"vpn_username,omitempty"`
-	VPNPassword                string                       `json:"vpn_password,omitempty"`
-	VPNDNSUpstream             string                       `json:"vpn_dns_upstream,omitempty"`
-	GeoProxyIP                 string                       `json:"geo_proxy_ip,omitempty"`
-	SNIProxyPort               int                          `json:"sni_proxy_port,omitempty"`
-	NextDNSProfileID           string                       `json:"nextdns_profile_id,omitempty"`
-	NextDNSAPIKey              string                       `json:"nextdns_api_key,omitempty"`
-	NextDNSMonthlyLimit        int                          `json:"nextdns_monthly_limit,omitempty"`
-	NextDNSYouTube             bool                         `json:"nextdns_youtube,omitempty"`
-	NextDNSReddit              bool                         `json:"nextdns_reddit,omitempty"`
-	RAMProtectionEnabled       bool                         `json:"ram_protection_enabled,omitempty"`
-	MaxRAMBudgetMB             int                          `json:"max_ram_budget_mb,omitempty"`
-	RAMSafetyBufferMB          int                          `json:"ram_safety_buffer_mb,omitempty"`
-	BlockedClients             []string                     `json:"blocked_clients,omitempty"`
-	BlockedClientsInfo         map[string]BlockedClientInfo `json:"blocked_clients_info,omitempty"`
-	ClientRules                []ClientRule                 `json:"client_rules,omitempty"`
-	ClientAliases              map[string]string            `json:"client_aliases,omitempty"`
-	Groups                     []ClientGroup                `json:"groups,omitempty"`
-	Schedules                  []ScheduleRule               `json:"schedules,omitempty"`
-	QuickRules                 []QuickRule                  `json:"quick_rules,omitempty"`
-	LocalRecords               []LocalRecord                `json:"local_records,omitempty"`
-	LocalPTRUpstreams          []string                     `json:"local_ptr_upstreams,omitempty"`
-	AutoPTR                    bool                         `json:"auto_ptr,omitempty"`
-	CNAMECloakingEnabled       bool                         `json:"cname_cloaking_enabled,omitempty"`
-	AdminDomain                string                       `json:"admin_domain,omitempty"`
-	TrustedHostDomains         []string                     `json:"trusted_host_domains,omitempty"`
-	FilterAAAA                 bool                         `json:"filter_aaaa,omitempty"`
-	FilterAAAADomains          []string                     `json:"filter_aaaa_domains,omitempty"`
-	MCPServerEnabled           bool                         `json:"mcp_server_enabled"`
-	AIEnabled                  bool                         `json:"ai_enabled,omitempty"`
-	AIBaseURL                  string                       `json:"ai_base_url,omitempty"`
-	AIModel                    string                       `json:"ai_model,omitempty"`
-	AIRules                    map[string]AIRuleMetadata    `json:"ai_rules,omitempty"`
-	AIAutoBlockThreats         bool                         `json:"ai_auto_block_threats,omitempty"`
-	AIAutoBlockAds             bool                         `json:"ai_auto_block_ads,omitempty"`
-	AIAutoFlagFalsePositives   bool                         `json:"ai_auto_flag_false_positives,omitempty"`
-	AIConfidenceThreshold      float64                      `json:"ai_confidence_threshold,omitempty"`
-	AIAuditIntervalMinutes     int                          `json:"ai_audit_interval_minutes,omitempty"`
-	AIAPIKey                   string                       `json:"ai_api_key,omitempty"`
-	AITimeoutSeconds           int                          `json:"ai_timeout_seconds,omitempty"`
-	BlockPageIP                string                       `json:"block_page_ip,omitempty"`
-	SmartBlockEngineEnabled         bool `json:"smart_block_engine_enabled"`
-	AutoCompressBlocklists          bool `json:"auto_compress_blocklists"`
-	ListCacheEnabled                bool `json:"list_cache_enabled"`
-	ListFetchConcurrency            int  `json:"list_fetch_concurrency,omitempty"`
-	PolicyProxyFastMappings         bool `json:"policy_proxy_fast_mappings"`
-	NegativeCacheTTLSeconds         int  `json:"negative_cache_ttl_seconds"`
-	GeoACLPrivateFastAllow          bool `json:"geo_acl_private_fast_allow"`
-	GeoBlockOnReplicas              bool `json:"geo_block_on_replicas"`
-	ReplicaRetentionDays            int  `json:"replica_retention_days"`
-	StatsRefreshIntervalSeconds     int  `json:"stats_refresh_interval_seconds,omitempty"`
-	NextDNSQuotaSyncIntervalMinutes int  `json:"nextdns_quota_sync_interval_minutes,omitempty"`
-	APIKeys                    []APIKey                     `json:"api_keys,omitempty"`
-	Timestamp                  time.Time                    `json:"timestamp"`
+	PrimaryURL                      string                       `json:"primary_url"`
+	PrimaryEmergencyShedding        bool                         `json:"primary_emergency_shedding,omitempty"`
+	PrimaryDNSTarget                string                       `json:"primary_dns_target,omitempty"`
+	AdminPasswordHashed             string                       `json:"admin_password_hashed,omitempty"`
+	ClusterWorkerDomain             string                       `json:"cluster_worker_domain,omitempty"`
+	ClusterLogSharingMode           string                       `json:"cluster_log_sharing_mode,omitempty"`
+	FilteringEnabled                bool                         `json:"filtering_enabled"`
+	Lists                           []List                       `json:"lists"`
+	Allowlists                      []List                       `json:"allowlists"`
+	CustomBlocked                   []string                     `json:"custom_blocked"`
+	CustomAllowed                   []string                     `json:"custom_allowed"`
+	CustomMappings                  map[string]string            `json:"custom_mappings"`
+	SplitMappings                   []SplitMapping               `json:"split_mappings,omitempty"`
+	AutoblockWhitelist              []string                     `json:"autoblock_whitelist"`
+	BlockedCountries                []string                     `json:"blocked_countries"`
+	SmartSelectionPolicy            string                       `json:"smart_selection_policy"`
+	ServeStale                      bool                         `json:"serve_stale"`
+	DNSSECEnabled                   bool                         `json:"dnssec_enabled"`
+	AbuseDetectionEnabled           bool                         `json:"abuse_detection_enabled"`
+	AbuseDGAThreshold               float64                      `json:"abuse_dga_threshold"`
+	AbuseDGAMinLen                  int                          `json:"abuse_dga_min_len"`
+	MaliciousIPBlockingEnabled      bool                         `json:"malicious_ip_blocking_enabled"`
+	MaliciousIPInterval             int                          `json:"malicious_ip_interval"`
+	VerifyUpstreamTLS               bool                         `json:"verify_upstream_tls"`
+	PreferEncrypted                 bool                         `json:"prefer_encrypted"`
+	Upstreams                       []string                     `json:"upstreams"`
+	UpstreamDoT                     []string                     `json:"upstream_dot"`
+	DoHRateLimit                    int                          `json:"doh_rate_limit"`
+	DoH3Enabled                     bool                         `json:"doh3_enabled"`
+	RateLimitRate                   int                          `json:"rate_limit_rate"`
+	RateLimitBurst                  int                          `json:"rate_limit_burst"`
+	ECHOptimizationEnabled          bool                         `json:"ech_optimization_enabled"`
+	DNSRebindingProtection          bool                         `json:"dns_rebinding_protection"`
+	StripECS                        bool                         `json:"strip_ecs"`
+	RoutingRules                    []RoutingRule                `json:"routing_rules,omitempty"`
+	WireGuardGateway                string                       `json:"wireguard_gateway,omitempty"`
+	YouTubeAdblockEnabled           bool                         `json:"youtube_adblock_enabled"`
+	TwitchAdblockEnabled            bool                         `json:"twitch_adblock_enabled"`
+	RedditAdblockEnabled            bool                         `json:"reddit_adblock_enabled"`
+	SpotifyAdblockEnabled           bool                         `json:"spotify_adblock_enabled"`
+	SocialAdblockEnabled            bool                         `json:"social_adblock_enabled"`
+	SmartTVAdblockEnabled           bool                         `json:"smarttv_adblock_enabled"`
+	BlockedServices                 []string                     `json:"blocked_services"`
+	SafeSearchEnabled               bool                         `json:"safesearch_enabled"`
+	YouTubeRestriction              string                       `json:"youtube_restriction"`
+	VPNProvider                     string                       `json:"vpn_provider,omitempty"`
+	VPNMode                         string                       `json:"vpn_mode,omitempty"` // "proxy", "native_openvpn", "native_wireguard", "interface", "tailscale"
+	VPNDefaultCountry               string                       `json:"vpn_default_country,omitempty"`
+	VPNProxyURL                     string                       `json:"vpn_proxy_url,omitempty"`
+	VPNCountryProxies               map[string]string            `json:"vpn_country_proxies,omitempty"`
+	VPNInterface                    string                       `json:"vpn_interface,omitempty"`
+	VPNConfigContent                string                       `json:"vpn_config_content,omitempty"`
+	VPNUsername                     string                       `json:"vpn_username,omitempty"`
+	VPNPassword                     string                       `json:"vpn_password,omitempty"`
+	VPNDNSUpstream                  string                       `json:"vpn_dns_upstream,omitempty"`
+	GeoProxyIP                      string                       `json:"geo_proxy_ip,omitempty"`
+	SNIProxyPort                    int                          `json:"sni_proxy_port,omitempty"`
+	NextDNSProfileID                string                       `json:"nextdns_profile_id,omitempty"`
+	NextDNSAPIKey                   string                       `json:"nextdns_api_key,omitempty"`
+	NextDNSMonthlyLimit             int                          `json:"nextdns_monthly_limit,omitempty"`
+	NextDNSYouTube                  bool                         `json:"nextdns_youtube,omitempty"`
+	NextDNSReddit                   bool                         `json:"nextdns_reddit,omitempty"`
+	RAMProtectionEnabled            bool                         `json:"ram_protection_enabled,omitempty"`
+	MaxRAMBudgetMB                  int                          `json:"max_ram_budget_mb,omitempty"`
+	RAMSafetyBufferMB               int                          `json:"ram_safety_buffer_mb,omitempty"`
+	BlockedClients                  []string                     `json:"blocked_clients,omitempty"`
+	BlockedClientsInfo              map[string]BlockedClientInfo `json:"blocked_clients_info,omitempty"`
+	ClientRules                     []ClientRule                 `json:"client_rules,omitempty"`
+	ClientAliases                   map[string]string            `json:"client_aliases,omitempty"`
+	Groups                          []ClientGroup                `json:"groups,omitempty"`
+	Schedules                       []ScheduleRule               `json:"schedules,omitempty"`
+	QuickRules                      []QuickRule                  `json:"quick_rules,omitempty"`
+	LocalRecords                    []LocalRecord                `json:"local_records,omitempty"`
+	LocalPTRUpstreams               []string                     `json:"local_ptr_upstreams,omitempty"`
+	AutoPTR                         bool                         `json:"auto_ptr,omitempty"`
+	CNAMECloakingEnabled            bool                         `json:"cname_cloaking_enabled,omitempty"`
+	AdminDomain                     string                       `json:"admin_domain,omitempty"`
+	TrustedHostDomains              []string                     `json:"trusted_host_domains,omitempty"`
+	FilterAAAA                      bool                         `json:"filter_aaaa,omitempty"`
+	FilterAAAADomains               []string                     `json:"filter_aaaa_domains,omitempty"`
+	MCPServerEnabled                bool                         `json:"mcp_server_enabled"`
+	AIEnabled                       bool                         `json:"ai_enabled,omitempty"`
+	AIBaseURL                       string                       `json:"ai_base_url,omitempty"`
+	AIModel                         string                       `json:"ai_model,omitempty"`
+	AIRules                         map[string]AIRuleMetadata    `json:"ai_rules,omitempty"`
+	AIAutoBlockThreats              bool                         `json:"ai_auto_block_threats,omitempty"`
+	AIAutoBlockAds                  bool                         `json:"ai_auto_block_ads,omitempty"`
+	AIAutoFlagFalsePositives        bool                         `json:"ai_auto_flag_false_positives,omitempty"`
+	AIConfidenceThreshold           float64                      `json:"ai_confidence_threshold,omitempty"`
+	AIAuditIntervalMinutes          int                          `json:"ai_audit_interval_minutes,omitempty"`
+	AIAPIKey                        string                       `json:"ai_api_key,omitempty"`
+	AITimeoutSeconds                int                          `json:"ai_timeout_seconds,omitempty"`
+	BlockPageIP                     string                       `json:"block_page_ip,omitempty"`
+	SmartBlockEngineEnabled         bool                         `json:"smart_block_engine_enabled"`
+	AutoCompressBlocklists          bool                         `json:"auto_compress_blocklists"`
+	ListCacheEnabled                bool                         `json:"list_cache_enabled"`
+	ListFetchConcurrency            int                          `json:"list_fetch_concurrency,omitempty"`
+	PolicyProxyFastMappings         bool                         `json:"policy_proxy_fast_mappings"`
+	NegativeCacheTTLSeconds         int                          `json:"negative_cache_ttl_seconds"`
+	GeoACLPrivateFastAllow          bool                         `json:"geo_acl_private_fast_allow"`
+	GeoBlockOnReplicas              bool                         `json:"geo_block_on_replicas"`
+	ReplicaRetentionDays            int                          `json:"replica_retention_days"`
+	StatsRefreshIntervalSeconds     int                          `json:"stats_refresh_interval_seconds,omitempty"`
+	NextDNSQuotaSyncIntervalMinutes int                          `json:"nextdns_quota_sync_interval_minutes,omitempty"`
+	APIKeys                         []APIKey                     `json:"api_keys,omitempty"`
+	Timestamp                       time.Time                    `json:"timestamp"`
 }
 
 type BlockedClientInfo struct {

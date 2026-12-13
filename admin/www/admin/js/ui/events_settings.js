@@ -5,6 +5,9 @@ import * as api from '../services/api.js';
 import * as helpers from './helpers.js';
 import { state, getEl } from '../core/state.js';
 import { renderConfig } from './renderers.js';
+import { requestNotificationPermission } from '../core/notifications.js';
+import { setRefreshIntervals } from '../core/refresh_manager.js';
+import { initAppShell } from '../core/app_shell.js';
 
 export function setSettingsDirty(dirty) {
     state.isDirty = dirty;
@@ -352,4 +355,43 @@ export function initSettingsEvents(fetchConfig) {
     }
 
     window.setSettingsDirty = setSettingsDirty;
+
+    getEl('enable-pwa-notify-btn')?.addEventListener('click', async () => {
+        const perm = await requestNotificationPermission();
+        helpers.showToast(`Browser notifications: ${perm}`, perm === 'granted' ? 'success' : 'info');
+    });
+
+    getEl('save-integrations-btn')?.addEventListener('click', async () => {
+        const payload = {
+            openwrt: {
+                enabled: Boolean(getEl('int-openwrt-enabled')?.checked),
+                base_url: getEl('int-openwrt-url')?.value.trim() || '',
+                auth_mode: 'bearer',
+                username: getEl('int-openwrt-user')?.value.trim() || '',
+                secret: getEl('int-openwrt-secret')?.value || '',
+                save_credentials: Boolean(getEl('int-openwrt-save')?.checked)
+            },
+            fritzbox: {
+                enabled: Boolean(getEl('int-fritz-enabled')?.checked),
+                base_url: getEl('int-fritz-url')?.value.trim() || '',
+                username: getEl('int-fritz-user')?.value.trim() || '',
+                secret: getEl('int-fritz-secret')?.value || '',
+                save_credentials: Boolean(getEl('int-fritz-save')?.checked)
+            },
+            refresh_intervals: {
+                shielddns_sec: Number(getEl('int-refresh-shielddns')?.value || 10),
+                openwrt_sec: Number(getEl('int-refresh-openwrt')?.value || 15),
+                fritzbox_sec: Number(getEl('int-refresh-fritz')?.value || 15),
+                topology_sec: Number(getEl('int-refresh-topology')?.value || 30)
+            }
+        };
+        try {
+            await api.apiFetch('/api/integrations', { method: 'POST', body: JSON.stringify(payload) });
+            setRefreshIntervals(payload.refresh_intervals);
+            await initAppShell();
+            helpers.showToast('Integrations & refresh intervals saved', 'success');
+        } catch (err) {
+            helpers.showToast('Failed to save integrations: ' + err.message, 'error');
+        }
+    });
 }

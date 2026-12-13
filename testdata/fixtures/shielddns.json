@@ -1,0 +1,123 @@
+{
+  "stats": {
+    "total_queries": 148920,
+    "blocked_queries": 34251,
+    "blocked_percentage": 23.0,
+    "cache_hit_ratio": 41.8,
+    "avg_latency_ms": 1.8,
+    "active_clients": 18,
+    "qps": 14.2,
+    "blocked_domains": 312450,
+    "query_types": {
+      "A": 92400,
+      "AAAA": 38210,
+      "HTTPS": 14120,
+      "SRV": 2190,
+      "TXT": 2000
+    },
+    "top_countries": {
+      "DE": 84120,
+      "US": 36400,
+      "NL": 12400,
+      "IE": 9800,
+      "GB": 6200
+    }
+  },
+  "clients": [
+    {
+      "ip": "192.168.178.10",
+      "alias": "Fabian-Workstation",
+      "queries": 42150,
+      "blocked": 6120,
+      "mac": "AA:BB:CC:11:22:10",
+      "vendor": "ASUS",
+      "connection": "Wired 2.5GbE @ FRITZ!Box 7590 AX"
+    },
+    {
+      "ip": "192.168.178.22",
+      "alias": "Pixel-9-Pro",
+      "queries": 28900,
+      "blocked": 9410,
+      "mac": "AA:BB:CC:11:22:22",
+      "vendor": "Google",
+      "connection": "Wi-Fi 6 @ OpenWrt-AP-LivingRoom"
+    },
+    {
+      "ip": "192.168.178.35",
+      "alias": "Apple-TV-4K",
+      "queries": 19400,
+      "blocked": 7820,
+      "mac": "AA:BB:CC:11:22:35",
+      "vendor": "Apple",
+      "connection": "Wired 1GbE @ OpenWrt-Switch-Office"
+    },
+    {
+      "ip": "192.168.178.44",
+      "alias": "Home-Assistant",
+      "queries": 15210,
+      "blocked": 410,
+      "mac": "AA:BB:CC:11:22:44",
+      "vendor": "Raspberry Pi",
+      "connection": "Wired 1GbE @ FRITZ!Box 7590 AX"
+    },
+    {
+      "ip": "192.168.178.51",
+      "alias": "ThinkPad-T14",
+      "queries": 12840,
+      "blocked": 2910,
+      "mac": "AA:BB:CC:11:22:51",
+      "vendor": "Lenovo",
+      "connection": "Wi-Fi 6 @ OpenWrt-AP-Office"
+    }
+  ],
+  "queries": [
+    {
+      "timestamp": "2026-12-13T03:20:01Z",
+      "client_ip": "192.168.178.22",
+      "client_name": "Pixel-9-Pro",
+      "domain": "telemetry.googleapis.com",
+      "type": "HTTPS",
+      "status": "Blocked",
+      "latency_ms": 0.4,
+      "upstream": "cache"
+    },
+    {
+      "timestamp": "2026-12-13T03:20:04Z",
+      "client_ip": "192.168.178.10",
+      "client_name": "Fabian-Workstation",
+      "domain": "github.com",
+      "type": "A",
+      "status": "Allowed",
+      "latency_ms": 2.1,
+      "upstream": "1.1.1.1"
+    },
+    {
+      "timestamp": "2026-12-13T03:20:09Z",
+      "client_ip": "192.168.178.35",
+      "client_name": "Apple-TV-4K",
+      "domain": "metrics.icloud.com",
+      "type": "AAAA",
+      "status": "Blocked",
+      "latency_ms": 0.3,
+      "upstream": "cache"
+    },
+    {
+      "timestamp": "2026-12-13T03:20:15Z",
+      "client_ip": "192.168.178.44",
+      "client_name": "Home-Assistant",
+      "domain": "api.open-meteo.com",
+      "type": "A",
+      "status": "Allowed",
+      "latency_ms": 1.6,
+      "upstream": "9.9.9.9"
+    }
+  ],
+  "history": [
+    { "hour": "00:00", "allowed": 3200, "blocked": 910 },
+    { "hour": "04:00", "allowed": 1800, "blocked": 520 },
+    { "hour": "08:00", "allowed": 6400, "blocked": 1890 },
+    { "hour": "12:00", "allowed": 9200, "blocked": 2410 },
+    { "hour": "16:00", "allowed": 11500, "blocked": 3100 },
+    { "hour": "20:00", "allowed": 13400, "blocked": 3820 }
+  ]
+}

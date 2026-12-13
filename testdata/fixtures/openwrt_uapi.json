@@ -1,0 +1,62 @@
+{
+  "system": {
+    "hostname": "OpenWrt-AP-Office",
+    "model": "GL.iNet GL-MT6000 (Flint 2)",
+    "architecture": "ARMv8 Processor rev 4",
+    "firmware": "OpenWrt 24.10.0 r28427-6df0e3d02a",
+    "kernel": "6.6.73",
+    "uptime_seconds": 418920,
+    "load": [0.14, 0.19, 0.16],
+    "memory": { "total_mb": 1024, "used_mb": 268, "free_mb": 756 },
+    "uapi_version": "v3.2.0",
+    "timezone": "Europe/Berlin"
+  },
+  "interfaces": [
+    { "name": "wan", "device": "eth1", "proto": "dhcp", "ip": "192.168.178.2", "mask": "255.255.255.0", "up": true, "rx_mb": 14820, "tx_mb": 3420, "vlan": 0 },
+    { "name": "lan", "device": "br-lan", "proto": "static", "ip": "10.10.1.1", "mask": "255.255.255.0", "up": true, "rx_mb": 3910, "tx_mb": 14120, "vlan": 1 },
+    { "name": "guest", "device": "br-guest", "proto": "static", "ip": "10.10.99.1", "mask": "255.255.255.0", "up": true, "rx_mb": 640, "tx_mb": 2190, "vlan": 99 },
+    { "name": "wg0", "device": "wg0", "proto": "wireguard", "ip": "10.66.66.1", "mask": "255.255.255.0", "up": true, "rx_mb": 910, "tx_mb": 870, "vlan": 0 }
+  ],
+  "leases": [
+    { "hostname": "ThinkPad-T14", "ip": "192.168.178.51", "mac": "AA:BB:CC:11:22:51", "expires_in": 39200, "interface": "lan" },
+    { "hostname": "Pixel-9-Pro", "ip": "192.168.178.22", "mac": "AA:BB:CC:11:22:22", "expires_in": 41200, "interface": "lan" },
+    { "hostname": "Guest-Phone", "ip": "10.10.99.15", "mac": "AA:BB:CC:99:00:15", "expires_in": 3100, "interface": "guest" }
+  ],
+  "wireless": [
+    { "radio": "radio0", "band": "2.4 GHz", "channel": 6, "width": "20 MHz", "tx_power": 17, "ssid": "Fabian-IoT", "encryption": "psk2+ccmp", "clients": 6, "mesh": false },
+    { "radio": "radio1", "band": "5 GHz", "channel": 36, "width": "160 MHz", "tx_power": 23, "ssid": "Fabian-Home", "encryption": "sae", "clients": 9, "mesh": true }
+  ],
+  "mesh_nodes": [
+    { "id": "ap-office", "name": "OpenWrt-AP-Office", "ip": "192.168.178.2", "role": "gateway", "status": "online", "adopted": true, "firmware": "24.10.0", "clients": 9 },
+    { "id": "ap-livingroom", "name": "OpenWrt-AP-LivingRoom", "ip": "192.168.178.3", "role": "ap", "status": "online", "adopted": true, "firmware": "24.10.0", "clients": 6 },
+    { "id": "ap-garden", "name": "OpenWrt-AP-Garden", "ip": "192.168.178.4", "role": "ap", "status": "discovered", "adopted": false, "firmware": "24.10.0", "clients": 0 }
+  ],
+  "firewall": {
+    "zones": [
+      { "name": "lan", "input": "ACCEPT", "output": "ACCEPT", "forward": "ACCEPT", "masq": false },
+      { "name": "wan", "input": "REJECT", "output": "ACCEPT", "forward": "REJECT", "masq": true },
+      { "name": "guest", "input": "REJECT", "output": "ACCEPT", "forward": "REJECT", "masq": false }
+    ],
+    "forwards": [
+      { "name": "WireGuard-VPN", "proto": "udp", "src_dport": 51820, "dest_ip": "192.168.178.2", "dest_port": 51820, "enabled": true },
+      { "name": "HTTPS-ReverseProxy", "proto": "tcp", "src_dport": 443, "dest_ip": "192.168.178.44", "dest_port": 443, "enabled": true }
+    ]
+  },
+  "sqm": [
+    { "interface": "eth1", "enabled": true, "qdisc": "cake", "script": "piece_of_cake.qos", "download_kbps": 250000, "upload_kbps": 40000 }
+  ],
+  "packages": [
+    { "name": "uapi", "version": "3.2.0-1", "installed": true, "description": "OpenWrt REST API for IaC" },
+    { "name": "sqm-scripts", "version": "1.6.0-1", "installed": true, "description": "Smart Queue Management" },
+    { "name": "luci-app-sqm", "version": "24.10.0", "installed": true, "description": "LuCI SQM interface" },
+    { "name": "wireguard-tools", "version": "1.0.20210914", "installed": true, "description": "WireGuard userspace tools" }
+  ],
+  "audit_findings": [
+    { "id": "wps_enabled", "severity": "medium", "title": "WPS Push-Button Enabled on radio0", "description": "Disable WPS on IoT radio to prevent PIN brute-force attacks.", "remediable": true, "fixed": false },
+    { "id": "hw_offload_sqm", "severity": "high", "title": "Flow Offloading Bypasses SQM", "description": "Software/hardware flow offloading is active alongside Cake SQM on eth1.", "remediable": true, "fixed": false }
+  ],
+  "history": [
+    { "tx_id": "tx-9041", "timestamp": "2026-12-13T02:10:00Z", "actor": "ShieldDNS", "summary": "Set 5 GHz channel width to 160 MHz", "external": false, "can_undo": true },
+    { "tx_id": "tx-9040", "timestamp": "2026-12-12T19:45:00Z", "actor": "SSH/External", "summary": "Modified /etc/config/firewall (WireGuard rule)", "external": true, "can_undo": false }
+  ]
+}

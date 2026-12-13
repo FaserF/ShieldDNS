@@ -1,0 +1,67 @@
+{
+  "system": {
+    "model": "FRITZ!Box 7590 AX",
+    "fritzos_version": "8.02",
+    "serial": "N384.749.00.123.456",
+    "uptime_seconds": 1245600,
+    "cpu_temp_c": 54,
+    "cpu_usage_pct": 12,
+    "ram_usage_pct": 46,
+    "energy_pct": 31
+  },
+  "internet": {
+    "connected": true,
+    "provider": "Deutsche Telekom VDSL2 250",
+    "ipv4": "84.142.198.42",
+    "ipv6_prefix": "2003:e5:4f12:8900::/56",
+    "downstream_mbps": 265.4,
+    "upstream_mbps": 44.8,
+    "dsl_sync_state": "Showtime",
+    "dsl_crc_errors": 2,
+    "dns_servers": ["192.168.178.44 (ShieldDNS)", "192.168.178.44 (ShieldDNS)"]
+  },
+  "mesh": {
+    "master": "FRITZ!Box 7590 AX",
+    "nodes": [
+      { "name": "FRITZ!Box 7590 AX", "role": "mesh_master", "ip": "192.168.178.1", "connection": "Gateway", "clients": 8 },
+      { "name": "FRITZ!Repeater 3000 AX", "role": "mesh_repeater", "ip": "192.168.178.5", "connection": "LAN 1GbE", "clients": 4 }
+    ]
+  },
+  "hosts": [
+    { "name": "FRITZ!Box 7590 AX", "ip": "192.168.178.1", "mac": "DC:39:6F:00:00:01", "active": true, "connection": "Gateway", "speed_mbps": 2500 },
+    { "name": "Fabian-Workstation", "ip": "192.168.178.10", "mac": "AA:BB:CC:11:22:10", "active": true, "connection": "LAN 1 (2.5GbE)", "speed_mbps": 2500 },
+    { "name": "Home-Assistant", "ip": "192.168.178.44", "mac": "AA:BB:CC:11:22:44", "active": true, "connection": "LAN 2 (1GbE)", "speed_mbps": 1000 },
+    { "name": "OpenWrt-AP-Office", "ip": "192.168.178.2", "mac": "AA:BB:CC:11:22:02", "active": true, "connection": "LAN 3 (1GbE)", "speed_mbps": 1000 },
+    { "name": "OpenWrt-AP-LivingRoom", "ip": "192.168.178.3", "mac": "AA:BB:CC:11:22:03", "active": true, "connection": "LAN 4 (1GbE)", "speed_mbps": 1000 }
+  ],
+  "wifi": {
+    "enabled_24": true,
+    "enabled_5": true,
+    "guest_enabled": false,
+    "ssid": "FRITZ!Box 7590 AX",
+    "channel_24": 1,
+    "channel_5": 100
+  },
+  "telephony": {
+    "dect_enabled": true,
+    "handsets": [
+      { "name": "FRITZ!Fon C6 Living Room", "id": 1, "battery_pct": 88, "online": true }
+    ],
+    "recent_calls": [
+      { "type": "inbound", "caller": "030 1234567", "name": "Office", "duration": "04:12", "timestamp": "2026-12-13T01:15:00Z" },
+      { "type": "missed", "caller": "+49 170 9876543", "name": "Unknown", "duration": "00:00", "timestamp": "2026-12-12T21:40:00Z" }
+    ]
+  },
+  "smarthome": [
+    { "ain": "08761 0001234", "name": "Office Desk Plug", "type": "switch", "state": "on", "power_w": 68.4, "temp_c": 23.5 },
+    { "ain": "09995 0005678", "name": "Living Room Radiator", "type": "thermostat", "state": "21.5°C", "target_c": 21.5, "temp_c": 21.3 }
+  ],
+  "port_forwards": [
+    { "name": "ShieldDNS DoT", "proto": "TCP", "port": 853, "target_ip": "192.168.178.44", "target_port": 853, "enabled": true },
+    { "name": "WireGuard", "proto": "UDP", "port": 51820, "target_ip": "192.168.178.2", "target_port": 51820, "enabled": true }
+  ],
+  "events": [
+    { "timestamp": "2026-12-13T03:00:12Z", "category": "Internet", "message": "DSL synchronization established (265.4 / 44.8 Mbit/s)" },
+    { "timestamp": "2026-12-13T02:58:01Z", "category": "System", "message": "FRITZ!OS 8.02 backup completed" }
+  ]
+}
