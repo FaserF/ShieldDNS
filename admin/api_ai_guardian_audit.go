@@ -107,12 +107,12 @@ func RunAIGuardianAuditCycle(ctx context.Context) (*AIAuditReport, error) {
 			if c.Domain == "" || isTrustedInfrastructureDomain(c.Domain) {
 				continue
 			}
-			// Skip domains that already have custom rules unless checking for false positives
+			// Skip domains that already have custom rules (including parent domain matches) unless checking for false positives
 			isBlocked := isDomainBlockStatus(c.Status)
-			if customAllowedMap[c.Domain] {
+			if isDomainInSet(c.Domain, customAllowedMap) {
 				continue
 			}
-			if !isBlocked && customBlockedMap[c.Domain] {
+			if !isBlocked && isDomainInSet(c.Domain, customBlockedMap) {
 				continue
 			}
 			candidates = append(candidates, c)
@@ -143,12 +143,16 @@ func RunAIGuardianAuditCycle(ctx context.Context) (*AIAuditReport, error) {
 
 		// Autonomous Threat Blocking (phishing, malware_c2, dga)
 		if verdict.IsThreat && (verdict.ThreatType == "phishing" || verdict.ThreatType == "malware_c2" || verdict.ThreatType == "dga") {
-			if verdict.ThreatType == "dga" && isLikelyFalsePositiveDGA(cand.Domain, verdict.Confidence) {
-				slog.Debug("Skipping autonomous DGA block for pronounceable/tunnel domain", "domain", cand.Domain, "confidence", verdict.Confidence)
+			if (verdict.ThreatType == "dga" || verdict.ThreatType == "phishing") && isLikelyFalsePositiveDGA(cand.Domain, verdict.Confidence) {
+				slog.Debug("Skipping autonomous threat block for pronounceable/tunnel domain", "domain", cand.Domain, "threat", verdict.ThreatType, "confidence", verdict.Confidence)
+				continue
+			}
+			if verdict.ThreatType == "phishing" && (cand.ClientIP == "127.0.0.1" || cand.ClientIP == "::1") && verdict.Confidence < 0.98 {
+				slog.Debug("Skipping autonomous phishing block for loopback host service query", "domain", cand.Domain, "confidence", verdict.Confidence)
 				continue
 			}
 			report.ThreatsDetected++
-			if autoBlockThreats && verdict.RecommendedAction == "block" && verdict.Confidence >= threshold && !customBlockedMap[cand.Domain] {
+			if autoBlockThreats && verdict.RecommendedAction == "block" && verdict.Confidence >= threshold && !isDomainInSet(cand.Domain, customBlockedMap) && !isDomainInSet(cand.Domain, customAllowedMap) {
 				domainsToBlock = append(domainsToBlock, cand.Domain)
 				aiRuleUpdates[cand.Domain] = AIRuleMetadata{
 					Domain:     cand.Domain,
@@ -299,4 +303,26 @@ func isLikelyFalsePositiveDGA(domain string, confidence float64) bool {
 
 	// Pronounceable, digit-free, reasonably short labels are rarely true DGA
 	return digits == 0 && len(label) <= 18 && vowels >= 2 && confidence < 0.92
+}
+
+// isDomainInSet checks whether domain or any of its parent domains is present in the rule map.
+func isDomainInSet(domain string, set map[string]bool) bool {
+	if len(set) == 0 {
+		return false
+	}
+	d := NormalizeDomain(domain)
+	if d == "" {
+		return false
+	}
+	if set[d] {
+		return true
+	}
+	parts := strings.Split(d, ".")
+	for i := 1; i < len(parts); i++ {
+		parent := strings.Join(parts[i:], ".")
+		if set[parent] {
+			return true
+		}
+	}
+	return false
 }

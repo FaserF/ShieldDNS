@@ -249,3 +249,16 @@ func TestIsLikelyFalsePositiveDGA(t *testing.T) {
 		t.Errorf("expected random digit-heavy domain xk93m2q8z71p4v.xyz NOT to be treated as false positive")
 	}
 }
+
+func TestIsDomainInSetMatchesParent(t *testing.T) {
+	allowed := map[string]bool{"saiflix.icu": true, "voidmedia.co.uk": true}
+	if !isDomainInSet("silo.saiflix.icu", allowed) {
+		t.Errorf("expected subdomain silo.saiflix.icu to match parent saiflix.icu")
+	}
+	if !isDomainInSet("jellyfinfree.voidmedia.co.uk", allowed) {
+		t.Errorf("expected subdomain jellyfinfree.voidmedia.co.uk to match parent voidmedia.co.uk")
+	}
+	if isDomainInSet("evil.example.com", allowed) {
+		t.Errorf("did not expect evil.example.com to match allowed set")
+	}
+}
