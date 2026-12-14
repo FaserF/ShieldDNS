@@ -13,7 +13,7 @@ It features a **State-of-the-art Premium Admin Dashboard** with a modern Glassmo
 - 🏳️ **Custom Rules**: Instantly allow or block individual domains via the Admin UI. Input is auto-sanitized — paste a full URL if you like!
 - 🛡️ **DNS Filtering**: Integrated engine for blocklists with automatic updates and deduplication.
 - 🔌 **Protection Kill-Switch**: Instantly disable all filtering via the dashboard or API.
-- ⚡ **Optimized Performance**: Intelligent caching, prefetching, and **advanced SQLite PRAGMAs** (WAL, Normal Sync, Memory TempStore) for high-load durability.
+- ⚡ **Optimized Performance**: Caching, prefetching, and **SQLite PRAGMAs** (WAL, Normal Sync, Memory TempStore) for high-load durability.
 - 🔐 **Secure Admin**: Mandatory password protection (bcrypt) with optional **Multi-Factor Authentication (MFA)**. Supports multiple named **Authenticator Apps (TOTP)** and **Passkeys (WebAuthn)** for granular security management and lockout prevention.
 - 📱 **Modern Protocols**: Perfect for Android Private DNS and standard system-wide filtering (iOS `.mobileconfig` with DoT/DoH/DoQ support).
 - ⚡ **Live Monitoring**: Real-time query log updates via Server-Sent Events (SSE).
@@ -23,7 +23,7 @@ It features a **State-of-the-art Premium Admin Dashboard** with a modern Glassmo
 - ⚡ **1-Click Allow / Block**: Directly allow or block any domain from the live Query Log table.
 - 🔍 **Client IP Diagnostics**: Clickable Client IPs in logs with detailed GeoIP, Reverse DNS, and history preview.
 - 🚫 **Client IP Blocking**: Block any client IP from using your DNS server directly from the Client Details view.
-- 🤖 **Abuse Detection Engine**: Automatically detects and blocks clients exhibiting malicious behaviors. Includes **intelligent log suppression** to keep system logs clean from repeater bot handshake errors.
+- 🤖 **Abuse Detection Engine**: Automatically detects and blocks clients exhibiting malicious behaviors. Includes **log suppression** to keep system logs clean from repeater bot handshake errors.
 - 🔍 **Settings Search**: Instant search functionality within the Admin Settings to find specific options across multiple categories.
 - 🧹 **Optimized Default Lists**: Ships with a single, curated default (HaGeZi Multi Normal) for maximum protection with minimal RAM usage on any hardware.
 - 📜 **Performant Query Logs**: Virtual scrolling implementation allows silky-smooth browsing through thousands of query entries without DOM lag.
@@ -39,7 +39,7 @@ ShieldDNS is designed for high performance and long-term maintainability:
 - **CoreDNS Integration**: Powered by a robust, CNCF-hosted DNS engine.
 - **Template-based Configuration**: CoreDNS `Corefile` generation uses Go `text/template` for flexibility and safety.
 - **Modular Backend**: The API logic is separated into specialized components (`api_stats.go`, `api_rules.go`, `api_tokens.go`, `api_system.go`, `api_utils.go`) to ensure a clean, maintainable codebase.
-- **Enterprise-Grade Logging**: Uses structured JSON logging (`log/slog`) for observability, allowing seamless integration with modern logging stacks like Grafana Loki or ELK.
+- **Structured Logging**: Uses structured JSON logging (`log/slog`) for integration with logging stacks like Grafana Loki or ELK.
 - **SQLite Optimization**: Tuned for extreme DNS loads using `synchronous=NORMAL`, `cache_size=-64000`, and `journal_mode=WAL` to prevent database locking bottlenecks.
 
 ## ❤️ Support This Project
@@ -337,7 +337,7 @@ Immediately take control of your network without managing external lists:
 - **Simple vs. Advanced Mode & Guided Help Drawer**: Global UI mode toggle (`Simple` vs. `Advanced`), slide-out `?` help drawer with inline SVG packet-flow diagrams, chart change markers (annotations), a full-screen **Wall / Kiosk Display** (`#/wall`), an **Agent Plan/Apply Inbox**, and a **Redacted Support Package** (`.zip`) exporter.
 
 ### ⚡ Optimization & Health
-- **Intelligent Caching**: Large 10k entry cache reduces upstream lookups.
+- **Caching**: 10k-entry cache reduces upstream lookups.
 - **IP Info Caching**: In-memory caching for GeoIP and Reverse DNS lookups (cached for 24h) to ensure zero-latency UI interaction.
 - **Prefetching**: ShieldDNS proactively refreshes popular records before they expire.
 - **Upstream Probing**: Background health checks every 30 seconds ensure you only use healthy upstreams.
@@ -402,7 +402,7 @@ This forces all DNS traffic on your network to go through the router's DNSmasq, 
 ShieldDNS is built for extreme reliability in production environments:
 1.  **Graceful Shutdown**: SIGTERM/SIGINT handling ensures all buffered logs are flushed to SQLite and connections are closed safely, preventing data corruption.
 2.  **IPv6 Robustness**: Native support for IPv6 client IP extraction using `net.SplitHostPort`.
-3.  **Brute-Force Protection**: Intelligent rate-limiting on the `/api/login` endpoint (max 5 attempts/min/IP).
+3.  **Brute-Force Protection**: Rate-limiting on the `/api/login` endpoint (max 5 attempts/min/IP).
 4.  **Modern TLS**: Enforced AEAD-only cipher suites (TLS 1.2/1.3) for all management and DNS-over-TLS endpoints.
 
 ## 🔐 Multi-Factor Authentication (MFA)
