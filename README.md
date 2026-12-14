@@ -388,7 +388,9 @@ Navigate to **Network > DHCP and DNS** in LuCI:
 - **Strict Order**: (Optional) In the **Advanced Settings** tab, check `Strict Order` to ensure ShieldDNS is always tried first.
 
 #### 2. Enforce ShieldDNS (DNS Hijacking)
+
 To prevent devices from bypassing ShieldDNS by using hardcoded DNS servers (like 8.8.8.8), add a NAT rule under **Network > Firewall > Traffic Rules > DNAT**:
+
 - **Protocol**: `UDP`, `TCP`
 - **Source zone**: `lan`
 - **Destination port**: `53`
@@ -399,7 +401,9 @@ To prevent devices from bypassing ShieldDNS by using hardcoded DNS servers (like
 This forces all DNS traffic on your network to go through the router's DNSmasq, which then forwards it to ShieldDNS.
 
 ## 🛡️ Technical Hardening
+
 ShieldDNS is built for extreme reliability in production environments:
+
 1.  **Graceful Shutdown**: SIGTERM/SIGINT handling ensures all buffered logs are flushed to SQLite and connections are closed safely, preventing data corruption.
 2.  **IPv6 Robustness**: Native support for IPv6 client IP extraction using `net.SplitHostPort`.
 3.  **Brute-Force Protection**: Rate-limiting on the `/api/login` endpoint (max 5 attempts/min/IP).
@@ -413,6 +417,7 @@ ShieldDNS supports industry-standard Multi-Factor Authentication to protect your
 - **Passkeys (WebAuthn)**: Use hardware security keys (YubiKey), biometric login (TouchID, FaceID), or OS-native passkeys (Windows Hello, iCloud Keychain).
 
 ### **How to enable MFA:**
+
 1. Navigate to **Settings > Security**.
 2. Click **Set Up MFA**.
 3. Scan the QR code with your Authenticator App.
