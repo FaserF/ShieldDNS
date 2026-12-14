@@ -423,6 +423,7 @@ ShieldDNS supports industry-standard Multi-Factor Authentication to protect your
 > **Domain Requirement**: To use Passkeys (WebAuthn), your ShieldDNS server **must** be accessed via a valid domain (e.g., `dns.example.com`) and served over HTTPS. WebAuthn will not work on plain IP addresses.
 
 ## 🛡️ Security Best Practices
+
 1.  **Password**: Use a strong, unique password for the Admin UI.
 2.  **Certificates**: Use valid Let's Encrypt certificates for both DoT and the Admin UI.
 3.  **Firewall**: Only expose ports 53, 443, and 853.
@@ -442,6 +443,8 @@ The preset catalog is organized by category. For most home users, the following 
 
 > [!WARNING]
 > **Avoid enabling multiple large lists in the same category at once** (e.g., HaGeZi Normal + OISD Full + AdGuard Main). These lists overlap heavily — using all three triples your RAM consumption without adding meaningful coverage.
+
+---
 
 > [!TIP]
 > **UI Feedback**: When lists are downloading, real-time progress entries appear in the **System Logs** tab. On first setup with many large lists, the dashboard may take 1–2 minutes to populate blocklist data — this is normal.
@@ -484,7 +487,6 @@ go test ./... -run TestProcessList_StreamingMemoryEfficiency -v
 
 ## 🏠 Home Assistant Integration
 
-
 ShieldDNS has full first-class Home Assistant support:
 
 - **Official HA Addon** (run ShieldDNS directly inside Home Assistant with Ingress support):
@@ -506,10 +508,12 @@ ShieldDNS stands on the shoulders of giants. We would like to express our profou
 **ShieldDNS** is released under the **[ShieldDNS Personal & Internal Commercial License](LICENSE)**.
 
 ✅ **Allowed (Free)**:
+
 - Personal and home usage.
 - Internal business/company usage to protect your own networks or employees.
 
 ❌ **Prohibited (Without Permission)**:
+
 - Commercial hosted services (e.g., offering ShieldDNS as a paid cloud service or SaaS).
 - Reselling the software or packaging it into a commercial product for profit.
 
