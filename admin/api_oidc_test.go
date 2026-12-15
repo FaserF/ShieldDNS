@@ -60,7 +60,7 @@ func TestOIDCLoginAndCallback(t *testing.T) {
 	config.OIDCProviderName = "Home Assistant"
 	config.OIDCIssuerURL = issuer
 	config.OIDCClientID = "shielddns-client"
-	config.OIDCClientSecret = "shielddns-secret"
+	config.OIDCClientSecret = "REDACTED_SECRET_82603"
 	config.OIDCRedirectURL = "https://dns.example.test/api/auth/oidc/callback"
 	configLock.Unlock()
 
