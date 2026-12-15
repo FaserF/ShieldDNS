@@ -156,6 +156,8 @@ export const endpoints = {
     highRiskCountries: basePath + '/api/system/high-risk-countries',
     serverCountry: basePath + '/api/system/server-country',
     login: basePath + '/api/login',
+    oidcConfig: basePath + '/api/auth/oidc/config',
+    oidcLogin: basePath + '/api/auth/oidc/login',
     logout: basePath + '/api/logout',
     setup: basePath + '/api/setup',
     mfaChallenge: basePath + '/api/mfa/challenge',

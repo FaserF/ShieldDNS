@@ -65,13 +65,30 @@ func handleMCP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 2. Validate API Key & MCP execution permission
-	apiKey := getActiveAPIKey(r)
+	// 2. Validate API Key or OIDC JWT Bearer token according to MCPAuthMode
+	configLock.RLock()
+	authMode := strings.ToLower(strings.TrimSpace(config.MCPAuthMode))
+	configLock.RUnlock()
+	if authMode == "" {
+		authMode = "hybrid"
+	}
+
+	var apiKey *APIKey
+	if authMode != "oidc" {
+		apiKey = getActiveAPIKey(r)
+	}
+	if apiKey == nil && (authMode == "hybrid" || authMode == "oidc") {
+		if oidcKey, ok := verifyShieldDNSMCPBearer(r); ok {
+			apiKey = oidcKey
+		}
+	}
 	if apiKey == nil {
+		resourceMetaURL := resolveExternalBaseURL(r) + "/.well-known/oauth-protected-resource"
+		w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata="%s"`, resourceMetaURL))
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Unauthorized: Valid API Token required via ?token=<TOKEN>, X-API-Key, or Authorization header",
+			"error": "Unauthorized: Valid API Token or OIDC Bearer JWT required",
 			"code":  "UNAUTHORIZED",
 		})
 		return

@@ -128,6 +128,13 @@ func setupRouter() *http.ServeMux {
 	mux.Handle("/api/agent/plans/apply", authMiddleware(http.HandlerFunc(handleApplyAgentPlan)))
 	mux.Handle("/api/agent/plans/discard", authMiddleware(http.HandlerFunc(handleDiscardAgentPlan)))
 
+	// OIDC & RFC 9728 OAuth 2.0 Protected Resource Metadata
+	mux.HandleFunc("/api/auth/oidc/config", handleOIDCConfig)
+	mux.HandleFunc("/api/auth/oidc/login", handleOIDCLogin)
+	mux.HandleFunc("/api/auth/oidc/callback", handleOIDCCallback)
+	mux.HandleFunc("/.well-known/oauth-protected-resource", handleOAuthProtectedResource)
+	mux.HandleFunc("/.well-known/oauth-protected-resource/", handleOAuthProtectedResource)
+
 	// MCP (Model Context Protocol) API
 	mux.HandleFunc("/api/mcp", handleMCP)
 

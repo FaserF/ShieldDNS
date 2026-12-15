@@ -89,6 +89,9 @@ func loadConfig() {
 		AutoUpdateHour:             3,
 		UpdateChannel:              "stable",
 		MCPServerEnabled:           false,
+		OIDCProviderName:           "SSO via OIDC",
+		MCPAuthMode:                "hybrid",
+		MCPOIDCDefaultScope:        "shielddns:read",
 		AnonymizeClientIPs:         false,
 		DNSRebindingProtection:     false,
 		StripECS:                   false,
@@ -310,6 +313,36 @@ func loadConfig() {
 	}
 	if envMCP := os.Getenv("MCP_SERVER_ENABLED"); envMCP != "" {
 		config.MCPServerEnabled = strings.ToLower(envMCP) == "true" || envMCP == "1"
+	}
+	if envOIDCEnabled := os.Getenv("OIDC_ENABLED"); envOIDCEnabled != "" {
+		config.OIDCEnabled = strings.ToLower(envOIDCEnabled) == "true" || envOIDCEnabled == "1"
+	}
+	if envOIDCForce := os.Getenv("OIDC_FORCE_SSO"); envOIDCForce != "" {
+		config.OIDCForceSSO = strings.ToLower(envOIDCForce) == "true" || envOIDCForce == "1"
+	}
+	if v := os.Getenv("OIDC_PROVIDER_NAME"); v != "" {
+		config.OIDCProviderName = strings.TrimSpace(v)
+	}
+	if v := os.Getenv("OIDC_ISSUER_URL"); v != "" {
+		config.OIDCIssuerURL = strings.TrimSpace(v)
+	}
+	if v := os.Getenv("OIDC_CLIENT_ID"); v != "" {
+		config.OIDCClientID = strings.TrimSpace(v)
+	}
+	if v := os.Getenv("OIDC_CLIENT_SECRET"); v != "" {
+		config.OIDCClientSecret = strings.TrimSpace(v)
+	}
+	if v := os.Getenv("OIDC_REDIRECT_URI"); v != "" {
+		config.OIDCRedirectURL = strings.TrimSpace(v)
+	}
+	if v := os.Getenv("MCP_AUTH_MODE"); v != "" {
+		config.MCPAuthMode = strings.ToLower(strings.TrimSpace(v))
+	}
+	if v := os.Getenv("MCP_RESOURCE_URI"); v != "" {
+		config.MCPResourceURI = strings.TrimSpace(v)
+	}
+	if v := os.Getenv("MCP_OIDC_DEFAULT_SCOPE"); v != "" {
+		config.MCPOIDCDefaultScope = strings.TrimSpace(v)
 	}
 
 	// If it was newly created, save the config immediately after env overrides

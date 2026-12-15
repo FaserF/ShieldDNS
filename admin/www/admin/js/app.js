@@ -49,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     getEl('login-passkey-btn')?.addEventListener('click', auth.handlePasskeyLogin);
     getEl('login-confirm-btn')?.addEventListener('click', auth.handleLogin);
+    getEl('login-oidc-btn')?.addEventListener('click', auth.handleOIDCLogin);
     getEl('login-password')?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') auth.handleLogin();
     });

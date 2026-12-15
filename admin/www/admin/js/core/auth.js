@@ -23,6 +23,7 @@ export async function checkAuthStatus(onSuccess) {
         if (data.need_setup) {
             showView('setup');
         } else if (!data.logged_in) {
+            loadOIDCConfig();
             if (data.mfa_required) {
                 showView('mfa');
             } else {
@@ -68,6 +69,52 @@ export function showView(viewId) {
         if (domainInput && !domainInput.value) {
             domainInput.value = window.location.hostname;
         }
+    }
+}
+
+export async function loadOIDCConfig() {
+    try {
+        const res = await fetch(api.endpoints.oidcConfig);
+        if (!res.ok) return;
+        const cfg = await res.json();
+        const container = getEl('login-oidc-container');
+        const label = getEl('login-oidc-label');
+        if (cfg.enabled && container) {
+            if (label) {
+                label.textContent = cfg.provider_name || 'SSO via OIDC';
+            }
+            container.classList.remove('hidden');
+            const params = new URLSearchParams(window.location.search);
+            const skipAuto = params.get('local') === '1' || params.get('breakglass') === '1' || !!params.get('oidc_error');
+            if (!skipAuto && (cfg.force_sso || cfg.seamless_sso) && !sessionStorage.getItem('oidc_attempted')) {
+                if (!cfg.force_sso && cfg.issuer_url) {
+                    try {
+                        await fetch(cfg.issuer_url.replace(/\/$/, '') + '/.well-known/openid-configuration', {
+                            signal: AbortSignal.timeout(1500),
+                        });
+                    } catch (_) {
+                        return; // HA unreachable; stay on local break-glass login
+                    }
+                }
+                sessionStorage.setItem('oidc_attempted', '1');
+                await handleOIDCLogin();
+            }
+        }
+    } catch (e) {
+        // Non-fatal: local password/passkey login remains available
+    }
+}
+
+export async function handleOIDCLogin() {
+    try {
+        const res = await fetch(api.endpoints.oidcLogin);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data.url) {
+            window.location.href = data.url;
+        }
+    } catch (e) {
+        helpers.showAlert('OIDC Login failed: ' + e.message);
     }
 }
 

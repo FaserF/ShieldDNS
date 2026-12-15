@@ -172,6 +172,17 @@ type Config struct {
 	OpenWrt          OpenWrtIntegrationConfig  `json:"openwrt,omitempty"`
 	FritzBox         FritzBoxIntegrationConfig `json:"fritzbox,omitempty"`
 	RefreshIntervals RefreshIntervalsConfig    `json:"refresh_intervals,omitempty"`
+	// Optional OIDC SSO & MCP OAuth 2.1 Resource Server
+	OIDCEnabled         bool   `json:"oidc_enabled"`
+	OIDCForceSSO        bool   `json:"oidc_force_sso"`
+	OIDCProviderName    string `json:"oidc_provider_name,omitempty"`
+	OIDCIssuerURL       string `json:"oidc_issuer_url,omitempty"`
+	OIDCClientID        string `json:"oidc_client_id,omitempty"`
+	OIDCClientSecret    string `json:"oidc_client_secret,omitempty"`
+	OIDCRedirectURL     string `json:"oidc_redirect_url,omitempty"`
+	MCPAuthMode         string `json:"mcp_auth_mode,omitempty"`
+	MCPResourceURI      string `json:"mcp_resource_uri,omitempty"`
+	MCPOIDCDefaultScope string `json:"mcp_oidc_default_scope,omitempty"`
 }
 
 // OpenWrtIntegrationConfig stores connection settings and opt-in encrypted credentials for OpenWrt (uapi).
@@ -837,6 +848,9 @@ func (c *Config) SanitizedCopy() Config {
 	}
 	if clone.NextDNSAPIKey != "" {
 		clone.NextDNSAPIKey = "********"
+	}
+	if clone.OIDCClientSecret != "" {
+		clone.OIDCClientSecret = "********"
 	}
 	if clone.TOTPConfigs != nil {
 		clone.TOTPConfigs = make([]TOTPConfig, len(c.TOTPConfigs))

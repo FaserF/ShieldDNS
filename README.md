@@ -559,3 +559,8 @@ ShieldDNS stands on the shoulders of giants. We would like to express our profou
 - Reselling the software or packaging it into a commercial product for profit.
 
 For the full legal text, please review the [LICENSE](LICENSE) file.
+
+## Optional OIDC SSO & MCP OAuth 2.1
+
+- **Web UI OIDC (PKCE S256):** Configure `OIDC_ENABLED=true`, `OIDC_FORCE_SSO=false`, `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `OIDC_REDIRECT_URI` alongside local password/passkey break-glass (`?local=1`).
+- **MCP OAuth 2.1 Resource Server (RFC 9728):** Exposes `/.well-known/oauth-protected-resource`, returns `401` with `WWW-Authenticate: Bearer resource_metadata="..."`, validates JWKS + `iss` + `aud` + `shielddns:read` / `shielddns:write` scopes, and supports `MCP_AUTH_MODE=hybrid|oidc|apikey` (default `hybrid`).
