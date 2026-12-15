@@ -1,5 +1,5 @@
 # Hermes Fleet Configuration
-type: generic
+type: go
 profile: full
 openhands:
   enabled: true
@@ -22,3 +22,6 @@ permissions:
     - resolve
     - autofix
     - pause
+
+pages:
+  enabled: true
