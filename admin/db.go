@@ -312,8 +312,8 @@ func initDB() {
 
 		db.SetMaxOpenConns(25)
 		db.SetMaxIdleConns(5)
-		db.SetConnMaxLifetime(5 * time.Minute)
-		db.SetConnMaxIdleTime(2 * time.Minute)
+		db.SetConnMaxLifetime(90 * time.Second)
+		db.SetConnMaxIdleTime(45 * time.Second)
 
 		for attempt := 1; attempt <= 15; attempt++ {
 			if err = db.Ping(); err == nil {
