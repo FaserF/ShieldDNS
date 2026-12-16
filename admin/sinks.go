@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -130,8 +131,13 @@ func writeFileSink(path string, batch []Query) {
 		slog.Error("SIEM file sink target invalid", "path", path, "error", err)
 		return
 	}
-	_ = os.MkdirAll(filepath.Dir(path), 0o750)
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o640)
+	cleanPath := filepath.Clean(path)
+	if strings.Contains(cleanPath, "..") {
+		slog.Error("SIEM file sink path traversal rejected", "path", cleanPath)
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(cleanPath), 0o750)
+	f, err := os.OpenFile(cleanPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o640)
 	if err != nil {
 		slog.Debug("SIEM file sink open failed", "path", path, "error", err)
 		return
@@ -174,6 +180,10 @@ func sendWebhookSink(targetURL, token string, batch []Query) {
 		slog.Error("SIEM webhook sink target invalid", "url", targetURL, "error", err)
 		return
 	}
+	parsedTarget, err := url.Parse(strings.TrimSpace(targetURL))
+	if err != nil || (parsedTarget.Scheme != "http" && parsedTarget.Scheme != "https") || parsedTarget.Host == "" {
+		return
+	}
 	var buf bytes.Buffer
 	for _, q := range batch {
 		b, err := json.Marshal(q)
@@ -183,7 +193,7 @@ func sendWebhookSink(targetURL, token string, batch []Query) {
 		buf.Write(b)
 		buf.WriteByte('\n')
 	}
-	req, err := http.NewRequest(http.MethodPost, targetURL, &buf)
+	req, err := http.NewRequest(http.MethodPost, parsedTarget.String(), &buf)
 	if err != nil {
 		return
 	}
@@ -289,9 +299,11 @@ func pushOTLPMetrics(endpoint string) {
 	if err != nil {
 		return
 	}
-	target := bytes.TrimRight([]byte(endpoint), "/")
-	url := string(target) + "/v1/metrics"
-	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(b))
+	parsedEndpoint, err := url.Parse(strings.TrimRight(strings.TrimSpace(endpoint), "/") + "/v1/metrics")
+	if err != nil || (parsedEndpoint.Scheme != "http" && parsedEndpoint.Scheme != "https") || parsedEndpoint.Host == "" {
+		return
+	}
+	req, err := http.NewRequest(http.MethodPost, parsedEndpoint.String(), bytes.NewReader(b))
 	if err != nil {
 		return
 	}

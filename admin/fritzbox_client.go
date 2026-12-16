@@ -82,10 +82,22 @@ func getFritzCredentials() (baseURL, username, password string, verifyTLS bool, 
 	return baseURL, cfg.Username, "", cfg.VerifyTLS, false
 }
 
+func sanitizeFritzBaseURL(raw string) (string, error) {
+	u, err := url.Parse(strings.TrimRight(strings.TrimSpace(raw), "/"))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", fmt.Errorf("invalid fritzbox base URL")
+	}
+	return u.Scheme + "://" + u.Host + strings.TrimRight(u.Path, "/"), nil
+}
+
 func ensureFritzSID() (string, string, bool, error) {
-	baseURL, username, password, verifyTLS, ok := getFritzCredentials()
+	rawBaseURL, username, password, verifyTLS, ok := getFritzCredentials()
 	if !ok {
 		return "", "", false, fmt.Errorf("fritzbox credentials missing or integration disabled")
+	}
+	baseURL, err := sanitizeFritzBaseURL(rawBaseURL)
+	if err != nil {
+		return "", "", false, err
 	}
 
 	fritzMu.RLock()

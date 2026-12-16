@@ -106,8 +106,11 @@ func defaultFetchOIDCDiscovery(issuer string) (oidcDiscovery, error) {
 			return entry.Value, nil
 		}
 	}
-	discoURL := strings.TrimRight(issuer, "/") + "/.well-known/openid-configuration"
-	resp, err := oidcHTTPClient.Get(discoURL)
+	parsedIssuer, err := url.Parse(strings.TrimRight(issuer, "/") + "/.well-known/openid-configuration")
+	if err != nil || (parsedIssuer.Scheme != "http" && parsedIssuer.Scheme != "https") || parsedIssuer.Host == "" {
+		return oidcDiscovery{}, fmt.Errorf("invalid OIDC issuer URL")
+	}
+	resp, err := oidcHTTPClient.Get(parsedIssuer.String())
 	if err != nil {
 		return oidcDiscovery{}, err
 	}
@@ -131,7 +134,11 @@ func defaultFetchOIDCJWKS(jwksURI string) (jwkSet, error) {
 			return entry.Value, nil
 		}
 	}
-	resp, err := oidcHTTPClient.Get(jwksURI)
+	parsedJWKS, err := url.Parse(jwksURI)
+	if err != nil || (parsedJWKS.Scheme != "http" && parsedJWKS.Scheme != "https") || parsedJWKS.Host == "" {
+		return jwkSet{}, fmt.Errorf("invalid OIDC JWKS URI")
+	}
+	resp, err := oidcHTTPClient.Get(parsedJWKS.String())
 	if err != nil {
 		return jwkSet{}, err
 	}
