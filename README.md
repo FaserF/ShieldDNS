@@ -589,7 +589,7 @@ For the full legal text, please review the [LICENSE](LICENSE) file.
 
 ```bash
 git clone https://github.com/FaserF/ShieldDNS.git
-cd ShieldDNS
+cd repo
 ```
 <!-- readme:install-end -->
 

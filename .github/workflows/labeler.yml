@@ -39,7 +39,7 @@ jobs:
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
 
 
-      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7
+      - uses: actions/labeler@v5
         if: github.event_name == 'pull_request_target'
         with:
           repo-token: "${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}"
