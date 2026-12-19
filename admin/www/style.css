@@ -1,10 +1,10 @@
 :root {
-    --bg-color: #0d0f14;
-    --card-bg: #1c222d;
-    --accent: #5c6bc0;
-    --text-primary: #ffffff;
-    --text-secondary: #94a3b8;
-    --border: rgba(255, 255, 255, 0.1);
+    --bg-color: var(--faserf-surface-1, #070a0f);
+    --card-bg: var(--faserf-glass-bg, rgba(15, 20, 29, 0.78));
+    --accent: var(--faserf-accent, #03a9f4);
+    --text-primary: var(--faserf-text-primary, #f3f6fb);
+    --text-secondary: var(--faserf-text-secondary, #94a3b8);
+    --border: var(--faserf-glass-border, rgba(255, 255, 255, 0.11));
 }
 
 * {
