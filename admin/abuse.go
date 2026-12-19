@@ -134,7 +134,7 @@ func analyzeQuery(clientIP, domain, status string) {
 			}
 		}
 
-		if !bypass && len(sub) > dgaMinLen && CalculateEntropy(sub) > dgaThreshold {
+		if !bypass && len(sub) > dgaMinLen && !isLikelyFalsePositiveDGALabel(sub) && CalculateEntropy(sub) > dgaThreshold {
 			counters.dgaTimes = append(counters.dgaTimes, now)
 			counters.dgaTimes = pruneWindow(counters.dgaTimes, now, 5*time.Minute)
 			if len(counters.dgaTimes) >= 50 {
@@ -379,18 +379,19 @@ func startAbuseCleanup(ctx context.Context) {
 
 func isInfrastructureDomain(domain string) bool {
 	infraSuffixes := []string{
-		"google.com", "googleapis.com", "gstatic.com", "googlevideo.com", "googleusercontent.com", "gvt1.com",
+		"google.com", "googleapis.com", "gstatic.com", "googlevideo.com", "googleusercontent.com", "gvt1.com", "gvt2.com", "gvt3.com", "1e100.net", "run.app",
 		"apple.com", "icloud.com", "mzstatic.com", "apple-dns.net",
-		"microsoft.com", "office.com", "office365.com", "windows.com", "live.com", "outlook.com", "msftncsi.com", "windows.net", "visualstudio.com",
-		"amazon.com", "amazonaws.com", "amzn.to", "cloudfront.net",
-		"cloudflare.com", "cloudflare.net",
-		"akamai.net", "akamaized.net", "akadns.net",
-		"fastly.net",
+		"microsoft.com", "office.com", "office365.com", "windows.com", "live.com", "outlook.com", "msftncsi.com", "windows.net", "visualstudio.com", "azureedge.net", "trafficmanager.net",
+		"amazon.com", "amazonaws.com", "amzn.to", "cloudfront.net", "a2z.com",
+		"cloudflare.com", "cloudflare.net", "cloudflare-dns.com", "workers.dev",
+		"akamai.net", "akamaized.net", "akadns.net", "edgekey.net", "edgesuite.net",
+		"fastly.net", "fastly-edge.com",
 		"github.com", "githubusercontent.com",
 		"spotify.com", "scdn.co",
 		"whatsapp.com", "whatsapp.net",
 		"meta.com", "facebook.com", "fbcdn.net",
 		"instagram.com", "snapchat.com",
+		"datadoghq.com", "epicgames.com",
 	}
 	d := strings.ToLower(domain)
 	configLock.RLock()
@@ -401,6 +402,35 @@ func isInfrastructureDomain(domain string) bool {
 	}
 	for _, s := range infraSuffixes {
 		if d == s || strings.HasSuffix(d, "."+s) {
+			return true
+		}
+	}
+	return false
+}
+
+// isLikelyFalsePositiveDGALabel filters out legitimate multi-word hyphenated service
+// labels (e.g. cloud endpoints, telemetry relays) and long hex device/session hashes
+// that naturally have high Shannon entropy without being DGA malware domains.
+func isLikelyFalsePositiveDGALabel(label string) bool {
+	l := strings.ToLower(strings.TrimSpace(label))
+	if l == "" {
+		return true
+	}
+	// Multi-segment hyphenated service names (e.g. "ohttp-relay-safebrowsing-android")
+	if strings.Count(l, "-") >= 2 {
+		return true
+	}
+	// Long pure hexadecimal IDs (e.g. AWS IoT/Minerva device hashes, UUID-like tokens)
+	if len(l) >= 32 {
+		allHex := true
+		for i := 0; i < len(l); i++ {
+			c := l[i]
+			if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+				allHex = false
+				break
+			}
+		}
+		if allHex {
 			return true
 		}
 	}

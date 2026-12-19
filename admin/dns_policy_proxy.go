@@ -651,7 +651,7 @@ func handlePolicyDNSWithClientIP(w dns.ResponseWriter, r *dns.Msg, clientIP stri
 
 	// CNAME Cloaking inspection on upstream answer
 	if cloakedTarget, blocked := InspectUpstreamCNAMEs(resp, clientIP); blocked {
-		slog.Info("CNAME cloaking blocked", "target", cloakedTarget, "client", clientIP)
+		slog.Debug("CNAME cloaking blocked", "target", cloakedTarget, "client", clientIP)
 		blockedMsg := buildBlockedReply(r, "")
 		if snap != nil {
 			blockedMsg = buildBlockedReply(r, snap.blockPageIP)

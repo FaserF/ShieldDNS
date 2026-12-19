@@ -240,7 +240,7 @@ func DetectAnomalies() ([]AnomalyFinding, error) {
 		}
 		parts := strings.Split(dom, ".")
 		label := parts[0]
-		if len(label) >= dgaMinLen {
+		if len(label) >= dgaMinLen && !isLikelyFalsePositiveDGALabel(label) {
 			ent := CalculateEntropy(label)
 			if ent > dgaThreshold {
 				findings = append(findings, AnomalyFinding{
