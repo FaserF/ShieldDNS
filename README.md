@@ -6,7 +6,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/ShieldDNS?style=flat-square)](https://github.com/FaserF/ShieldDNS/releases)
 [![License](https://img.shields.io/github/license/FaserF/ShieldDNS.svg?style=flat-square)](LICENSE)
 [![Hermes Agent](https://img.shields.io/badge/managed_by-Hermes_Fleet_AI-blue.svg)](https://github.com/apps/faserf-hermes-agent)
-[![Documentation](https://img.shields.io/badge/docs-Material--MkDocs-blue.svg?style=flat-square)](https://faserf.github.io/ShieldDNS/)
+[![Documentation](https://img.shields.io/badge/docs-Astro_Starlight-blue.svg?style=flat-square)](https://faserf.github.io/ShieldDNS/)
 <!-- ha-marketplace:exclude-end -->
 
 ## 🧭 Quick Links
@@ -589,7 +589,7 @@ For the full legal text, please review the [LICENSE](LICENSE) file.
 
 ```bash
 git clone https://github.com/FaserF/ShieldDNS.git
-cd ShieldDNS
+cd repo
 ```
 <!-- readme:install-end -->
 
