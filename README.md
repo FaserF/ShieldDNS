@@ -75,21 +75,6 @@ ShieldDNS is designed for high performance and long-term maintainability:
 - **Structured Logging**: Uses structured JSON logging (`log/slog`) for integration with logging stacks like Grafana Loki or ELK.
 - **SQLite Optimization**: Tuned for extreme DNS loads using `synchronous=NORMAL`, `cache_size=-64000`, and `journal_mode=WAL` to prevent database locking bottlenecks.
 
-## ❤️ Support This Project
-
-> I maintain this Project in my **free time alongside my regular job** — bug hunting, new features, and keeping up with OCI updates. Every donation helps me stay independent and dedicate more time to open-source work.
->
-> **This project is and will always remain 100% free.**
->
-> Donations are completely voluntary — but the more support I receive, the more time I can realistically invest into these projects. 💪
-
-<div align="center">
-
-
-</div>
-
----
-
 ## 🔌 Recommended Hardware & Ecosystem Links
 
 | Device / Service | Integration Use Case | Link |
@@ -573,22 +558,6 @@ ShieldDNS stands on the shoulders of giants. We would like to express our profou
 - **[CoreDNS](https://coredns.io/)**: The incredibly fast, flexible, and robust CNCF-hosted DNS server that powers the core naming resolution engine of ShieldDNS.
 - **[TelltaleDNS](https://github.com/paimonsoror/telltaledns)**: Thank you for inspiring key feature concepts in ShieldDNS including explainable decision attribution, 24h what-if change simulation, deterministic device fingerprinting, periodic beaconing anomaly detection, SafeSearch/blocked-services presets, Simple vs. Advanced guided UI, and agent plan/apply workflows.
 - **[AdGuard Home](https://github.com/AdguardTeam/AdGuardHome)** & **[Pi-hole](https://pi-hole.net/)**: The trailblazers in network-wide ad-blocking. Their pioneering ideas, standard-setting filter list syntax, and community-driven approach deeply inspired the development and feature-set of ShieldDNS.
-
-## 📄 License
-
-**ShieldDNS** is released under the **[ShieldDNS Personal & Internal Commercial License](LICENSE)**.
-
-✅ **Allowed (Free)**:
-
-- Personal and home usage.
-- Internal business/company usage to protect your own networks or employees.
-
-❌ **Prohibited (Without Permission)**:
-
-- Commercial hosted services (e.g., offering ShieldDNS as a paid cloud service or SaaS).
-- Reselling the software or packaging it into a commercial product for profit.
-
-For the full legal text, please review the [LICENSE](LICENSE) file.
 
 ## Optional OIDC SSO & MCP OAuth 2.1
 
