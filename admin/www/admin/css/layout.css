@@ -110,7 +110,7 @@ nav {
     flex-grow: 1;
     min-width: 0;
     width: 100%;
-    padding: 60px;
+    padding: 24px 36px 48px;
     overflow-y: auto;
     overflow-x: hidden;
     scroll-behavior: smooth;
@@ -122,8 +122,10 @@ header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 40px;
-    margin-top: 16px;
+    margin-bottom: 26px;
+    margin-top: 4px;
+    gap: 12px;
+    flex-wrap: wrap;
 }
 
 .header-actions {

@@ -30,6 +30,8 @@ export async function checkAuthStatus(onSuccess) {
                 showView('login');
             }
         } else {
+            sessionStorage.removeItem('oidc_attempted');
+            renderActiveSessionUser(data);
             uiRefs.authOverlay?.classList.add('hidden');
             onSuccess();
         }
@@ -72,6 +74,23 @@ export function showView(viewId) {
     }
 }
 
+function renderActiveSessionUser(data) {
+    const sidebar = document.querySelector('.sidebar');
+    if (!sidebar || (!data?.username && !data?.auth_method)) return;
+    let badge = document.getElementById('active-session-user');
+    if (!badge) {
+        badge = document.createElement('div');
+        badge.id = 'active-session-user';
+        badge.className = 'user-session-badge';
+        const statusEl = sidebar.querySelector('.status-indicator');
+        if (statusEl) statusEl.before(badge);
+        else sidebar.appendChild(badge);
+    }
+    const label = data.username || (data.auth_method === 'oidc' ? 'SSO User' : data.auth_method === 'ingress' ? 'HA Ingress' : 'Admin');
+    const methodLabel = data.auth_method ? data.auth_method.toUpperCase() : 'LOCAL';
+    badge.innerHTML = `<i class="fas fa-user-circle"></i> <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${helpers.escapeHTML(label)}</span> <span class="badge secondary" style="font-size:0.65rem;padding:2px 6px;">${helpers.escapeHTML(methodLabel)}</span>`;
+}
+
 export async function loadOIDCConfig() {
     try {
         const res = await fetch(api.endpoints.oidcConfig);
@@ -79,13 +98,29 @@ export async function loadOIDCConfig() {
         const cfg = await res.json();
         const container = getEl('login-oidc-container');
         const label = getEl('login-oidc-label');
+        const localSection = getEl('login-local-section');
+        const forceHint = getEl('login-force-sso-hint');
+        const params = new URLSearchParams(window.location.search);
+        const skipAuto = params.get('local') === '1' || params.get('breakglass') === '1' || !!params.get('oidc_error');
+
         if (cfg.enabled && container) {
             if (label) {
                 label.textContent = cfg.provider_name || 'SSO via OIDC';
             }
             container.classList.remove('hidden');
-            const params = new URLSearchParams(window.location.search);
-            const skipAuto = params.get('local') === '1' || params.get('breakglass') === '1' || !!params.get('oidc_error');
+
+            if (cfg.force_sso && !skipAuto) {
+                localSection?.classList.add('hidden');
+                forceHint?.classList.remove('hidden');
+            } else {
+                localSection?.classList.remove('hidden');
+                forceHint?.classList.toggle('hidden', !cfg.force_sso);
+            }
+
+            if (params.get('oidc_error') === 'unauthorized_user') {
+                helpers.showAlert('Your SSO account is not permitted to access ShieldDNS.');
+            }
+
             if (!skipAuto && (cfg.force_sso || cfg.seamless_sso) && !sessionStorage.getItem('oidc_attempted')) {
                 if (!cfg.force_sso && cfg.issuer_url) {
                     try {

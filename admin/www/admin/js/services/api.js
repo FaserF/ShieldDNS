@@ -50,6 +50,16 @@ export async function apiFetch(endpoint, options = {}) {
             }
             
             if (response.status === 401) {
+                let errData = {};
+                if (text) {
+                    try { errData = JSON.parse(text); } catch (_) { errData = {}; }
+                }
+                if (options.skipAuthReload || errData.needs_login) {
+                    const err = new Error(errData.error || errData.message || 'Authentication required (401)');
+                    err.status = 401;
+                    err.needs_login = true;
+                    throw err;
+                }
                 localStorage.removeItem('api_token');
                 window.location.reload();
                 throw new Error('UNAUTHORIZED');
@@ -207,5 +217,15 @@ export const endpoints = {
     auditLog: basePath + '/api/audit',
     auditVerify: basePath + '/api/audit/verify',
     clusterMaintenance: basePath + '/api/cluster/maintenance',
-    clusterCompare: basePath + '/api/cluster/compare'
+    clusterCompare: basePath + '/api/cluster/compare',
+    appsStatus: basePath + '/api/apps/status',
+    integrations: basePath + '/api/integrations',
+    topology: basePath + '/api/topology',
+    openwrtLogin: basePath + '/api/openwrt/login',
+    openwrtOverview: basePath + '/api/openwrt/overview',
+    openwrtApply: basePath + '/api/openwrt/apply',
+    openwrtConfirm: basePath + '/api/openwrt/confirm',
+    openwrtRevert: basePath + '/api/openwrt/revert',
+    fritzboxLogin: basePath + '/api/fritzbox/login',
+    fritzboxOverview: basePath + '/api/fritzbox/overview'
 };

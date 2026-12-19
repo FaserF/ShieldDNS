@@ -4,6 +4,7 @@
 import * as api from '../services/api.js';
 import { state, getEl } from './state.js';
 import * as helpers from '../ui/helpers.js';
+import { resetAppShellToShieldDNS } from './app_shell.js';
 
 
 export function initNavigation(viewHandlers) {
@@ -24,6 +25,9 @@ export function initNavigation(viewHandlers) {
             if (matchedNav) matchedNav.classList.add('active');
             else item.classList.add('active');
             
+            // Ensure multi-app shell polling stops and switcher bar syncs back to ShieldDNS
+            resetAppShellToShieldDNS();
+
             document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
             getEl(target)?.classList.remove('hidden');
             

@@ -301,16 +301,114 @@ func randomURLSafe(nBytes int) string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
+func parseOIDCUserMappingEnv(raw string) map[string]string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	if strings.HasPrefix(raw, "{") {
+		var m map[string]string
+		if err := json.Unmarshal([]byte(raw), &m); err == nil {
+			out := make(map[string]string, len(m))
+			for k, v := range m {
+				k = strings.TrimSpace(k)
+				v = strings.TrimSpace(v)
+				if k != "" && v != "" {
+					out[k] = v
+				}
+			}
+			return out
+		}
+	}
+	out := make(map[string]string)
+	for _, pair := range strings.Split(raw, ",") {
+		pair = strings.TrimSpace(pair)
+		if pair == "" {
+			continue
+		}
+		sep := "="
+		if !strings.Contains(pair, "=") && strings.Contains(pair, ":") {
+			sep = ":"
+		}
+		parts := strings.SplitN(pair, sep, 2)
+		if len(parts) == 2 {
+			k := strings.TrimSpace(parts[0])
+			v := strings.TrimSpace(parts[1])
+			if k != "" && v != "" {
+				out[k] = v
+			}
+		}
+	}
+	return out
+}
+
+func resolveOIDCUser(claims map[string]interface{}, allowedUsers []string, userMapping map[string]string) (string, bool) {
+	candidates := []string{}
+	for _, key := range []string{"preferred_username", "name", "email", "sub"} {
+		if v, _ := claims[key].(string); strings.TrimSpace(v) != "" {
+			candidates = append(candidates, strings.TrimSpace(v))
+		}
+	}
+	if len(candidates) == 0 {
+		return "", false
+	}
+
+	mappedUser := candidates[0]
+	for _, c := range candidates {
+		cLow := strings.ToLower(c)
+		for src, dst := range userMapping {
+			if strings.ToLower(strings.TrimSpace(src)) == cLow && strings.TrimSpace(dst) != "" {
+				mappedUser = strings.TrimSpace(dst)
+				break
+			}
+		}
+	}
+
+	if len(allowedUsers) > 0 {
+		allowed := false
+		for _, a := range allowedUsers {
+			aLow := strings.ToLower(strings.TrimSpace(a))
+			if aLow == "" {
+				continue
+			}
+			if aLow == "*" || aLow == strings.ToLower(mappedUser) {
+				allowed = true
+				break
+			}
+			for _, c := range candidates {
+				if strings.ToLower(c) == aLow {
+					allowed = true
+					break
+				}
+			}
+			if allowed {
+				break
+			}
+		}
+		if !allowed {
+			return "", false
+		}
+	}
+
+	return mappedUser, true
+}
+
 func handleOIDCConfig(w http.ResponseWriter, r *http.Request) {
 	enabled, forceSSO, providerName, issuer, clientID, _, _ := getOIDCSnapshot()
+	configLock.RLock()
+	hasMapping := len(config.OIDCUserMapping) > 0
+	hasAllowlist := len(config.OIDCAllowedUsers) > 0
+	configLock.RUnlock()
 	active := enabled && issuer != "" && clientID != ""
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"enabled":       active,
-		"force_sso":     forceSSO && active,
-		"seamless_sso":  active,
-		"issuer_url":    issuer,
-		"provider_name": providerName,
+		"enabled":              active,
+		"force_sso":            forceSSO && active,
+		"seamless_sso":         active,
+		"issuer_url":           issuer,
+		"provider_name":        providerName,
+		"user_mapping_enabled": hasMapping,
+		"allowlist_enabled":    hasAllowlist,
 	})
 }
 
@@ -416,6 +514,21 @@ func handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	configLock.RLock()
+	allowedUsers := append([]string(nil), config.OIDCAllowedUsers...)
+	userMapping := make(map[string]string, len(config.OIDCUserMapping))
+	for k, v := range config.OIDCUserMapping {
+		userMapping[k] = v
+	}
+	configLock.RUnlock()
+
+	mappedUser, allowed := resolveOIDCUser(claims, allowedUsers, userMapping)
+	if !allowed {
+		http.Redirect(w, r, "/admin/?oidc_error=unauthorized_user", http.StatusFound)
+		return
+	}
+	subClaim, _ := claims["sub"].(string)
+
 	// Create authenticated admin session (same cookie mechanism as handleLogin)
 	sessToken := generateToken()
 	sess := Session{
@@ -425,6 +538,9 @@ func handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		CreatedAt:   time.Now(),
 		ExpiresAt:   time.Now().Add(SessionDuration),
 		MFAVerified: true,
+		Username:    mappedUser,
+		AuthMethod:  "oidc",
+		OIDCSub:     subClaim,
 	}
 	sessionStore.Store(sessToken, sess)
 

@@ -29,7 +29,7 @@ const TABS = [
 export async function renderFritzBoxApp(mount, cfg = {}) {
     let data = null;
     try {
-        data = await api.apiFetch('/api/fritzbox/overview');
+        data = await api.apiFetch(api.endpoints.fritzboxOverview, { skipAuthReload: true });
         await saveOfflineSnapshot('fritzbox_overview', data);
         updateOfflineBanner();
     } catch (err) {
@@ -41,7 +41,7 @@ export async function renderFritzBoxApp(mount, cfg = {}) {
                     { name: 'password', label: 'Password', type: 'password', required: true }
                 ],
                 onSubmit: async (payload) => {
-                    await api.apiFetch('/api/fritzbox/login', { method: 'POST', body: JSON.stringify(payload) });
+                    await api.apiFetch(api.endpoints.fritzboxLogin, { method: 'POST', body: JSON.stringify(payload), skipAuthReload: true });
                     await renderFritzBoxApp(mount, cfg);
                 }
             });

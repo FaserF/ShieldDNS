@@ -133,6 +133,30 @@ func TestOIDCLoginAndCallback(t *testing.T) {
 	}
 }
 
+func TestOIDCUserMappingAndAllowlist(t *testing.T) {
+	mapped, ok := resolveOIDCUser(
+		map[string]interface{}{"preferred_username": "fabian", "sub": "ha-123"},
+		[]string{"Fabian"},
+		map[string]string{"fabian": "Fabian"},
+	)
+	if !ok || mapped != "Fabian" {
+		t.Fatalf("expected allowed user Fabian, got %q (ok=%v)", mapped, ok)
+	}
+
+	if _, ok := resolveOIDCUser(
+		map[string]interface{}{"preferred_username": "intruder", "sub": "ha-999"},
+		[]string{"Fabian"},
+		map[string]string{"fabian": "Fabian"},
+	); ok {
+		t.Fatalf("expected unauthorized user to be rejected")
+	}
+
+	parsed := parseOIDCUserMappingEnv("fabian=Fabian, ha-user:admin")
+	if parsed["fabian"] != "Fabian" || parsed["ha-user"] != "admin" {
+		t.Fatalf("unexpected mapping parse result: %+v", parsed)
+	}
+}
+
 func TestMCPOAuthProtectedResourceAndScopeEnforcement(t *testing.T) {
 	setupMCPTestEnvironment()
 	priv, jwks := generateTestRSAKey(t)

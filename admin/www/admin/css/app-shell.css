@@ -1,18 +1,31 @@
-/* Shared Multi-App Shell, Launcher, Unified Components & Topology Styles */
+/* Shared Multi-App Shell, Sticky Header Switcher & Unified Components (repo-template tokens) */
 .app-switcher-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 20px;
-    background: var(--card-bg, rgba(255, 255, 255, 0.03));
-    border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-    margin-bottom: 18px;
-    border-radius: var(--radius-md, 10px);
+    padding: 10px 16px;
+    background: var(--faserf-glass-elevated, var(--card-bg));
+    backdrop-filter: var(--faserf-glass-blur, blur(24px) saturate(160%));
+    -webkit-backdrop-filter: var(--faserf-glass-blur, blur(24px) saturate(160%));
+    border: 1px solid var(--faserf-glass-border, var(--border));
+    box-shadow: var(--faserf-shadow-soft, 0 8px 28px rgba(0, 0, 0, 0.16)), var(--faserf-glass-highlight, none);
+    margin-bottom: 22px;
+    border-radius: var(--faserf-radius-md, 14px);
     flex-wrap: wrap;
 }
 
 .app-switcher-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.app-switcher-actions {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -22,27 +35,30 @@
 .app-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     padding: 7px 14px;
-    border-radius: 999px;
-    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+    border-radius: var(--faserf-radius-pill, 999px);
+    border: 1px solid var(--faserf-glass-border, var(--border));
     background: transparent;
     color: var(--text-secondary, #9ca3af);
     cursor: pointer;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 500;
-    transition: all 0.18s ease;
+    transition: transform var(--faserf-spring-fast, 180ms ease), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
 .app-pill:hover {
     color: var(--text-primary, #f3f4f6);
     border-color: var(--accent, #3b82f6);
+    background: rgba(99, 102, 241, 0.08);
+    transform: translateY(-1px);
 }
 
 .app-pill.active {
     background: var(--accent, #3b82f6);
     color: #fff;
     border-color: var(--accent, #3b82f6);
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
 }
 
 .app-launcher-grid {
@@ -53,21 +69,89 @@
 }
 
 .app-launcher-card {
-    background: var(--card-bg, rgba(255, 255, 255, 0.04));
-    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-    border-radius: var(--radius-lg, 14px);
+    background: var(--faserf-glass-bg, var(--card-bg));
+    backdrop-filter: var(--faserf-glass-blur, blur(20px));
+    -webkit-backdrop-filter: var(--faserf-glass-blur, blur(20px));
+    border: 1px solid var(--faserf-glass-border, var(--border));
+    box-shadow: var(--faserf-glass-highlight, none);
+    border-radius: var(--faserf-radius-lg, 18px);
     padding: 22px;
     display: flex;
     flex-direction: column;
     gap: 14px;
     cursor: pointer;
-    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    transition: transform var(--faserf-spring-fast, 180ms ease), border-color 160ms ease, box-shadow 180ms ease;
 }
 
 .app-launcher-card:hover {
     transform: translateY(-3px);
     border-color: var(--accent, #3b82f6);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--faserf-shadow-float, 0 14px 36px rgba(0, 0, 0, 0.35));
+}
+
+.dashboard-insights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.dashboard-insight-card {
+    background: var(--faserf-glass-bg, var(--card-bg));
+    backdrop-filter: var(--faserf-glass-blur, blur(18px));
+    -webkit-backdrop-filter: var(--faserf-glass-blur, blur(18px));
+    border: 1px solid var(--faserf-glass-border, var(--border));
+    border-radius: var(--faserf-radius-md, 14px);
+    padding: 18px 20px;
+}
+
+.dashboard-insight-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 8px;
+}
+
+.dashboard-insight-header h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 600;
+}
+
+.dashboard-meta-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    font-size: 0.86rem;
+}
+
+.dashboard-meta-item span {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.dashboard-meta-item strong {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.user-session-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border-radius: var(--faserf-radius-sm, 10px);
+    background: rgba(99, 102, 241, 0.1);
+    border: 1px solid var(--faserf-glass-border, var(--border));
+    font-size: 0.8rem;
+    color: var(--text-primary);
+}
+
+.user-session-badge i {
+    color: var(--accent);
 }
 
 .app-launcher-header {

@@ -121,8 +121,36 @@ export async function saveConfig(fetchConfig) {
         nextdns_api_key: getEl('nextdns-api-key-input')?.value.trim() || '',
         nextdns_monthly_limit: parseInt(getEl('nextdns-monthly-limit-input')?.value, 10) || 300000,
         nextdns_youtube: !!getEl('nextdns-youtube-check')?.checked,
-        nextdns_reddit: !!getEl('nextdns-reddit-check')?.checked
+        nextdns_reddit: !!getEl('nextdns-reddit-check')?.checked,
+        oidc_enabled: getEl('oidc-enabled-check') ? !!getEl('oidc-enabled-check').checked : !!state.currentConfig?.oidc_enabled,
+        oidc_force_sso: getEl('oidc-force-sso-check') ? !!getEl('oidc-force-sso-check').checked : !!state.currentConfig?.oidc_force_sso,
+        oidc_provider_name: getEl('oidc-provider-name-input')?.value.trim() ?? (state.currentConfig?.oidc_provider_name || ''),
+        oidc_issuer_url: getEl('oidc-issuer-url-input')?.value.trim() ?? (state.currentConfig?.oidc_issuer_url || ''),
+        oidc_client_id: getEl('oidc-client-id-input')?.value.trim() ?? (state.currentConfig?.oidc_client_id || ''),
+        oidc_redirect_url: getEl('oidc-redirect-uri-input')?.value.trim() ?? (state.currentConfig?.oidc_redirect_url || ''),
+        oidc_allowed_users: getEl('oidc-allowed-users-input')
+            ? getEl('oidc-allowed-users-input').value.split(',').map(s => s.trim()).filter(Boolean)
+            : (state.currentConfig?.oidc_allowed_users || []),
+        oidc_user_mapping: getEl('oidc-user-mapping-input')
+            ? Object.fromEntries(
+                getEl('oidc-user-mapping-input').value
+                    .split(',')
+                    .map(s => s.trim())
+                    .filter(Boolean)
+                    .map(pair => {
+                        const sep = pair.includes('=') ? '=' : ':';
+                        const idx = pair.indexOf(sep);
+                        return idx > 0 ? [pair.slice(0, idx).trim(), pair.slice(idx + 1).trim()] : null;
+                    })
+                    .filter(Boolean)
+            )
+            : (state.currentConfig?.oidc_user_mapping || {})
     };
+
+    const oidcSecretInput = getEl('oidc-client-secret-input')?.value;
+    if (oidcSecretInput && oidcSecretInput.trim() !== '') {
+        newConfig.oidc_client_secret = oidcSecretInput.trim();
+    }
 
     try {
         await api.apiFetch(api.endpoints.config, {
@@ -386,7 +414,7 @@ export function initSettingsEvents(fetchConfig) {
             }
         };
         try {
-            await api.apiFetch('/api/integrations', { method: 'POST', body: JSON.stringify(payload) });
+            await api.apiFetch(api.endpoints.integrations, { method: 'POST', body: JSON.stringify(payload) });
             setRefreshIntervals(payload.refresh_intervals);
             await initAppShell();
             helpers.showToast('Integrations & refresh intervals saved', 'success');

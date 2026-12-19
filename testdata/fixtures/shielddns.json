@@ -2,12 +2,19 @@
   "stats": {
     "total_queries": 148920,
     "blocked_queries": 34251,
-    "blocked_percentage": 23.0,
-    "cache_hit_ratio": 41.8,
-    "avg_latency_ms": 1.8,
-    "active_clients": 18,
-    "qps": 14.2,
+    "cache_hits": 62248,
+    "average_latency": 1.8,
+    "unique_clients": 18,
+    "active_qps": 14.2,
     "blocked_domains": 312450,
+    "ram_used_mb": 412,
+    "ram_total_mb": 4096,
+    "block_engine_ram_mb": 48.6,
+    "db_size_mb": 124.5,
+    "cpu_usage": 4.2,
+    "uptime_seconds": 384210,
+    "version": "1.14.0-demo",
+    "coredns_version": "1.12.2",
     "query_types": {
       "A": 92400,
       "AAAA": 38210,
@@ -72,52 +79,59 @@
   ],
   "queries": [
     {
-      "timestamp": "2026-12-13T03:20:01Z",
+      "time": "2026-12-19T12:20:01Z",
       "client_ip": "192.168.178.22",
-      "client_name": "Pixel-9-Pro",
+      "client_alias": "Pixel-9-Pro",
       "domain": "telemetry.googleapis.com",
       "type": "HTTPS",
       "status": "Blocked",
-      "latency_ms": 0.4,
-      "upstream": "cache"
+      "duration_ms": 0.4
     },
     {
-      "timestamp": "2026-12-13T03:20:04Z",
+      "time": "2026-12-19T12:20:04Z",
       "client_ip": "192.168.178.10",
-      "client_name": "Fabian-Workstation",
+      "client_alias": "Fabian-Workstation",
       "domain": "github.com",
       "type": "A",
       "status": "Allowed",
-      "latency_ms": 2.1,
-      "upstream": "1.1.1.1"
+      "duration_ms": 2.1
     },
     {
-      "timestamp": "2026-12-13T03:20:09Z",
+      "time": "2026-12-19T12:20:09Z",
       "client_ip": "192.168.178.35",
-      "client_name": "Apple-TV-4K",
+      "client_alias": "Apple-TV-4K",
       "domain": "metrics.icloud.com",
       "type": "AAAA",
       "status": "Blocked",
-      "latency_ms": 0.3,
-      "upstream": "cache"
+      "duration_ms": 0.3
     },
     {
-      "timestamp": "2026-12-13T03:20:15Z",
+      "time": "2026-12-19T12:20:15Z",
       "client_ip": "192.168.178.44",
-      "client_name": "Home-Assistant",
+      "client_alias": "Home-Assistant",
       "domain": "api.open-meteo.com",
       "type": "A",
       "status": "Allowed",
-      "latency_ms": 1.6,
-      "upstream": "9.9.9.9"
+      "duration_ms": 1.6
     }
   ],
+  "top_blocked": [
+    { "domain": "telemetry.googleapis.com", "count": 9420 },
+    { "domain": "metrics.icloud.com", "count": 6150 },
+    { "domain": "analytics.tiktok.com", "count": 4890 },
+    { "domain": "pagead2.googlesyndication.com", "count": 3210 }
+  ],
+  "top_clients": [
+    { "client_ip": "192.168.178.10", "client_alias": "Fabian-Workstation", "country_code": "DE", "count": 42150 },
+    { "client_ip": "192.168.178.22", "client_alias": "Pixel-9-Pro", "country_code": "DE", "count": 28900 },
+    { "client_ip": "192.168.178.35", "client_alias": "Apple-TV-4K", "country_code": "DE", "count": 19400 }
+  ],
   "history": [
-    { "hour": "00:00", "allowed": 3200, "blocked": 910 },
-    { "hour": "04:00", "allowed": 1800, "blocked": 520 },
-    { "hour": "08:00", "allowed": 6400, "blocked": 1890 },
-    { "hour": "12:00", "allowed": 9200, "blocked": 2410 },
-    { "hour": "16:00", "allowed": 11500, "blocked": 3100 },
-    { "hour": "20:00", "allowed": 13400, "blocked": 3820 }
+    { "time": "2026-12-19T08:00:00Z", "total": 8290, "blocked": 1890 },
+    { "time": "2026-12-19T09:00:00Z", "total": 9120, "blocked": 2110 },
+    { "time": "2026-12-19T10:00:00Z", "total": 10450, "blocked": 2410 },
+    { "time": "2026-12-19T11:00:00Z", "total": 12200, "blocked": 2890 },
+    { "time": "2026-12-19T12:00:00Z", "total": 14600, "blocked": 3340 },
+    { "time": "2026-12-19T13:00:00Z", "total": 15210, "blocked": 3620 }
   ]
 }

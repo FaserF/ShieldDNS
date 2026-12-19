@@ -6,6 +6,7 @@ import { state, getEl, uiRefs } from '../core/state.js';
 import * as render from '../ui/renderers.js';
 import * as charts from '../ui/charts.js';
 import * as helpers from '../ui/helpers.js';
+import { navigateTo } from '../core/navigation.js';
 
 function isSetupRequiredError(e) {
     return Boolean(e && e.message === 'SETUP_REQUIRED');
@@ -17,27 +18,15 @@ export async function fetchStats() {
         render.renderDashStats(data);
         if (data.query_types) {
             charts.renderTypeChart(data.query_types, (type) => {
-                const searchInput = getEl('query-search');
-                if (searchInput) {
-                    searchInput.value = type;
-                    fetchQueries(true);
-                    getEl('nav-queries')?.click();
-                }
+                navigateTo('queries', { search: type });
+                fetchQueries(true);
             });
         }
         if (data.top_countries) {
             charts.renderCountryChart(data.top_countries, (country) => {
-                // If it's 'geo' or '-', don't filter or handle specifically
                 if (country === 'geo' || country === '-') return;
-                
-                const searchInput = getEl('query-search');
-                if (searchInput) {
-                    // Since we don't have a country filter yet in the log view, 
-                    // this is just for visualization. But we can search for the code.
-                    searchInput.value = country;
-                    fetchQueries(true);
-                    getEl('nav-queries')?.click();
-                }
+                navigateTo('queries', { search: country });
+                fetchQueries(true);
             });
         }
     } catch (e) {
@@ -50,12 +39,8 @@ export async function fetchHistory() {
     try {
         const data = await api.apiFetch(api.endpoints.history);
         charts.renderTrafficChart(data, (hour) => {
-             const searchInput = getEl('query-search');
-             if (searchInput) {
-                 searchInput.value = hour.split(':')[0].padStart(2, '0');
-                 fetchQueries(true);
-                 getEl('nav-queries')?.click();
-             }
+            navigateTo('queries', { search: hour.split(':')[0].padStart(2, '0') });
+            fetchQueries(true);
         });
     } catch (e) {
         if (isSetupRequiredError(e)) return;

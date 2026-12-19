@@ -73,8 +73,8 @@ func loadConfig() {
 		AbuseDGAThreshold:          3.8,
 		AbuseDGAMinLen:             8,
 		IntegrationHA:              true,
-		IntegrationOpenWrt:         true,
-		IntegrationFritzBox:        true,
+		IntegrationOpenWrt:         false,
+		IntegrationFritzBox:        false,
 		CustomMappings:             map[string]string{"fritz.box": "192.168.178.1", "openwrt.lan": "192.168.1.1", "router.miwifi.com": "192.168.31.1"},
 		MaliciousIPBlockingEnabled: true,
 		MaliciousIPInterval:        8,
@@ -334,6 +334,22 @@ func loadConfig() {
 	}
 	if v := os.Getenv("OIDC_REDIRECT_URI"); v != "" {
 		config.OIDCRedirectURL = strings.TrimSpace(v)
+	}
+	if v := os.Getenv("OIDC_ALLOWED_USERS"); v != "" {
+		var users []string
+		for _, item := range strings.Split(v, ",") {
+			if trimmed := strings.TrimSpace(item); trimmed != "" {
+				users = append(users, trimmed)
+			}
+		}
+		if len(users) > 0 {
+			config.OIDCAllowedUsers = users
+		}
+	}
+	if v := os.Getenv("OIDC_USER_MAPPING"); v != "" {
+		if parsed := parseOIDCUserMappingEnv(v); len(parsed) > 0 {
+			config.OIDCUserMapping = parsed
+		}
 	}
 	if v := os.Getenv("MCP_AUTH_MODE"); v != "" {
 		config.MCPAuthMode = strings.ToLower(strings.TrimSpace(v))

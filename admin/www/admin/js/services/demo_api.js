@@ -53,11 +53,13 @@ if (isDemoMode) {
         const path = url.pathname.replace(/^.*\/api\//, '/api/');
         const method = (init.method || 'GET').toUpperCase();
 
-        if (path === '/api/auth-status') return jsonResponse({ logged_in: true, need_setup: false, mfa_required: false, has_passkey: false, demo: true });
+        if (path === '/api/auth-status') return jsonResponse({ logged_in: true, need_setup: false, mfa_required: false, has_passkey: false, username: 'Fabian', auth_method: 'oidc', force_sso: false, demo: true });
         if (path === '/api/stats') return jsonResponse(fx.shielddns.stats);
         if (path === '/api/history') return jsonResponse(fx.shielddns.history);
         if (path === '/api/queries') return jsonResponse(fx.shielddns.queries);
-        if (path === '/api/clients' || path === '/api/top-clients') return jsonResponse(fx.shielddns.clients);
+        if (path === '/api/top-blocked') return jsonResponse(fx.shielddns.top_blocked || []);
+        if (path === '/api/top-clients') return jsonResponse(fx.shielddns.top_clients || []);
+        if (path === '/api/clients') return jsonResponse(fx.shielddns.clients);
         if (path === '/api/tokens' || path === '/api/groups' || path === '/api/schedules' || path === '/api/local-records' || path === '/api/quick-rules' || path === '/api/anomalies' || path === '/api/agent/plans') {
             return jsonResponse([]);
         }
@@ -65,7 +67,7 @@ if (isDemoMode) {
         if (path === '/api/apps/status') {
             return jsonResponse({
                 enabled_apps: ['shielddns', 'openwrt', 'fritzbox'],
-                show_launcher: true,
+                show_launcher: false,
                 refresh_intervals: demoConfig.refresh_intervals,
                 openwrt: demoConfig.openwrt,
                 fritzbox: demoConfig.fritzbox
@@ -120,7 +122,7 @@ if (isDemoMode) {
                     if (typeof this.onmessage === 'function') {
                         const fx = await loadFixtures();
                         const sample = fx.shielddns.queries[Math.floor(Math.random() * fx.shielddns.queries.length)];
-                        this.onmessage({ data: JSON.stringify({ ...sample, timestamp: new Date().toISOString() }) });
+                        this.onmessage({ data: JSON.stringify({ ...sample, time: new Date().toISOString() }) });
                     }
                 }, 8000);
             } else if (NativeEventSource) {

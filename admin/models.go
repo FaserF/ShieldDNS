@@ -173,16 +173,18 @@ type Config struct {
 	FritzBox         FritzBoxIntegrationConfig `json:"fritzbox,omitempty"`
 	RefreshIntervals RefreshIntervalsConfig    `json:"refresh_intervals,omitempty"`
 	// Optional OIDC SSO & MCP OAuth 2.1 Resource Server
-	OIDCEnabled         bool   `json:"oidc_enabled"`
-	OIDCForceSSO        bool   `json:"oidc_force_sso"`
-	OIDCProviderName    string `json:"oidc_provider_name,omitempty"`
-	OIDCIssuerURL       string `json:"oidc_issuer_url,omitempty"`
-	OIDCClientID        string `json:"oidc_client_id,omitempty"`
-	OIDCClientSecret    string `json:"oidc_client_secret,omitempty"`
-	OIDCRedirectURL     string `json:"oidc_redirect_url,omitempty"`
-	MCPAuthMode         string `json:"mcp_auth_mode,omitempty"`
-	MCPResourceURI      string `json:"mcp_resource_uri,omitempty"`
-	MCPOIDCDefaultScope string `json:"mcp_oidc_default_scope,omitempty"`
+	OIDCEnabled         bool              `json:"oidc_enabled"`
+	OIDCForceSSO        bool              `json:"oidc_force_sso"`
+	OIDCProviderName    string            `json:"oidc_provider_name,omitempty"`
+	OIDCIssuerURL       string            `json:"oidc_issuer_url,omitempty"`
+	OIDCClientID        string            `json:"oidc_client_id,omitempty"`
+	OIDCClientSecret    string            `json:"oidc_client_secret,omitempty"`
+	OIDCRedirectURL     string            `json:"oidc_redirect_url,omitempty"`
+	OIDCAllowedUsers    []string          `json:"oidc_allowed_users,omitempty"`
+	OIDCUserMapping     map[string]string `json:"oidc_user_mapping,omitempty"`
+	MCPAuthMode         string            `json:"mcp_auth_mode,omitempty"`
+	MCPResourceURI      string            `json:"mcp_resource_uri,omitempty"`
+	MCPOIDCDefaultScope string            `json:"mcp_oidc_default_scope,omitempty"`
 }
 
 // OpenWrtIntegrationConfig stores connection settings and opt-in encrypted credentials for OpenWrt (uapi).
@@ -647,6 +649,9 @@ type Session struct {
 	CreatedAt   time.Time `json:"created_at"`
 	ExpiresAt   time.Time `json:"expires_at"`
 	MFAVerified bool      `json:"mfa_verified"`
+	Username    string    `json:"username,omitempty"`
+	AuthMethod  string    `json:"auth_method,omitempty"`
+	OIDCSub     string    `json:"oidc_sub,omitempty"`
 }
 
 var (

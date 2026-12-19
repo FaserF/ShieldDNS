@@ -105,13 +105,13 @@ function initializeApp() {
     // 1. Init Navigation with view-specific handlers
     nav.initNavigation({
         'queries': () => { stopWallMode(); fetchService.fetchQueries(); },
-        'analytics': () => { stopWallMode(); fetchService.fetchAnalytics(); loadExtendedAnalytics(); },
+        'analytics': () => { stopWallMode(); fetchService.fetchAnalytics(); loadExtendedAnalytics(); fetchService.fetchStats(); },
         'system-logs': () => { stopWallMode(); nav.startSystemLogStream(); },
         'diagnostics': () => { stopWallMode(); fetchService.fetchDiagnostics(); loadAnomalies(); nav.startDiagTimer(() => { fetchService.fetchDiagnostics(); loadAnomalies(); }); },
         'custom-rules': () => { stopWallMode(); loadServicesCatalog(); loadPolicyExtensions(); },
         'lists': () => { stopWallMode(); fetchService.fetchPresets(); fetchService.fetchAllowlistPresets(); },
         'settings': () => { stopWallMode(); fetchService.fetchConfig(); fetchService.fetchAPIKeys(); loadClusterAndSIEM(); },
-        'dashboard': () => { stopWallMode(); fetchService.fetchStats(); },
+        'dashboard': () => { stopWallMode(); fetchService.fetchStats(); fetchService.fetchHistory(); },
         'wall': () => startWallMode(),
         'about': () => { stopWallMode(); loadAboutData(); },
         'privacy': () => { stopWallMode(); loadPrivacyStatus(); loadPrivacyAndAudit(); }

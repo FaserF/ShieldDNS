@@ -32,7 +32,7 @@ const TABS = [
 export async function renderOpenWrtApp(mount, cfg = {}) {
     let data = null;
     try {
-        data = await api.apiFetch('/api/openwrt/overview');
+        data = await api.apiFetch(api.endpoints.openwrtOverview, { skipAuthReload: true });
         await saveOfflineSnapshot('openwrt_overview', data);
         updateOfflineBanner();
     } catch (err) {
@@ -44,7 +44,7 @@ export async function renderOpenWrtApp(mount, cfg = {}) {
                     { name: 'token', label: 'uapi Bearer Token / Password', type: 'password', required: true }
                 ],
                 onSubmit: async (payload) => {
-                    await api.apiFetch('/api/openwrt/login', { method: 'POST', body: JSON.stringify(payload) });
+                    await api.apiFetch(api.endpoints.openwrtLogin, { method: 'POST', body: JSON.stringify(payload), skipAuthReload: true });
                     await renderOpenWrtApp(mount, cfg);
                 }
             });
@@ -200,11 +200,11 @@ export async function renderOpenWrtApp(mount, cfg = {}) {
     const banner = renderRollbackBanner(
         data.pending_tx,
         async () => {
-            await api.apiFetch('/api/openwrt/confirm', { method: 'POST' });
+            await api.apiFetch(api.endpoints.openwrtConfirm, { method: 'POST', skipAuthReload: true });
             renderOpenWrtApp(mount, cfg);
         },
         async () => {
-            await api.apiFetch('/api/openwrt/revert', { method: 'POST' });
+            await api.apiFetch(api.endpoints.openwrtRevert, { method: 'POST', skipAuthReload: true });
             notifyNetworkEvent('openwrt_rollback');
             renderOpenWrtApp(mount, cfg);
         }
@@ -212,9 +212,10 @@ export async function renderOpenWrtApp(mount, cfg = {}) {
     if (banner) mount.prepend(banner);
 
     mount.querySelector('#ow-test-rollback-btn')?.addEventListener('click', async () => {
-        await api.apiFetch('/api/openwrt/apply', {
+        await api.apiFetch(api.endpoints.openwrtApply, {
             method: 'POST',
-            body: JSON.stringify({ summary: 'Apply UCI transaction with 30s safety guard', operations: [], rollback_guard: true })
+            body: JSON.stringify({ summary: 'Apply UCI transaction with 30s safety guard', operations: [], rollback_guard: true }),
+            skipAuthReload: true
         });
         renderOpenWrtApp(mount, cfg);
     });
@@ -222,9 +223,10 @@ export async function renderOpenWrtApp(mount, cfg = {}) {
     mount.querySelectorAll('[data-ow-fix]').forEach(btn => {
         btn.addEventListener('click', async () => {
             const id = btn.getAttribute('data-ow-fix');
-            await api.apiFetch('/api/openwrt/apply', {
+            await api.apiFetch(api.endpoints.openwrtApply, {
                 method: 'POST',
-                body: JSON.stringify({ summary: `Remediate ${id}`, operations: [{ fix: id }], rollback_guard: true })
+                body: JSON.stringify({ summary: `Remediate ${id}`, operations: [{ fix: id }], rollback_guard: true }),
+                skipAuthReload: true
             });
             renderOpenWrtApp(mount, cfg);
         });

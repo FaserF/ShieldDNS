@@ -55,6 +55,44 @@ export function renderDashStats(data) {
         badge.textContent = (data.blocked_domains || 0).toLocaleString() + ' domains';
     }
 
+    // Dashboard System & Engine Snapshot
+    const dashRam = getEl('dash-sys-ram');
+    if (dashRam) {
+        const used = Math.round(Number(data.ram_used_mb || 0));
+        const total = Math.round(Number(data.ram_total_mb || 0));
+        dashRam.textContent = total > 0 ? `${used} / ${total} MB` : '—';
+    }
+    const dashEngine = getEl('dash-engine-ram');
+    if (dashEngine) {
+        const eng = Number(data.block_engine_ram_mb || data.coredns_estimated_mb || 0);
+        dashEngine.textContent = eng > 0 ? `${eng.toFixed(1)} MB` : '—';
+    }
+    const dashDb = getEl('dash-db-size');
+    if (dashDb) {
+        const db = Number(data.db_size_mb || 0);
+        dashDb.textContent = db > 0 ? `${db.toFixed(1)} MB` : '—';
+    }
+    const dashUptime = getEl('dash-uptime');
+    if (dashUptime) {
+        const sec = Number(data.uptime_seconds || 0);
+        if (sec > 0) {
+            const d = Math.floor(sec / 86400);
+            const h = Math.floor((sec % 86400) / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            dashUptime.textContent = d > 0 ? `${d}d ${h}h ${m}m` : `${h}h ${m}m`;
+        } else {
+            dashUptime.textContent = '—';
+        }
+    }
+    const dashCpu = getEl('dash-cpu');
+    if (dashCpu) {
+        dashCpu.textContent = data.cpu_usage !== undefined ? `${Number(data.cpu_usage).toFixed(1)}%` : '—';
+    }
+    const dashCoreDns = getEl('dash-coredns-ver');
+    if (dashCoreDns) {
+        dashCoreDns.textContent = data.coredns_version || '—';
+    }
+
     const appVer = getEl('app-version');
     if (appVer) {
         appVer.textContent = data.version;
@@ -248,6 +286,40 @@ export function renderConfig(cfg) {
     renderAutoblockWhitelist(cfg.autoblock_whitelist || []);
 
     if (getEl('verify-upstream-tls-check')) getEl('verify-upstream-tls-check').checked = !!cfg.verify_upstream_tls;
+
+    // OIDC SSO settings
+    if (getEl('oidc-enabled-check')) getEl('oidc-enabled-check').checked = !!cfg.oidc_enabled;
+    if (getEl('oidc-force-sso-check')) getEl('oidc-force-sso-check').checked = !!cfg.oidc_force_sso;
+    if (getEl('oidc-provider-name-input')) getEl('oidc-provider-name-input').value = cfg.oidc_provider_name || '';
+    if (getEl('oidc-issuer-url-input')) getEl('oidc-issuer-url-input').value = cfg.oidc_issuer_url || '';
+    if (getEl('oidc-client-id-input')) getEl('oidc-client-id-input').value = cfg.oidc_client_id || '';
+    if (getEl('oidc-client-secret-input')) getEl('oidc-client-secret-input').value = '';
+    if (getEl('oidc-redirect-uri-input')) getEl('oidc-redirect-uri-input').value = cfg.oidc_redirect_url || '';
+    if (getEl('oidc-allowed-users-input')) getEl('oidc-allowed-users-input').value = (cfg.oidc_allowed_users || []).join(', ');
+    if (getEl('oidc-user-mapping-input')) {
+        const mapping = cfg.oidc_user_mapping || {};
+        getEl('oidc-user-mapping-input').value = Object.entries(mapping).map(([k, v]) => `${k}=${v}`).join(', ');
+    }
+
+    // Multi-App Integrations inputs
+    if (cfg.openwrt) {
+        if (getEl('int-openwrt-enabled')) getEl('int-openwrt-enabled').checked = !!cfg.openwrt.enabled;
+        if (getEl('int-openwrt-url')) getEl('int-openwrt-url').value = cfg.openwrt.base_url || '';
+        if (getEl('int-openwrt-user')) getEl('int-openwrt-user').value = cfg.openwrt.username || '';
+        if (getEl('int-openwrt-save')) getEl('int-openwrt-save').checked = !!cfg.openwrt.save_credentials;
+    }
+    if (cfg.fritzbox) {
+        if (getEl('int-fritz-enabled')) getEl('int-fritz-enabled').checked = !!cfg.fritzbox.enabled;
+        if (getEl('int-fritz-url')) getEl('int-fritz-url').value = cfg.fritzbox.base_url || '';
+        if (getEl('int-fritz-user')) getEl('int-fritz-user').value = cfg.fritzbox.username || '';
+        if (getEl('int-fritz-save')) getEl('int-fritz-save').checked = !!cfg.fritzbox.save_credentials;
+    }
+    if (cfg.refresh_intervals) {
+        if (getEl('int-refresh-shielddns')) getEl('int-refresh-shielddns').value = cfg.refresh_intervals.shielddns_sec ?? 10;
+        if (getEl('int-refresh-openwrt')) getEl('int-refresh-openwrt').value = cfg.refresh_intervals.openwrt_sec ?? 15;
+        if (getEl('int-refresh-fritz')) getEl('int-refresh-fritz').value = cfg.refresh_intervals.fritzbox_sec ?? 15;
+        if (getEl('int-refresh-topology')) getEl('int-refresh-topology').value = cfg.refresh_intervals.topology_sec ?? 30;
+    }
     if (getEl('mcp-server-enabled-check')) getEl('mcp-server-enabled-check').checked = !!cfg.mcp_server_enabled;
     if (getEl('ai-enabled-check')) getEl('ai-enabled-check').checked = !!cfg.ai_enabled;
     if (getEl('ai-base-url-input')) getEl('ai-base-url-input').value = cfg.ai_base_url || 'http://127.0.0.1:20128/v1';

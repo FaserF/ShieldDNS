@@ -114,8 +114,8 @@ func handleAppsStatus(w http.ResponseWriter, r *http.Request) {
 	ow := config.OpenWrt
 	fb := config.FritzBox
 	ri := config.RefreshIntervals
-	owEnabled := ow.Enabled || config.IntegrationOpenWrt
-	fbEnabled := fb.Enabled || config.IntegrationFritzBox
+	owEnabled := (ow.Enabled || config.IntegrationOpenWrt) && strings.TrimSpace(ow.BaseURL) != ""
+	fbEnabled := (fb.Enabled || config.IntegrationFritzBox) && strings.TrimSpace(fb.BaseURL) != ""
 	configLock.RUnlock()
 
 	if ri.ShieldDNS <= 0 {
@@ -141,7 +141,7 @@ func handleAppsStatus(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"enabled_apps":      enabledApps,
-		"show_launcher":     len(enabledApps) >= 2,
+		"show_launcher":     false,
 		"refresh_intervals": ri,
 		"openwrt": map[string]any{
 			"enabled":          owEnabled,

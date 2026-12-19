@@ -86,22 +86,35 @@ func handleAuthStatus(w http.ResponseWriter, r *http.Request) {
 	configLock.RLock()
 	hasPwd := config.AdminPasswordHashed != ""
 	hasPasskey := len(config.WebAuthnCredentials) > 0
+	oidcActive := config.OIDCEnabled && config.OIDCIssuerURL != "" && config.OIDCClientID != ""
+	forceSSO := config.OIDCForceSSO && oidcActive
 	configLock.RUnlock()
 
 	loggedIn := false
 	mfaRequired := false
+	username := ""
+	authMethod := ""
 
 	// Home Assistant Ingress support:
 	// Ingress requests are authenticated by Home Assistant Supervisor.
 	// If setup is done, grant access and issue/refresh an active session cookie.
 	if isIngressRequest(r) && hasPwd {
 		loggedIn = true
+		authMethod = "ingress"
+		if hdrUser := strings.TrimSpace(r.Header.Get("X-Remote-User-Name")); hdrUser != "" {
+			username = hdrUser
+		} else if hdrDisplay := strings.TrimSpace(r.Header.Get("X-Remote-User-Display-Name")); hdrDisplay != "" {
+			username = hdrDisplay
+		}
 		var activeToken string
 		if cookie, err := r.Cookie(CookieName); err == nil {
 			if val, found := sessionStore.Load(cookie.Value); found {
 				sess := val.(Session)
 				if time.Now().Before(sess.ExpiresAt) {
 					activeToken = sess.Token
+					if username == "" && sess.Username != "" {
+						username = sess.Username
+					}
 				}
 			}
 		}
@@ -114,6 +127,8 @@ func handleAuthStatus(w http.ResponseWriter, r *http.Request) {
 				CreatedAt:   time.Now(),
 				ExpiresAt:   time.Now().Add(SessionDuration),
 				MFAVerified: true,
+				Username:    username,
+				AuthMethod:  "ingress",
 			}
 			sessionStore.Store(activeToken, sess)
 			isSecure := r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
@@ -133,6 +148,11 @@ func handleAuthStatus(w http.ResponseWriter, r *http.Request) {
 			if time.Now().Before(sess.ExpiresAt) {
 				if sess.MFAVerified {
 					loggedIn = true
+					username = sess.Username
+					authMethod = sess.AuthMethod
+					if authMethod == "" {
+						authMethod = "local"
+					}
 				} else {
 					mfaRequired = true
 				}
@@ -146,6 +166,10 @@ func handleAuthStatus(w http.ResponseWriter, r *http.Request) {
 		"logged_in":    loggedIn,
 		"mfa_required": mfaRequired,
 		"has_passkey":  hasPasskey,
+		"force_sso":    forceSSO,
+		"oidc_enabled": oidcActive,
+		"username":     username,
+		"auth_method":  authMethod,
 	})
 }
 

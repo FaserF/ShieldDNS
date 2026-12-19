@@ -44,21 +44,31 @@ function ensureShellContainers() {
     return { content, bar, mount };
 }
 
-function renderSwitcherBar() {
+export function resetAppShellToShieldDNS() {
+    stopLiveRefresh();
+    appShellState.activeApp = 'shielddns';
+    const mount = document.getElementById('multi-app-mount');
+    if (mount) mount.classList.add('hidden');
+    renderSwitcherBar();
+}
+
+export function renderSwitcherBar() {
     const { bar } = ensureShellContainers();
     if (!bar) return;
-    if (appShellState.enabledApps.length < 2) {
+
+    const pills = [
+        { id: 'shielddns', title: 'ShieldDNS', icon: 'fas fa-shield-alt' },
+        { id: 'launcher', title: 'All Apps', icon: 'fas fa-th-large' },
+        ...appShellState.enabledApps.filter(id => id !== 'shielddns').map(id => APP_META[id]).filter(Boolean),
+        APP_META.topology
+    ];
+
+    if (appShellState.enabledApps.length < 2 && !window.__SHIELDDNS_DEMO__) {
         bar.classList.add('hidden');
         return;
     }
 
     bar.classList.remove('hidden');
-    const pills = [
-        { id: 'launcher', title: 'All Apps', icon: 'fas fa-th-large' },
-        ...appShellState.enabledApps.map(id => APP_META[id]),
-        APP_META.topology
-    ];
-
     bar.innerHTML = `
         <div class="app-switcher-pills">
             ${pills.map(p => `
@@ -68,7 +78,7 @@ function renderSwitcherBar() {
                 </button>
             `).join('')}
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div class="app-switcher-actions">
             ${window.__SHIELDDNS_DEMO__ ? '<span class="badge success"><i class="fas fa-flask"></i> Demo Mode</span>' : ''}
             <button type="button" class="btn secondary btn-sm" id="shell-live-refresh-btn" title="Refresh active view now">
                 <i class="fas fa-sync-alt"></i> Live Sync
@@ -80,7 +90,11 @@ function renderSwitcherBar() {
         btn.addEventListener('click', () => switchApp(btn.getAttribute('data-switch-app')));
     });
     bar.querySelector('#shell-live-refresh-btn')?.addEventListener('click', () => {
-        switchApp(appShellState.activeApp);
+        if (appShellState.activeApp === 'shielddns') {
+            document.getElementById('refresh-btn')?.click();
+        } else {
+            switchApp(appShellState.activeApp);
+        }
     });
 }
 
@@ -164,7 +178,7 @@ export function switchApp(appId) {
 export async function initAppShell() {
     ensureShellContainers();
     try {
-        const status = await api.apiFetch('/api/apps/status');
+        const status = await api.apiFetch(api.endpoints.appsStatus);
         appShellState.appsStatus = status;
         appShellState.enabledApps = status.enabled_apps || ['shielddns'];
         appShellState.showLauncher = Boolean(status.show_launcher);
@@ -172,8 +186,9 @@ export async function initAppShell() {
             setRefreshIntervals(status.refresh_intervals);
         }
         renderSwitcherBar();
-        if (appShellState.showLauncher) {
-            switchApp('launcher');
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('app') === 'launcher' || (params.get('app') && APP_META[params.get('app')])) {
+            switchApp(params.get('app'));
         }
     } catch (err) {
         console.debug('[AppShell] status fetch skipped:', err);

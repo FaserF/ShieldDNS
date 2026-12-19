@@ -65,7 +65,7 @@ function renderTopologySVG(nodes = [], edges = []) {
 export async function renderTopologyApp(mount) {
     let data = null;
     try {
-        data = await api.apiFetch('/api/topology');
+        data = await api.apiFetch(api.endpoints.topology, { skipAuthReload: true });
         await saveOfflineSnapshot('unified_topology', data);
         updateOfflineBanner();
     } catch (err) {

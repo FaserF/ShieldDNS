@@ -201,6 +201,64 @@
 
                 </form>
 
+                <div class="settings-section" data-category="access" id="oidc-sso-settings-section">
+                    <h2>SSO &amp; OIDC Authentication <i class="fas fa-id-badge"></i></h2>
+                    <p class="help">Connect ShieldDNS to Home Assistant OIDC or any OpenID Connect provider. Optionally enforce SSO login and map external users (e.g. HA user <code>Fabian</code>).</p>
+
+                    <div class="form-group checkbox-group">
+                        <div class="checkbox-text">
+                            <label>Enable OIDC Single Sign-On</label>
+                            <p class="help">Shows the SSO login button on the login screen.</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="oidc-enabled-check">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="form-group checkbox-group">
+                        <div class="checkbox-text">
+                            <label>Force ShieldDNS SSO Login</label>
+                            <p class="help">Automatically redirect unauthenticated logins to OIDC. Local break-glass login stays available via <code>?local=1</code>.</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="oidc-force-sso-check">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Provider Display Name</label>
+                        <input type="text" id="oidc-provider-name-input" placeholder="Home Assistant SSO">
+                    </div>
+                    <div class="form-group">
+                        <label>OIDC Issuer URL</label>
+                        <input type="url" id="oidc-issuer-url-input" placeholder="https://ha.example.com/oidc">
+                    </div>
+                    <div class="form-group">
+                        <label>Client ID</label>
+                        <input type="text" id="oidc-client-id-input" placeholder="shielddns">
+                    </div>
+                    <div class="form-group">
+                        <label>Client Secret (Optional for PKCE)</label>
+                        <input type="password" id="oidc-client-secret-input" placeholder="Leave blank to keep existing secret">
+                    </div>
+                    <div class="form-group">
+                        <label>Redirect URI Override (Optional)</label>
+                        <input type="url" id="oidc-redirect-uri-input" placeholder="https://dns.example.com/api/auth/oidc/callback">
+                    </div>
+                    <div class="form-group">
+                        <label>Allowed OIDC Users (Optional)</label>
+                        <p class="help">Comma-separated list of allowed usernames/subjects (e.g. <code>Fabian</code>). Leave empty to allow any valid OIDC user.</p>
+                        <input type="text" id="oidc-allowed-users-input" placeholder="Fabian">
+                    </div>
+                    <div class="form-group">
+                        <label>OIDC User Mapping</label>
+                        <p class="help">Comma-separated mapping from OIDC claim to local user (e.g. <code>fabian=Fabian</code>).</p>
+                        <input type="text" id="oidc-user-mapping-input" placeholder="fabian=Fabian">
+                    </div>
+                </div>
+
                 <div class="settings-section" data-category="access">
                     <h2>Security 🔐</h2>
                     <form id="password-form">
