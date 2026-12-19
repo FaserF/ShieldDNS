@@ -1,4 +1,3 @@
-# Hermes Fleet Configuration
 type: go
 profile: full
 openhands:
@@ -10,18 +9,31 @@ code_review:
 releases:
   enabled: true
 permissions:
-  # admins: (optional — omit to auto-detect from repo owner + collaborator write/admin permissions)
-  # admins:
-  #   - FaserF
-  #   - Eidolf
   allow_collaborators: true
   public_actions:
-    - review
-    - help
+  - review
+  - help
   restricted_actions:
-    - resolve
-    - autofix
-    - pause
-
+  - resolve
+  - autofix
+  - pause
 pages:
   enabled: true
+deprecated: false
+sponsors:
+  enabled: true
+  github: FaserF
+  paypal: FaserF
+readme:
+  managed: true
+  owner: FaserF
+  repo_name: ShieldDNS
+  title: ShieldDNS
+  tagline: ShieldDNS is a lightweight, efficient, and privacy-focused DNS over HTTPS
+    (DoH) and DNS-over-TLS (DoT) proxy
+  docs_url: https://faserf.github.io/ShieldDNS/
+  banner:
+    mode: capsule
+  quick_links: true
+  show_support: true
+  show_agent_commands: true

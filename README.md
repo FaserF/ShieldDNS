@@ -1,4 +1,10 @@
 <!-- readme:header-start -->
+<!-- ha-marketplace:exclude-start -->
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=00add8&height=200&section=header&text=ShieldDNS&fontSize=44&fontColor=ffffff&fontAlignY=40&desc=ShieldDNS%20is%20a%20lightweight%2C%20efficient%2C%20and%20privacy-focused%20DNS%20over%20HTTPS%20%28DoH%29%20and%20DNS...&descAlignY=68&descSize=18" alt="ShieldDNS Banner" width="100%">
+</p>
+<!-- ha-marketplace:exclude-end -->
+
 # ShieldDNS
 
 <!-- ha-marketplace:exclude-start -->
@@ -6,8 +12,10 @@
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/ShieldDNS?style=flat-square)](https://github.com/FaserF/ShieldDNS/releases)
 [![License](https://img.shields.io/github/license/FaserF/ShieldDNS.svg?style=flat-square)](LICENSE)
 [![Hermes Agent](https://img.shields.io/badge/managed_by-Hermes_Fleet_AI-blue.svg)](https://github.com/apps/faserf-hermes-agent)
-[![Documentation](https://img.shields.io/badge/docs-Material--MkDocs-blue.svg?style=flat-square)](https://faserf.github.io/ShieldDNS/)
+[![Documentation](https://img.shields.io/badge/docs-Astro_Starlight-blue.svg?style=flat-square)](https://faserf.github.io/ShieldDNS/)
 <!-- ha-marketplace:exclude-end -->
+
+ShieldDNS is a lightweight, efficient, and privacy-focused DNS over HTTPS (DoH) and DNS-over-TLS (DoT) proxy
 
 ## 🧭 Quick Links
 
@@ -17,11 +25,15 @@
 | [🛡️ Security](SECURITY.md) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
 <!-- readme:header-end -->
 
+<!-- readme:docs-start -->
+## 📖 Documentation & Guides
+
+> Browse the interactive documentation UI at **[https://faserf.github.io/ShieldDNS/](https://faserf.github.io/ShieldDNS/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
+
+[🛡️ Security](https://faserf.github.io/ShieldDNS/security/) · [📄 Cloudflare Worker Failover](https://faserf.github.io/ShieldDNS/cloudflare-worker-failover/) · [📄 Cluster Architecture](https://faserf.github.io/ShieldDNS/cluster-architecture/) · [📄 Mobile Setup Help](https://faserf.github.io/ShieldDNS/mobile-setup-help/) · [📄 Routing Rules](https://faserf.github.io/ShieldDNS/routing-rules/)
+<!-- readme:docs-end -->
+
 <!-- readme:custom-start -->
-﻿<img src="admin/www/logo.png" alt="ShieldDNS Logo" align="right" width="128" height="128">
-
-# ShieldDNS 🛡️
-
 **ShieldDNS** is a high-performance, hardened, privacy-focused DNS solution supporting **DNS-over-TLS (DoT)**, **DNS-over-HTTPS (DoH)**, **DNS-over-QUIC (DoQ)** and standard DNS.
 
 It features a **State-of-the-art Premium Admin Dashboard** with a modern Glassmorphism-design, persistent SQLite-backed analytics, and a powerful **Filtering Engine**.
@@ -587,9 +599,12 @@ For the full legal text, please review the [LICENSE](LICENSE) file.
 <!-- readme:install-start -->
 ## 📦 Installation
 
+Download a pre-built binary from [GitHub Releases](https://github.com/FaserF/ShieldDNS/releases) or build from source:
+
 ```bash
 git clone https://github.com/FaserF/ShieldDNS.git
 cd ShieldDNS
+go build ./...
 ```
 <!-- readme:install-end -->
 
@@ -604,6 +619,8 @@ cd ShieldDNS
 [![PayPal](https://img.shields.io/badge/Donate%20via-PayPal-%2300457C?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/FaserF)
 
 </div>
+
+More sponsorship options: [https://fabiseitz.de/sponsor.html](https://fabiseitz.de/sponsor.html)
 <!-- readme:support-end -->
 
 <!-- readme:footer-start -->
