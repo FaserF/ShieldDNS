@@ -30,7 +30,7 @@ ShieldDNS is a lightweight, efficient, and privacy-focused DNS over HTTPS (DoH) 
 
 > Browse the interactive documentation UI at **[https://faserf.github.io/ShieldDNS/](https://faserf.github.io/ShieldDNS/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
 
-[🛡️ Security](https://faserf.github.io/ShieldDNS/security/) · [📄 Cloudflare Worker Failover](https://faserf.github.io/ShieldDNS/cloudflare-worker-failover/) · [📄 Cluster Architecture](https://faserf.github.io/ShieldDNS/cluster-architecture/) · [📄 Mobile Setup Help](https://faserf.github.io/ShieldDNS/mobile-setup-help/) · [📄 Routing Rules](https://faserf.github.io/ShieldDNS/routing-rules/)
+[🛡️ Security](https://faserf.github.io/ShieldDNS/security/) · [📄 Cloudflare Worker Failover](https://faserf.github.io/ShieldDNS/cloudflare_worker_failover/) · [📄 Cluster Architecture](https://faserf.github.io/ShieldDNS/cluster_architecture/) · [📄 Mobile Setup Help](https://faserf.github.io/ShieldDNS/mobile_setup_help/) · [📄 Routing Rules](https://faserf.github.io/ShieldDNS/routing_rules/)
 <!-- readme:docs-end -->
 
 <!-- readme:custom-start -->
