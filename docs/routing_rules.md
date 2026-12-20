@@ -1,4 +1,7 @@
-# ShieldDNS Policy-Based Routing Rules 🔀
+---
+title: Routing Rules
+description: Policy-based DNS routing across default upstreams, specific hosts, and WireGuard VPN exits.
+---
 
 ShieldDNS supports selective DNS routing rules that allow steering queries for specific domains or client IP subnets through dedicated resolution paths while preserving the full ShieldDNS security, blocking, and caching pipeline.
 

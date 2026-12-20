@@ -1,5 +1,7 @@
-@import url('css/faserf-tokens.css');
-@import url('css/faserf-themes.css');
+@import url('../vendor/faserf/faserf-tokens.css');
+@import url('../vendor/faserf/faserf-themes.css');
+@import url('../vendor/faserf/faserf-base.css');
+@import url('../vendor/faserf/ui-core.css');
 @import url('css/variables.css');
 @import url('css/base.css');
 @import url('css/layout.css');

@@ -1,11 +1,15 @@
+@import url('/vendor/faserf/faserf-tokens.css');
+@import url('/vendor/faserf/faserf-themes.css');
+@import url('/vendor/faserf/faserf-base.css');
+
 :root {
-    --bg: #0d0f14;
-    --card: #1c222d;
-    --text: #ffffff;
-    --text-muted: #94a3b8;
-    --danger: #ef4444;
-    --accent: #5c6bc0;
-    --border: rgba(255, 255, 255, 0.1);
+    --bg: var(--faserf-bg, #0d0f14);
+    --card: var(--faserf-surface, #1c222d);
+    --text: var(--faserf-text, #ffffff);
+    --text-muted: var(--faserf-text-muted, #94a3b8);
+    --danger: var(--faserf-err, #ef4444);
+    --accent: var(--faserf-accent, #0d9488);
+    --border: var(--faserf-border, rgba(255, 255, 255, 0.1));
 }
 
 * {

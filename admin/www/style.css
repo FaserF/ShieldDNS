@@ -1,9 +1,13 @@
+@import url('/vendor/faserf/faserf-tokens.css');
+@import url('/vendor/faserf/faserf-themes.css');
+@import url('/vendor/faserf/faserf-base.css');
+
 :root {
-    --bg-color: var(--faserf-surface-1, #070a0f);
+    --bg-color: var(--faserf-bg, #070a0f);
     --card-bg: var(--faserf-glass-bg, rgba(15, 20, 29, 0.78));
-    --accent: var(--faserf-accent, #03a9f4);
-    --text-primary: var(--faserf-text-primary, #f3f6fb);
-    --text-secondary: var(--faserf-text-secondary, #94a3b8);
+    --accent: var(--faserf-accent, #0d9488);
+    --text-primary: var(--faserf-text, #f3f6fb);
+    --text-secondary: var(--faserf-text-muted, #94a3b8);
     --border: var(--faserf-glass-border, rgba(255, 255, 255, 0.11));
 }
 

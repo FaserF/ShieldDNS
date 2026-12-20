@@ -222,28 +222,38 @@ function initMobileTooltips() {
  * Theme and Layout
  */
 function initTheme() {
-    const savedTheme = localStorage.getItem('theme') || 'dark';
+    const savedTheme = localStorage.getItem('faserf-theme') || localStorage.getItem('theme') || 'auto';
+    const resolveEffective = (theme) => {
+        if (theme === 'auto') {
+            return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        return theme === 'light' ? 'light' : 'dark';
+    };
     const toggleBtn = getEl('theme-toggle');
-    const updateIcon = (theme) => {
+    const updateIcon = (effective) => {
         if (!toggleBtn) return;
         const icon = toggleBtn.querySelector('i');
         if (icon) {
-            icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+            icon.className = effective === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
         }
     };
+    const apply = (theme) => {
+        const effective = resolveEffective(theme);
+        document.documentElement.setAttribute('data-faserf-theme', theme);
+        document.documentElement.setAttribute('data-faserf-eco', 'infra');
+        document.body.classList.remove('dark', 'light');
+        document.body.classList.add(effective);
+        updateIcon(effective);
+    };
 
-    document.body.classList.remove('dark', 'light');
-    document.body.classList.add(savedTheme);
-    updateIcon(savedTheme);
+    apply(savedTheme);
 
     toggleBtn?.addEventListener('click', () => {
         const isDark = document.body.classList.contains('dark');
         const newTheme = isDark ? 'light' : 'dark';
-        
-        document.body.classList.remove('dark', 'light');
-        document.body.classList.add(newTheme);
+        localStorage.setItem('faserf-theme', newTheme);
         localStorage.setItem('theme', newTheme);
-        updateIcon(newTheme);
+        apply(newTheme);
     });
 
     const sidebar = document.querySelector('.sidebar');

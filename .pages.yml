@@ -1,2 +1,80 @@
+eco: infra
+branch: main
+type: go
+
+site:
+  title: ShieldDNS
+  description: Lightweight, privacy-focused DNS server with native DoT, DoH, DoQ, filtering, and multi-node clustering.
+
+theme:
+  default_mode: auto
+
+hero:
+  title: ShieldDNS
+  tagline: Lightweight, hardened DNS server powered by CoreDNS with native DoT, DoH, DoQ, SQLite analytics, and multi-node failover.
+  badges:
+    - type: version
+    - type: custom
+      label: Stack
+      value: Go / CoreDNS
+  actions:
+    - text: Getting Started
+      link: /ShieldDNS/getting_started/
+      variant: primary
+    - text: Installation
+      link: /ShieldDNS/installation/
+      variant: secondary
+    - text: GitHub
+      link: https://github.com/FaserF/ShieldDNS
+      variant: minimal
+      external: true
+
 features:
-  mermaid: true
+  - title: Encrypted DNS Protocols
+    body: Native DNS-over-TLS (853), DNS-over-HTTPS (443), and DNS-over-QUIC (DoQ) out of the box alongside standard UDP/TCP port 53.
+    link: /ShieldDNS/installation/
+  - title: Real-Time Analytics & Filtering
+    body: SQLite WAL-backed query history, virtual-scrolled live query log over SSE, curated blocklists, and one-click allow/block rules.
+    link: /ShieldDNS/getting_started/
+  - title: Policy-Based Routing
+    body: Steer specific domains or client subnets across default upstreams, dedicated DNS hosts, or WireGuard VPN exits.
+    link: /ShieldDNS/routing_rules/
+  - title: Clustering & Failover
+    body: Primary/Replica federation with automatic config sync, offline fallback, and optional Cloudflare Worker DoH failover.
+    link: /ShieldDNS/cluster_architecture/
+  - title: Hardened Admin & MFA
+    body: Mandatory bcrypt auth with optional TOTP, WebAuthn Passkeys, OIDC SSO, RBAC API keys, and abuse detection.
+    link: /ShieldDNS/configuration/
+  - title: Mobile & Ecosystem Ready
+    body: On-the-fly iOS .mobileconfig profiles, Android Private DNS, Home Assistant app support, and built-in MCP endpoint (/api/mcp).
+    link: /ShieldDNS/mobile_setup_help/
+
+quick_links:
+  - label: Getting Started
+    href: /ShieldDNS/getting_started/
+  - label: Installation
+    href: /ShieldDNS/installation/
+  - label: Configuration
+    href: /ShieldDNS/configuration/
+  - label: Changelog
+    href: /ShieldDNS/changelog/
+  - label: Security
+    href: /ShieldDNS/security/
+  - label: Issues
+    href: https://github.com/FaserF/ShieldDNS/issues
+
+content:
+  docs_dir: docs
+  include_root_files:
+    changelog: false
+    security: true
+  sidebar_order:
+    - getting_started.md
+    - installation.md
+    - configuration.md
+    - routing_rules.md
+    - cluster_architecture.md
+    - cloudflare_worker_failover.md
+    - mobile_setup_help.md
+    - changelog.md
+    - security.md

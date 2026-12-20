@@ -1,4 +1,7 @@
-# High-Availability & Failover with Cloudflare Worker 🌐
+---
+title: Cloudflare Worker Failover
+description: High availability, health-checked failover, and load balancing between ShieldDNS nodes using a Cloudflare Worker.
+---
 
 This guide demonstrates how to configure high availability (HA), automatic health-checked failover, and load balancing between two public ShieldDNS nodes (Primary and Secondary/Replica) using a **Cloudflare Worker**.
 

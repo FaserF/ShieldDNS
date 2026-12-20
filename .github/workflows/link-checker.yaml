@@ -17,4 +17,4 @@ permissions:
 
 jobs:
   link-checker:
-    uses: FaserF/repo-template/.github/workflows/reusable-link-checker.yml@c83347e95195096c0f0c6a6cf0bdb670089e6805 # v2
+    uses: FaserF/repo-template/.github/workflows/reusable-link-checker.yml@42cfa1127936b8b6634934f2d9d23964efd41170 # v5

@@ -1,4 +1,7 @@
-# ShieldDNS Mobile Setup Help
+---
+title: Mobile Setup Help
+description: Configure ShieldDNS on iOS and Android devices using DoT, DoH, and configuration profiles.
+---
 
 This guide provides detailed instructions and addresses common questions for setting up ShieldDNS on your mobile devices.
 

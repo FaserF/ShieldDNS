@@ -1,4 +1,7 @@
-# ShieldDNS Cluster & High Availability Architecture 🌐
+---
+title: Cluster Architecture
+description: Multi-node clustering and federation for high availability and distributed edge resolution.
+---
 
 ShieldDNS supports multi-node clustering and federation to provide high availability, distributed edge resolution, and unified management across multiple instances.
 
