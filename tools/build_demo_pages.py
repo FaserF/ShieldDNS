@@ -72,9 +72,18 @@ def build_demo_bundle(out_dir: Path, version: str = "demo-v1") -> None:
         encoding="utf-8",
     )
 
+    style_path = out_dir / "style.css"
+    if style_path.exists():
+        style_path.write_text(
+            style_path.read_text(encoding="utf-8").replace("../vendor/", "vendor/"),
+            encoding="utf-8",
+        )
+
     sw_path = out_dir / "sw.js"
     sw_path.write_text(
-        sw_path.read_text(encoding="utf-8").replace("{{.CacheVersion}}", version),
+        sw_path.read_text(encoding="utf-8")
+        .replace("{{.CacheVersion}}", version)
+        .replace("../vendor/", "vendor/"),
         encoding="utf-8",
     )
 
