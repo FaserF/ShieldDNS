@@ -83,7 +83,7 @@ function f(n = globalThis.document?.documentElement ?? null) {
 			};
 		}
 	}
-	let u = o(n?.getAttribute("data-theme"));
+	let u = o(n?.getAttribute("data-faserf-theme"));
 	if (u) {
 		let n = !!u.oled;
 		return c(e, u.theme), c(t, n ? "1" : "0"), {
@@ -1047,7 +1047,7 @@ var W = class extends z {
             <button
               type="button"
               role="radio"
-              data-theme-option=${e.id}
+              data-faserf-theme-option=${e.id}
               aria-checked=${String(this.theme === e.id)}
               @click=${() => this._selectTheme(e.id)}
             >

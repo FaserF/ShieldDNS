@@ -1,9 +1,11 @@
-name: Maintenance
+name: Maintenance & Artifact Cleanup
 
 on:
-  workflow_dispatch:
+  pull_request:
+    types: [closed]
   schedule:
-    - cron: '0 2 * * 0'  # Weekly on Sunday at 02:00 UTC
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,38 +18,5 @@ concurrency:
 
 jobs:
   maintenance:
-    name: System Maintenance
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Delete old workflow runs
-        uses: Mattraks/delete-workflow-runs@93cc6b310f2e1f16ade2cf51be59f08a95475721 # v2.1.1
-        with:
-          token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          retain_days: 30
-          keep_minimum_runs: 5
-
-      - name: Remove old artifacts
-        uses: c-hive/gha-remove-artifacts@62c2fbea931baa7dd4a6b73ea5a799984a818f61 # v1.8.0
-        with:
-          age: '1 month'
-          skip-recent: 5
-
-      - name: Set up Node.js for GHCR cleanup
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '26.15.0'
-
-      - name: Clean up old GHCR images
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
-        run: |
-          if [ -f .github/scripts/cleanup_ghcr.js ]; then
-            node .github/scripts/cleanup_ghcr.js
-          else
-            echo "cleanup_ghcr.js not found, skipping GHCR cleanup."
-          fi
+    uses: FaserF/repo-template/.github/workflows/reusable-maintenance.yml@v6
+    secrets: inherit

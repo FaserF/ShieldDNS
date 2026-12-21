@@ -11,10 +11,11 @@ concurrency:
 
 permissions:
   contents: write
+  packages: write
   pull-requests: write
   issues: write
 
 jobs:
   security-scan:
-    uses: FaserF/repo-template/.github/workflows/reusable-security-scanner.yml@42cfa1127936b8b6634934f2d9d23964efd41170 # v5
+    uses: FaserF/repo-template/.github/workflows/reusable-security-scanner.yml@v6
     secrets: inherit

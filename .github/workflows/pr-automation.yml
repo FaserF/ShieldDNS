@@ -2,7 +2,7 @@ name: PR Automation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, master]
 
 permissions:
   contents: write
@@ -14,24 +14,5 @@ concurrency:
 
 jobs:
   automate:
-    name: PR Automation Tasks
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    if: github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.head_ref }}
-          fetch-depth: 1
-
-      - name: Fix line endings (CRLF → LF) in shell scripts
-        run: |
-          find . -name "*.sh" ! -path "./.git/*" ! -path "./node_modules/*" -exec sed -i 's/\r$//' {} +
-
-      - name: Commit auto-fixes
-        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
-        with:
-          commit_message: "style: fix line endings in shell scripts"
-          branch: ${{ github.head_ref }}
-          file_pattern: "*.sh"
+    uses: FaserF/repo-template/.github/workflows/reusable-pr-automation.yml@v6
+    secrets: inherit

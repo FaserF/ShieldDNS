@@ -1,78 +1,32 @@
-name: "CodeQL"
+name: CodeQL
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: [main, master]
     paths-ignore:
-      - "README.md"
-      - "docs/**"
       - "*.md"
-      - "project_manifest.json"
-      - "project_connections.json"
+      - "docs/**"
       - ".github/workflows/**"
   pull_request:
-    branches: ["main", "master"]
+    branches: [main, master]
     paths-ignore:
-      - "README.md"
-      - "docs/**"
       - "*.md"
-      - "project_manifest.json"
-      - "project_connections.json"
+      - "docs/**"
       - ".github/workflows/**"
   schedule:
-    - cron: '30 1 * * 0'
+    - cron: "30 1 * * 0"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-codeql
   cancel-in-progress: true
 
+permissions:
+  security-events: write
+  actions: read
+  contents: read
+
 jobs:
-  analyze:
-    name: Analyze (${{ matrix.language }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-
-    strategy:
-      fail-fast: false
-      matrix:
-        language: ['go', 'javascript-typescript']
-
-    steps:
-      - name: Check if GitHub Advanced Security is enabled
-        id: check_ghas
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-        run: |
-          STATUS=$(gh api "repos/$REPO" --jq '.security_and_analysis.advanced_security.status // "disabled"' 2>/dev/null || echo "disabled")
-          if [ "$STATUS" = "enabled" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-            echo "✅ GitHub Advanced Security is enabled — CodeQL will run."
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "⚠️ GitHub Advanced Security is not enabled. CodeQL analysis will be skipped."
-          fi
-
-      - name: Checkout repository
-        if: steps.check_ghas.outputs.enabled == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Initialize CodeQL
-        if: steps.check_ghas.outputs.enabled == 'true'
-        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          languages: ${{ matrix.language }}
-
-      - name: Autobuild
-        if: steps.check_ghas.outputs.enabled == 'true'
-        uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-
-      - name: Perform CodeQL Analysis
-        if: steps.check_ghas.outputs.enabled == 'true'
-        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          category: "/language:${{matrix.language}}"
+  codeql:
+    uses: FaserF/repo-template/.github/workflows/reusable-codeql.yml@v6
+    with:
+      language: "go"

@@ -24,7 +24,4 @@ concurrency:
 
 jobs:
   deploy:
-    uses: FaserF/repo-template/.github/workflows/reusable-pages.yml@42cfa1127936b8b6634934f2d9d23964efd41170 # v5
-    with:
-      template_ref: "v5"
-      eco: "infra"
+    uses: FaserF/repo-template/.github/workflows/reusable-pages.yml@v6
