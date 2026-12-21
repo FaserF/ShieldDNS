@@ -184,4 +184,3 @@ ShieldDNS supports industry-standard Multi-Factor Authentication to protect your
 1. **Password**: Use a strong, unique password for the Admin UI.
 2. **Certificates**: Use valid Let's Encrypt certificates for both DoT and the Admin UI.
 3. **Firewall**: Only expose ports 53, 443, and 853.
-

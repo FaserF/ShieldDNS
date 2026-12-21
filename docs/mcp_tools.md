@@ -74,4 +74,3 @@ In **Google Antigravity**, configure your ShieldDNS server in `antigravity.json`
 | `get_configuration` | `read:config` | Read full sanitized configuration |
 | `update_configuration` | `write:config` | Modify upstreams, DoT, cache, rate limits, and DNSSEC |
 | `get_help` | `read:health` | Built-in troubleshooting, permissions, and tips for autonomous agents |
-

@@ -111,4 +111,3 @@ This test domain is permanently blocked at the system level regardless of which 
 
 > [!NOTE]
 > For the block page to be reachable by network clients, you must set the **Block Page IP** to your ShieldDNS server's actual IP address in the **Settings** or via the `BLOCK_PAGE_IP` environment variable.
-
