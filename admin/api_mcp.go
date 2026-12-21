@@ -12,9 +12,13 @@ var allMCPTools []mcpToolDefinition
 func init() {
 	allMCPTools = append(allMCPTools, mcpMonitoringTools...)
 	allMCPTools = append(allMCPTools, mcpFilteringTools...)
+	allMCPTools = append(allMCPTools, mcpFilteringToolsExtra...)
 	allMCPTools = append(allMCPTools, mcpRulesTools...)
+	allMCPTools = append(allMCPTools, mcpRulesToolsExtra...)
 	allMCPTools = append(allMCPTools, mcpSystemTools...)
+	allMCPTools = append(allMCPTools, mcpSystemToolsExtra...)
 	allMCPTools = append(allMCPTools, mcpAdminTools...)
+	allMCPTools = append(allMCPTools, mcpAdminToolsExtra...)
 	allMCPTools = append(allMCPTools, mcpClusterTools...)
 	allMCPTools = append(allMCPTools, mcpVectorTools...)
 	allMCPTools = append(allMCPTools, mcpAITools...)

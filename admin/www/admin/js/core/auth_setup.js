@@ -1,0 +1,299 @@
+/**
+ * Setup Wizard Module
+ */
+import * as api from '../services/api.js';
+import * as helpers from '../ui/helpers.js';
+import { state, getEl } from './state.js';
+
+/**
+ * Setup Wizard
+ */
+export function toggleSetupMode(mode) {
+    const pwdSection = getEl('setup-password-section');
+    const replicaSection = getEl('setup-replica-section');
+    if (mode === 'replica') {
+        pwdSection?.classList.add('hidden');
+        replicaSection?.classList.remove('hidden');
+    } else {
+        replicaSection?.classList.add('hidden');
+        pwdSection?.classList.remove('hidden');
+    }
+}
+window.toggleSetupMode = toggleSetupMode;
+
+export async function joinClusterSetup() {
+    const primaryURL = getEl('setup-primary-url')?.value?.trim();
+    const apiToken = getEl('setup-primary-token')?.value?.trim();
+    const instType = getEl('setup-instance-type')?.value || 'private';
+    const nodeName = getEl('setup-replica-node-name')?.value?.trim() || '';
+    const failover = getEl('setup-replica-failover')?.checked ?? true;
+
+    if (!primaryURL || !apiToken) {
+        helpers.showAlert('Please provide both Primary URL and an API Token.');
+        return;
+    }
+
+    const btn = getEl('setup-join-cluster-btn');
+    helpers.setBtnLoading(btn, true, 'Connecting to Primary...');
+
+    try {
+        const res = await api.apiFetch(api.endpoints.setup, {
+            method: 'POST',
+            body: JSON.stringify({
+                mode: 'replica',
+                primary_url: primaryURL,
+                api_token: apiToken,
+                instance_type: instType,
+                name: nodeName,
+                failover_mode: failover
+            })
+        });
+
+        await helpers.showAlert(res.message || 'Successfully connected to Primary Node! You can now log in using the Primary admin password.', 'Cluster Connected');
+        window.location.reload();
+    } catch (err) {
+        helpers.showAlert('Connection to Primary failed: ' + err.message);
+    } finally {
+        helpers.setBtnLoading(btn, false);
+    }
+}
+
+export async function nextSetupStep(step) {
+    document.querySelectorAll('.setup-pane').forEach(p => p.classList.add('hidden'));
+    const targetPane = document.getElementById(`setup-pane-${step}`);
+    if (targetPane) targetPane.classList.remove('hidden');
+    
+    document.querySelectorAll('.w-step').forEach(s => s.classList.remove('active'));
+    document.getElementById(`w-step-${step}`)?.classList.add('active');
+
+    if (step === 3) {
+        await loadSetupPresets();
+    }
+}
+
+export function applySetupPreset(presetName) {
+    state.selectedSetupPreset = presetName;
+    if (!presetName) return;
+    
+    const host = window.location.hostname || 'shielddns.local';
+    
+    if (presetName === 'shielddns') {
+        getEl('setup-upstreams').value = "86.54.11.100, 1.1.1.1, 9.9.9.9, 8.8.8.8, 1.0.0.1";
+        getEl('setup-dot-upstreams').value = "unfiltered.joindns4.eu, dns.quad9.net, one.one.one.one, dns.google";
+        getEl('setup-admin-domain').value = host;
+        if (getEl('setup-prefer-encrypted')) getEl('setup-prefer-encrypted').checked = true;
+        if (getEl('setup-abuse-detection')) getEl('setup-abuse-detection').checked = true;
+        if (getEl('setup-malicious-blocking')) getEl('setup-malicious-blocking').checked = true;
+        if (getEl('setup-serve-stale')) getEl('setup-serve-stale').checked = true;
+        if (getEl('setup-verify-tls')) getEl('setup-verify-tls').checked = true;
+        if (getEl('setup-sign-profiles')) getEl('setup-sign-profiles').checked = true;
+    } else if (presetName === 'minimal') {
+        getEl('setup-upstreams').value = "86.54.11.100, 1.1.1.1, 9.9.9.9, 8.8.8.8, 1.0.0.1";
+        getEl('setup-dot-upstreams').value = "unfiltered.joindns4.eu, dns.quad9.net, one.one.one.one, dns.google";
+        getEl('setup-admin-domain').value = host;
+        if (getEl('setup-prefer-encrypted')) getEl('setup-prefer-encrypted').checked = true;
+        if (getEl('setup-abuse-detection')) getEl('setup-abuse-detection').checked = false;
+        if (getEl('setup-malicious-blocking')) getEl('setup-malicious-blocking').checked = false;
+        if (getEl('setup-serve-stale')) getEl('setup-serve-stale').checked = true;
+        if (getEl('setup-verify-tls')) getEl('setup-verify-tls').checked = true;
+        if (getEl('setup-sign-profiles')) getEl('setup-sign-profiles').checked = false;
+    } else if (presetName === 'maxperf') {
+        getEl('setup-upstreams').value = "86.54.11.100, 1.1.1.1, 9.9.9.9, 8.8.8.8, 1.0.0.1";
+        getEl('setup-dot-upstreams').value = "unfiltered.joindns4.eu, dns.quad9.net, one.one.one.one, dns.google";
+        getEl('setup-admin-domain').value = host;
+        if (getEl('setup-prefer-encrypted')) getEl('setup-prefer-encrypted').checked = true;
+        if (getEl('setup-abuse-detection')) getEl('setup-abuse-detection').checked = true;
+        if (getEl('setup-malicious-blocking')) getEl('setup-malicious-blocking').checked = true;
+        if (getEl('setup-serve-stale')) getEl('setup-serve-stale').checked = true;
+        if (getEl('setup-verify-tls')) getEl('setup-verify-tls').checked = true;
+        if (getEl('setup-sign-profiles')) getEl('setup-sign-profiles').checked = true;
+    } else if (presetName === 'faserf') {
+        getEl('setup-upstreams').value = "86.54.11.100, 9.9.9.9, 1.1.1.1, 8.8.8.8, 1.0.0.1";
+        getEl('setup-dot-upstreams').value = "unfiltered.joindns4.eu, dns.quad9.net, one.one.one.one, dns.google";
+        getEl('setup-admin-domain').value = "dns.fabiseitz.de";
+        if (getEl('setup-prefer-encrypted')) getEl('setup-prefer-encrypted').checked = true;
+        if (getEl('setup-abuse-detection')) getEl('setup-abuse-detection').checked = true;
+        if (getEl('setup-malicious-blocking')) getEl('setup-malicious-blocking').checked = true;
+        if (getEl('setup-serve-stale')) getEl('setup-serve-stale').checked = true;
+        if (getEl('setup-verify-tls')) getEl('setup-verify-tls').checked = true;
+        if (getEl('setup-sign-profiles')) getEl('setup-sign-profiles').checked = true;
+    }
+}
+
+async function loadSetupPresets() {
+    const container = getEl('setup-presets');
+    if (!container) return;
+    
+    try {
+        const presets = await api.apiFetch(api.endpoints.presets);
+        container.innerHTML = '';
+        const selectedPreset = getEl('setup-preset-selector')?.value || 'shielddns';
+        
+        presets.forEach(p => {
+            let checked = false;
+            if (selectedPreset === 'minimal') {
+                checked = p.name.includes("ShieldDNS Official Blocklist");
+            } else {
+                checked = !!p.is_recommended;
+            }
+            const div = document.createElement('div');
+            div.className = 'preset-item-minimal';
+            div.style.display = 'flex';
+            div.style.alignItems = 'center';
+            div.style.gap = '10px';
+            div.style.marginBottom = '8px';
+            div.innerHTML = `
+                <input type="checkbox" id="setup-preset-${p.name}" data-url="${p.url}" data-name="${p.name}" ${checked ? 'checked' : ''}>
+                <label for="setup-preset-${p.name}" style="cursor:pointer;">${p.name} <span class="help" style="font-size:0.7rem; opacity:0.6;">(${p.category || 'General'})</span></label>
+            `;
+            container.appendChild(div);
+        });
+    } catch (e) {
+        console.error('Failed to load setup presets', e);
+    }
+}
+
+export async function finishSetup() {
+    const pwd = getEl('setup-password')?.value;
+    const confirm = getEl('setup-confirm')?.value;
+    
+    if (pwd.length < 12) {
+        helpers.showAlert('Password must be at least 12 characters long');
+        return;
+    }
+    if (pwd !== confirm) {
+        helpers.showAlert('Passwords do not match');
+        return;
+    }
+    
+    const finishBtn = getEl('setup-finish-btn');
+    const originalText = finishBtn.innerHTML;
+    finishBtn.disabled = true;
+    finishBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Finalizing...';
+    
+    try {
+        await api.apiFetch(api.endpoints.setup, {
+            method: 'POST',
+            body: JSON.stringify({ password: pwd })
+        });
+        
+        await api.apiFetch(api.endpoints.login, {
+            method: 'POST',
+            body: JSON.stringify({ password: pwd })
+        });
+        
+        const upstreams = getEl('setup-upstreams').value.split(',').map(s => s.trim()).filter(s => s);
+        const dotUpstreams = getEl('setup-dot-upstreams').value.split(',').map(s => s.trim()).filter(s => s);
+        const adminDomain = getEl('setup-admin-domain').value.trim() || 'shielddns.local';
+        const preferEncrypted = getEl('setup-prefer-encrypted')?.checked ?? true;
+        
+        const abuseDetection = getEl('setup-abuse-detection')?.checked ?? true;
+        const maliciousBlocking = getEl('setup-malicious-blocking')?.checked ?? true;
+        const serveStale = getEl('setup-serve-stale')?.checked ?? true;
+        const verifyTls = getEl('setup-verify-tls')?.checked ?? true;
+        const signProfiles = getEl('setup-sign-profiles')?.checked ?? true;
+        
+        const selectedLists = [];
+        document.querySelectorAll('#setup-presets input:checked').forEach(input => {
+            selectedLists.push({
+                name: input.getAttribute('data-name'),
+                url: input.getAttribute('data-url'),
+                enabled: true
+            });
+        });
+
+        let extraParams = {
+            filtering_enabled: true
+        };
+        if (state.selectedSetupPreset === 'faserf') {
+            Object.assign(extraParams, {
+                block_page_ip: "89.168.74.120",
+                trusted_host_domains: [".ts.net", ".fabiseitz.de", "fabiseitz.de"],
+                dnssec_enabled: false,
+                use_fastest_upstream: true,
+                smart_selection_policy: "fastest",
+                latency_test_interval: 15,
+                diagnostics_refresh_interval: 300,
+                retention_days: 90,
+                malicious_ip_interval: 12,
+                blocked_countries: ["CN", "RU", "IR", "KP", "VN", "BR", "BY", "IQ", "UA"],
+                abuse_detection_enabled: true,
+                abuse_dga_threshold: 0.65,
+                abuse_dga_min_len: 8,
+                malicious_ip_blocking_enabled: true,
+                serve_stale: true,
+                verify_upstream_tls: true,
+                doh_rate_limit: 100,
+                auto_update_enabled: true,
+                auto_update_hour: 4,
+                update_channel: "stable",
+                server_country: "DE",
+                youtube_adblock_enabled: true,
+                twitch_adblock_enabled: true,
+                reddit_adblock_enabled: true,
+                spotify_adblock_enabled: true,
+                social_adblock_enabled: true,
+                smarttv_adblock_enabled: true,
+                vpn_provider: "privado",
+                vpn_default_country: "AL",
+                vpn_proxy_url: "http://127.0.0.1:18888"
+            });
+        } else if (state.selectedSetupPreset === 'maxperf') {
+            Object.assign(extraParams, {
+                dnssec_enabled: true,
+                use_fastest_upstream: true,
+                smart_selection_policy: "fastest",
+                latency_test_interval: 5,
+                diagnostics_refresh_interval: 300,
+                retention_days: 14,
+                malicious_ip_interval: 12
+            });
+        } else if (state.selectedSetupPreset === 'minimal') {
+            Object.assign(extraParams, {
+                dnssec_enabled: true,
+                use_fastest_upstream: true,
+                smart_selection_policy: "fastest",
+                latency_test_interval: 10,
+                diagnostics_refresh_interval: 60,
+                retention_days: 7,
+                malicious_ip_interval: 24
+            });
+        } else if (state.selectedSetupPreset === 'shielddns') {
+            Object.assign(extraParams, {
+                dnssec_enabled: true,
+                use_fastest_upstream: true,
+                smart_selection_policy: "fastest",
+                latency_test_interval: 10,
+                diagnostics_refresh_interval: 30,
+                retention_days: 30,
+                malicious_ip_interval: 8
+            });
+        }
+
+        await api.apiFetch(api.endpoints.config, {
+            method: 'POST',
+            body: JSON.stringify({
+                upstreams,
+                upstream_dot: dotUpstreams,
+                admin_domain: adminDomain,
+                prefer_encrypted: preferEncrypted,
+                abuse_detection_enabled: abuseDetection,
+                malicious_ip_blocking_enabled: maliciousBlocking,
+                serve_stale: serveStale,
+                verify_upstream_tls: verifyTls,
+                sign_mobileconfig: signProfiles,
+                lists: selectedLists,
+                setup_done: true,
+                ...extraParams
+            })
+        });
+        
+        await helpers.showAlert('Setup completed! ShieldDNS is now active and securing your devices.', 'Success');
+        window.location.reload(); 
+        
+    } catch (e) {
+        helpers.showAlert('Setup failed: ' + e.message);
+        finishBtn.disabled = false;
+        finishBtn.innerHTML = originalText;
+    }
+}

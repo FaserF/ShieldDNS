@@ -1,0 +1,322 @@
+{{define "settings_advanced_access"}}
+
+                <div class="settings-section" data-category="access" id="oidc-sso-settings-section">
+                    <h2>SSO &amp; OIDC Authentication <i class="fas fa-id-badge"></i></h2>
+                    <p class="help">Connect ShieldDNS to Home Assistant OIDC or any OpenID Connect provider. Optionally enforce SSO login and map external users (e.g. HA user <code>Fabian</code>).</p>
+
+                    <div class="form-group checkbox-group">
+                        <div class="checkbox-text">
+                            <label>Enable OIDC Single Sign-On</label>
+                            <p class="help">Shows the SSO login button on the login screen.</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="oidc-enabled-check">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="form-group checkbox-group">
+                        <div class="checkbox-text">
+                            <label>Force ShieldDNS SSO Login</label>
+                            <p class="help">Automatically redirect unauthenticated logins to OIDC. Local break-glass login stays available via <code>?local=1</code>.</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="oidc-force-sso-check">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Provider Display Name</label>
+                        <input type="text" id="oidc-provider-name-input" placeholder="Home Assistant SSO">
+                    </div>
+                    <div class="form-group">
+                        <label>OIDC Issuer URL</label>
+                        <input type="url" id="oidc-issuer-url-input" placeholder="https://ha.example.com/oidc">
+                    </div>
+                    <div class="form-group">
+                        <label>Client ID</label>
+                        <input type="text" id="oidc-client-id-input" placeholder="shielddns">
+                    </div>
+                    <div class="form-group">
+                        <label>Client Secret (Optional for PKCE)</label>
+                        <input type="password" id="oidc-client-secret-input" placeholder="Leave blank to keep existing secret">
+                    </div>
+                    <div class="form-group">
+                        <label>Redirect URI Override (Optional)</label>
+                        <input type="url" id="oidc-redirect-uri-input" placeholder="https://dns.example.com/api/auth/oidc/callback">
+                    </div>
+                    <div class="form-group">
+                        <label>Allowed OIDC Users (Optional)</label>
+                        <p class="help">Comma-separated list of allowed usernames/subjects (e.g. <code>Fabian</code>). Leave empty to allow any valid OIDC user.</p>
+                        <input type="text" id="oidc-allowed-users-input" placeholder="Fabian">
+                    </div>
+                    <div class="form-group">
+                        <label>OIDC User Mapping</label>
+                        <p class="help">Comma-separated mapping from OIDC claim to local user (e.g. <code>fabian=Fabian</code>).</p>
+                        <input type="text" id="oidc-user-mapping-input" placeholder="fabian=Fabian">
+                    </div>
+                </div>
+
+                <div class="settings-section" data-category="access">
+                    <h2>Security 🔐</h2>
+                    <form id="password-form">
+                        <div class="form-group">
+                            <label>Current Password</label>
+                            <input type="password" id="current-password" required>
+                        </div>
+                        <div class="form-group">
+                            <label>New Password (min 12 chars)</label>
+                            <input type="password" id="new-password" required minlength="12">
+                        </div>
+                        <button type="submit" class="btn secondary">Update Password</button>
+                    </form>
+                </div>
+
+                <div class="settings-section" data-category="access">
+                    <h2>Multi-Factor Authentication (MFA) 🛡️</h2>
+                    <p class="help">Add an extra layer of security to your account using TOTP (Authenticator App) or Passkeys (biometrics, security key, or device PIN).</p>
+
+                    <div id="mfa-status-container" style="margin-top: 15px; padding: 15px; background: rgba(255,255,255,0.03); border-radius: 8px; border: 1px solid var(--border);">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <span style="font-weight: 600;">Status: </span>
+                                <span id="mfa-status-badge" class="badge">Checking...</span>
+                            </div>
+                            <button type="button" id="mfa-toggle-btn" class="btn btn-sm secondary">Set Up MFA</button>
+                        </div>
+                    </div>
+
+                    <div id="mfa-setup-area" class="hidden" style="margin-top: 20px; padding: 20px; border: 1px dashed var(--accent); border-radius: 8px;">
+                        <div id="mfa-totp-setup" class="hidden">
+                            <h3>Set Up Authenticator App</h3>
+                            <p class="help">Scan this QR code with your authenticator app (like Authy, Google Authenticator, or Bitwarden).</p>
+                            <div style="display: flex; justify-content: center; margin: 20px 0;">
+                                <img id="mfa-qr-code" alt="QR code for setting up multi-factor authentication" style="background: white; padding: 10px; border-radius: 8px; max-width: 200px;">
+                            </div>
+                            <div id="mfa-secret-container" class="hidden" style="text-align: center; margin-bottom: 20px; padding: 15px; background: rgba(0,0,0,0.1); border-radius: 8px; border: 1px solid var(--border);">
+                                <p class="help" style="margin-bottom: 8px;">Cannot scan? Enter this code manually:</p>
+                                <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+                                    <code id="mfa-secret-value" style="font-size: 1.1rem; font-weight: 700; color: var(--accent); letter-spacing: 1px; font-family: monospace;"></code>
+                                    <button type="button" class="btn btn-sm secondary" onclick="copyText('mfa-secret-value')" title="Copy Secret"><i class="fas fa-copy"></i></button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Device Name (e.g. My iPhone)</label>
+                                <input type="text" id="mfa-setup-totp-name" placeholder="Friendly Name">
+                            </div>
+                            <div class="form-group">
+                                <label>Verification Code</label>
+                                <input type="text" id="mfa-setup-verify-code" placeholder="6-digit code">
+                            </div>
+                            <div class="modal-actions">
+                                <button type="button" class="btn secondary" id="mfa-cancel-setup">Cancel</button>
+                                <button type="button" class="btn primary" id="mfa-complete-setup">Verify & Add</button>
+                            </div>
+                        </div>
+
+                        <div id="mfa-manage-area" class="hidden">
+                            <h3>Authenticator Apps (TOTP)</h3>
+                            <div id="mfa-totp-list" class="help" style="margin-bottom: 20px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 4px;">No apps registered.</div>
+
+                            <h3>Security Keys & Passkeys</h3>
+                            <div id="mfa-passkey-list" class="help" style="margin-bottom: 15px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 4px;">No passkeys registered.</div>
+
+                            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                                <button type="button" id="mfa-add-totp-btn" class="btn btn-sm secondary"><i class="fas fa-plus"></i> Add App</button>
+                                <button type="button" id="mfa-add-passkey-btn" class="btn btn-sm secondary"><i class="fas fa-plus"></i> Add Passkey</button>
+                            </div>
+
+                            <div style="margin-top: 35px; padding-top: 15px; border-top: 1px solid var(--border);">
+                                <button type="button" id="mfa-disable-all-btn" class="btn btn-sm danger">Disable All MFA</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section" data-category="cluster" id="cluster-settings-section">
+                    <h2>Cluster & Federation 🌐</h2>
+                    <p class="help">Synchronize configuration across multiple ShieldDNS instances (e.g. primary cloud resolver + secondary local network appliance with failover).</p>
+
+                    <!-- Offline Warning Alert -->
+                    <div id="cluster-warning-banner" class="hidden" style="background: rgba(239, 68, 68, 0.15); border: 1px solid var(--danger); border-radius: 6px; padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px;">
+                        <i class="fas fa-exclamation-triangle" style="color: var(--danger); font-size: 1.2rem;"></i>
+                        <div>
+                            <strong style="color: var(--danger);">Connection to Primary Node Lost</strong>
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);" id="cluster-warning-msg">Last known configuration and cached admin credentials remain active as fallback.</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Cluster Role</label>
+                        <select id="cluster-role-select" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                            <option value="standalone">Standalone (Single Server)</option>
+                            <option value="primary">Primary (Central Configuration Master)</option>
+                            <option value="replica">Secondary / Replica (Synchronized with Primary)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Cluster Node Name</label>
+                        <input type="text" id="cluster-node-name-input" placeholder="e.g. Primary Cloud DNS, Home Assistant LAN, Secondary Backup" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                        <p class="help">Human-readable label for this server in query logs and cluster overviews.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Environment Profile</label>
+                        <select id="cluster-inst-type-select" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                            <option value="private">Private / Local Network (LAN appliance, higher rate headroom, local rebinding protection)</option>
+                            <option value="public">Public Internet Node (Cloud server / VPS, strict rate limits, aggressive threat blocking, full mobile profiles)</option>
+                            <option value="hybrid">Hybrid Node (External node handling public DoH/DoT queries and acting as high-availability failover for local networks)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-with-info">
+                            <label>Cluster Query Log Replication</label>
+                            <i class="fas fa-info-circle info-icon" data-tooltip="Control how DNS query logs are aggregated across cluster members."></i>
+                        </div>
+                        <select id="cluster-log-sharing-select" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                            <option value="local_only">Local Only (Each node stores and displays only its own queries)</option>
+                            <option value="push_to_primary">Forward to Primary (Replicas send queries to Primary; Primary has unified cluster overview)</option>
+                            <option value="full_sync">Full Sync (Both Primary and Replicas synchronize and share all query traffic)</option>
+                        </select>
+                        <p class="help">Control how DNS query logs are aggregated across cluster members.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-with-info">
+                            <label>Replica Data Retention (Days)</label>
+                            <i class="fas fa-info-circle info-icon" data-tooltip="Shorter query log retention applied automatically on replica nodes (e.g. Home Assistant OS) to minimize SD/SSD wear and DB size. Default: 3."></i>
+                        </div>
+                        <input type="number" id="replica-retention-input" min="1" max="365" value="3">
+                    </div>
+
+                    <div class="form-group checkbox-group">
+                        <div class="checkbox-text">
+                            <div class="label-with-info">
+                                <label>Enforce Geo-Blocking on Replicas</label>
+                                <i class="fas fa-info-circle info-icon" data-tooltip="When OFF, private LAN/Tailnet replica nodes skip downloading and compiling external country CIDR blocks. Default: OFF."></i>
+                            </div>
+                            <p class="help">Disable on LAN/HA replicas to avoid unnecessary ipdeny CIDR downloads and Geo-ACL overhead.</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="geo-block-on-replicas-check">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Cloudflare Worker Dispatcher Domain</label>
+                        <input type="text" id="cluster-worker-domain-input" placeholder="e.g. worker.domain.com" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                        <p class="help">Optional DNS hostname for a Cloudflare Worker edge distributor. When set, this hostname is presented in setup profiles and trusted for cluster dispatching.</p>
+                        
+                        <div class="alert info" style="margin-top: 10px; padding: 10px 12px; background: rgba(59, 130, 246, 0.08); border-left: 3px solid #3b82f6; border-radius: 4px; font-size: 0.82rem; line-height: 1.4;">
+                            <strong style="color: var(--text-primary); display: block; margin-bottom: 4px;">
+                                <i class="fas fa-info-circle" style="color: #3b82f6;"></i> Protocol Capabilities & Redundancy Scope:
+                            </strong>
+                            <span style="color: #10b981; font-weight: 600;">✅ DoH / DoH3 (Port 443):</span> Full Worker routing, active failover, and Geo-steering.<br>
+                            <span style="color: #f59e0b; font-weight: 600;">ℹ️ DoT / DoQ / Plain DNS (Port 853 / 53):</span> Cloudflare Workers only proxy HTTP/HTTPS. For DoT/DoQ/UDP failover, configure dual A/AAAA DNS records for your domain so client resolvers automatically fallback between nodes.
+                        </div>
+
+                        <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button type="button" class="btn secondary" id="cluster-worker-generate-btn" style="font-size: 0.85rem; padding: 6px 12px;">
+                                <i class="fab fa-cloudflare" style="color: #f38020; margin-right: 6px;"></i>Generate Prefilled Worker Script
+                            </button>
+                            <a href="https://github.com/FaserF/ShieldDNS/blob/main/tools/cloudflare_worker_template.js" target="_blank" rel="noopener noreferrer" class="btn secondary" style="font-size: 0.85rem; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center;">
+                                <i class="fab fa-github" style="margin-right: 6px;"></i>View Template on GitHub
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Primary Node View: Replicas list & connect instructions -->
+                    <div id="cluster-primary-panel" class="hidden" style="margin-top: 20px; padding: 16px; background: rgba(0,0,0,0.15); border: 1px solid var(--border); border-radius: 6px;">
+                        <h3>Connected Replicas</h3>
+                        <p class="help">To connect a secondary instance, create an API Token under "Access & Security" with admin permissions and enter it in the replica's setup or cluster settings.</p>
+                        <div id="cluster-replicas-list" style="margin-top: 12px;">
+                            <div class="help">No replicas connected yet.</div>
+                        </div>
+                    </div>
+
+                    <!-- Replica Node View: Primary URL, Sync button & Status -->
+                    <div id="cluster-replica-panel" class="hidden" style="margin-top: 20px; padding: 16px; background: rgba(0,0,0,0.15); border: 1px solid var(--border); border-radius: 6px;">
+                        <h3>Primary Server Connection</h3>
+                        <div class="form-group">
+                            <label>Primary ShieldDNS URL</label>
+                            <input type="text" id="cluster-primary-url-input" placeholder="https://dns.example.com">
+                        </div>
+                        <div class="form-group">
+                            <label>Primary API Token</label>
+                            <input type="password" id="cluster-primary-token-input" placeholder="Leave empty to keep existing token">
+                        </div>
+                        <div class="form-group checkbox-group" style="margin-bottom: 12px;">
+                            <input type="checkbox" id="cluster-failover-check">
+                            <label for="cluster-failover-check">Use Primary as Upstream DNS Resolver (Failover Resolver)</label>
+                        </div>
+                        <div class="form-group">
+                            <label>Automatic Sync Interval</label>
+                            <select id="cluster-sync-interval" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                                <option value="0">Manual Only (Only when requested via button or on startup)</option>
+                                <option value="60">Every 1 Hour</option>
+                                <option value="360">Every 6 Hours</option>
+                                <option value="1440">Daily (24 Hours)</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; gap: 10px; margin-top: 15px; align-items: center;">
+                            <button type="button" class="btn primary" id="cluster-manual-sync-btn"><i class="fas fa-sync-alt"></i> Sync Now from Primary</button>
+                            <button type="button" class="btn secondary" id="cluster-leave-btn">Disconnect from Cluster</button>
+                            <span id="cluster-sync-status" class="help" style="margin-left: 10px;"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section" data-category="cluster">
+                    <h2>Cluster Maintenance &amp; Node Comparison 🛠️</h2>
+                    <div class="form-group checkbox-group">
+                        <input type="checkbox" id="cluster-maintenance-toggle">
+                        <label for="cluster-maintenance-toggle">Enable Maintenance Mode (/api/health returns 503 while DNS keeps serving)</label>
+                    </div>
+                    <div class="form-group">
+                        <label>Maintenance Reason</label>
+                        <input type="text" id="cluster-maintenance-reason" placeholder="e.g. OS patching or kernel upgrade">
+                    </div>
+                    <button type="button" class="btn primary" onclick="saveClusterMaintenance()">Save Maintenance State</button>
+
+                    <div class="card-body overflow-x" style="margin-top: 20px;">
+                        <table class="query-table">
+                            <thead>
+                                <tr>
+                                    <th>Node</th>
+                                    <th>Role</th>
+                                    <th>Queries</th>
+                                    <th>Blocked %</th>
+                                    <th>Cache Hit %</th>
+                                    <th>Avg Latency</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cluster-compare-tbody">
+                                <tr><td colspan="7" class="help">Loading node comparison...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="settings-section" data-category="integrations">
+                    <h2>Webhooks, SIEM &amp; OpenTelemetry (OTLP) 📡</h2>
+                    <div class="form-group checkbox-group">
+                        <input type="checkbox" id="webhook-enabled-check">
+                        <label for="webhook-enabled-check">Enable Security &amp; Abuse Webhook</label>
+                    </div>
+                    <div class="form-group">
+                        <label>Webhook Target URL</label>
+                        <input type="text" id="webhook-url-input" placeholder="https://siem.example.com/hook">
+                    </div>
+                    <div class="form-group">
+                        <label>OTLP/HTTP Metrics Endpoint</label>
+                        <input type="text" id="otlp-endpoint-input" placeholder="http://otel-collector:4318">
+                    </div>
+                    <button type="button" class="btn primary" onclick="saveWebhookAndOTLP()">Save Telemetry &amp; Webhook Settings</button>
+                </div>
+
+{{end}}

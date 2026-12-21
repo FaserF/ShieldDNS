@@ -13,6 +13,7 @@ const ASSETS = [
     'css/base.css',
     'css/layout.css',
     'css/components.css',
+    'css/components_features.css',
     'css/widgets.css',
     'css/tables.css',
     'css/utilities.css',
@@ -40,7 +41,11 @@ const ASSETS = [
     'js/ui/renderers.js',
     'js/ui/renderers_details.js',
     'js/ui/renderers_system.js',
+    'js/ui/renderers_widgets.js',
+    'js/ui/renderers_config.js',
+    'js/ui/renderers_replica_locks.js',
     'js/ui/events.js',
+    'js/ui/events_rules.js',
     'js/ui/events_settings.js',
     'js/ui/events_mfa.js',
     'js/ui/events_backup.js',
@@ -48,9 +53,11 @@ const ASSETS = [
     'js/ui/events_geo.js',
     'js/ui/cluster.js',
     'js/ui/modals.js',
+    'js/ui/window_hooks.js',
     'js/ui/activity.js',
     'js/core/state.js',
     'js/core/auth.js',
+    'js/core/auth_setup.js',
     'js/core/navigation.js'
 ];
 
