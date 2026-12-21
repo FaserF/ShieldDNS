@@ -19,6 +19,7 @@
                 <form id="settings-form" novalidate onsubmit="event.preventDefault(); window.saveShieldSettings ? window.saveShieldSettings() : null;">
 
                     {{template "settings_main" .}}
+                    {{template "settings_ai_cluster" .}}
                     {{template "settings_advanced" .}}
                 </form>
 

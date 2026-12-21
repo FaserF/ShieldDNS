@@ -191,23 +191,20 @@ func fetchListContent(list *List, isAllowlist bool, useCache bool, cacheOnly boo
 		return res, nil
 	}
 
-	if strings.Contains(list.URL, "raw.githubusercontent.com/FaserF/ShieldDNS/") {
-		parts := strings.Split(list.URL, "/official/")
-		if len(parts) == 2 {
-			switch parts[1] {
-			case "allowlists/default.txt", "blocklists/default.txt", "blocklists/anti-adblock.txt", "blocklists/search-ads-hybrid.txt":
-				if file, err := openLocalOfficialFile(parts[1]); err == nil {
-					if info, sErr := file.Stat(); sErr == nil {
-						res.RemoteUpdatedAt = info.ModTime()
-					} else {
-						res.RemoteUpdatedAt = time.Now()
-					}
-					res.Reader = file
-					res.CacheStatus = "local"
-					return res, nil
-				}
-			}
+	// Identify bundled official ShieldDNS list path for offline/error fallback (remote-first keeps nodes in sync).
+	localOfficialRel := resolveOfficialListRelPath(list.URL)
+	tryLocalOfficial := func() bool {
+		if localOfficialRel == "" {
+			return false
 		}
+		file, modTime, err := openOfficialListFallback(localOfficialRel)
+		if err != nil {
+			return false
+		}
+		res.RemoteUpdatedAt = modTime
+		res.Reader = file
+		res.CacheStatus = "local_fallback"
+		return true
 	}
 
 	if !testMode && !isValidListURL(list.URL) {
@@ -230,6 +227,9 @@ func fetchListContent(list *List, isAllowlist bool, useCache bool, cacheOnly boo
 					res.CacheStatus = "cache_boot"
 					return res, nil
 				}
+			}
+			if tryLocalOfficial() {
+				return res, nil
 			}
 			return nil, fmt.Errorf("no cached copy for %s", list.Name)
 		}
@@ -258,6 +258,10 @@ func fetchListContent(list *List, isAllowlist bool, useCache bool, cacheOnly boo
 				res.CacheStatus = "cached_fallback"
 				return res, nil
 			}
+		}
+		if tryLocalOfficial() {
+			slog.Warn("Using bundled official list after network fetch failure", "name", list.Name, "error", err)
+			return res, nil
 		}
 		return nil, err
 	}
@@ -288,6 +292,10 @@ func fetchListContent(list *List, isAllowlist bool, useCache bool, cacheOnly boo
 				return res, nil
 			}
 		}
+		if tryLocalOfficial() {
+			slog.Warn("Using bundled official list after HTTP error", "name", list.Name, "status", resp.StatusCode)
+			return res, nil
+		}
 		return nil, fmt.Errorf("unexpected HTTP status %d", resp.StatusCode)
 	}
 
@@ -312,6 +320,10 @@ func fetchListContent(list *List, isAllowlist bool, useCache bool, cacheOnly boo
 				res.CacheStatus = "cached_fallback"
 				return res, nil
 			}
+		}
+		if tryLocalOfficial() {
+			slog.Warn("Using bundled official list after network fetch failure", "name", list.Name, "error", err)
+			return res, nil
 		}
 		return nil, err
 	}

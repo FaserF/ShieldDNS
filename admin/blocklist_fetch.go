@@ -7,33 +7,14 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 )
 
 // openLocalOfficialFile attempts to open a bundled official blocklist/allowlist from local filesystem paths.
 func openLocalOfficialFile(relPath string) (*os.File, error) {
-	if strings.Contains(relPath, "..") || strings.Contains(relPath, "\\") {
-		return nil, os.ErrNotExist
-	}
-	var safeRel string
-	switch relPath {
-	case "allowlists/default.txt":
-		safeRel = "allowlists/default.txt"
-	case "blocklists/default.txt":
-		safeRel = "blocklists/default.txt"
-	case "blocklists/search-ads-hybrid.txt":
-		safeRel = "blocklists/search-ads-hybrid.txt"
-	default:
-		return nil, os.ErrNotExist
-	}
-	for _, base := range []string{"official", "/official", "/app/official"} {
-		if f, err := os.Open(filepath.Join(base, safeRel)); err == nil {
-			return f, nil
-		}
-	}
-	return nil, os.ErrNotExist
+	f, _, err := openOfficialListFallback(relPath)
+	return f, err
 }
 
 // createSafeBlocklistClient returns an HTTP client with custom dialer that verifies

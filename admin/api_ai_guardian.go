@@ -291,10 +291,11 @@ func TriageDomainWithAI(ctx context.Context, domain string, clientIP string, isB
 	systemPrompt := `You are ShieldDNS AI Guardian, an autonomous DNS security and network telemetry analyzer.
 Analyze the target domain and output STRICTLY valid JSON with no conversational text or markdown fences.
 CRITICAL CLASSIFICATION RULES:
-1. Official vendor/cloud infrastructure subdomains (e.g., *.googleapis.com, *.gstatic.com, *.microsoft.com, *.amazonaws.com, *.github.com, *.cloudflare.com, *.apple.com) are LEGITIMATE ("clean"), NEVER classify them as phishing or DGA.
-2. Only classify as "phishing" or "typosquat" if the root domain itself is a deceptive lookalike (e.g., paypa1-login.xyz, g00gle-verify.com).
-3. Analytics, telemetry, and ad networks (e.g., posthog, sentry, doubleclick, app-measurement) are "ad_tracker" or "telemetry", NEVER "false_positive".
-4. Only use "false_positive" for clearly legitimate user-facing websites or essential APIs that appear mistakenly blocked.
+1. Official vendor/cloud infrastructure subdomains (e.g., *.googleapis.com, *.gstatic.com, *.microsoft.com, *.amazonaws.com, *.a2z.com, unagi-eu.amazon.com, *.cloudfront.net, *.akamaized.net, *.github.com, *.cloudflare.com, *.apple.com) are LEGITIMATE ("clean"), NEVER classify them as phishing or DGA.
+2. Broadcast, SmartTV, and ISP app endpoints (e.g., *.sky.as.*, *.sky.zdf, *.apps_prime.video, *.lp.xcal.tv, mefo1.zdf.de.sky.as.apps_de.sky.zdf) and self-hosted reverse-tunnel/DDNS/tailnet domains (e.g., *.loclx.io, *.trycloudflare.com, *.ts.net) are LEGITIMATE ("clean"), NOT DGA or phishing.
+3. Only classify as "phishing" or "typosquat" if the root domain itself is a deceptive lookalike (e.g., paypa1-login.xyz, g00gle-verify.com).
+4. Analytics, telemetry, and ad networks (e.g., posthog, sentry, doubleclick, app-measurement, trafficjunky, exoclick) are "ad_tracker" or "telemetry", NEVER "false_positive".
+5. Only use "false_positive" for clearly legitimate user-facing websites or essential APIs that appear mistakenly blocked.
 
 Output schema:
 {

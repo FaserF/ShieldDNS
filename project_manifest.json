@@ -53,407 +53,407 @@
     "frontend_js_endpoints": [
       {
         "name": "stats",
-        "route": "/api/api/stats"
+        "route": "/api/stats"
       },
       {
         "name": "history",
-        "route": "/api/api/history"
+        "route": "/api/history"
       },
       {
         "name": "statsHistory",
-        "route": "/api/api/stats/history"
+        "route": "/api/stats/history"
       },
       {
         "name": "config",
-        "route": "/api/api/config"
+        "route": "/api/config"
       },
       {
         "name": "queries",
-        "route": "/api/api/queries"
+        "route": "/api/queries"
       },
       {
         "name": "search",
-        "route": "/api/api/search"
+        "route": "/api/search"
       },
       {
         "name": "events",
-        "route": "/api/api/events"
+        "route": "/api/events"
       },
       {
         "name": "tokens",
-        "route": "/api/api/tokens"
+        "route": "/api/tokens"
       },
       {
         "name": "createToken",
-        "route": "/api/api/tokens/create"
+        "route": "/api/tokens/create"
       },
       {
         "name": "updateToken",
-        "route": "/api/api/tokens/update"
+        "route": "/api/tokens/update"
       },
       {
         "name": "deleteToken",
-        "route": "/api/api/tokens/delete"
+        "route": "/api/tokens/delete"
       },
       {
         "name": "presets",
-        "route": "/api/api/presets"
+        "route": "/api/presets"
       },
       {
         "name": "allowlistPresets",
-        "route": "/api/api/presets/allow"
+        "route": "/api/presets/allow"
       },
       {
         "name": "countries",
-        "route": "/api/api/countries"
+        "route": "/api/countries"
       },
       {
         "name": "authStatus",
-        "route": "/api/api/auth-status"
+        "route": "/api/auth-status"
       },
       {
         "name": "topBlocked",
-        "route": "/api/api/top-blocked"
+        "route": "/api/top-blocked"
       },
       {
         "name": "topClients",
-        "route": "/api/api/top-clients"
+        "route": "/api/top-clients"
       },
       {
         "name": "diagnostics",
-        "route": "/api/api/diagnostics"
+        "route": "/api/diagnostics"
       },
       {
         "name": "systemLogs",
-        "route": "/api/api/system-logs"
+        "route": "/api/system-logs"
       },
       {
         "name": "refresh",
-        "route": "/api/api/refresh"
+        "route": "/api/refresh"
       },
       {
         "name": "toggleFiltering",
-        "route": "/api/api/filtering/toggle"
+        "route": "/api/filtering/toggle"
       },
       {
         "name": "addRule",
-        "route": "/api/api/rules/add"
+        "route": "/api/rules/add"
       },
       {
         "name": "removeRule",
-        "route": "/api/api/rules/remove"
+        "route": "/api/rules/remove"
       },
       {
         "name": "fullReload",
-        "route": "/api/api/system/full-reload"
+        "route": "/api/system/full-reload"
       },
       {
         "name": "reset",
-        "route": "/api/api/reset"
+        "route": "/api/reset"
       },
       {
         "name": "resetLists",
-        "route": "/api/api/config/reset-lists"
+        "route": "/api/config/reset-lists"
       },
       {
         "name": "memoryCapacity",
-        "route": "/api/api/memory/capacity"
+        "route": "/api/memory/capacity"
       },
       {
         "name": "restoreShedLists",
-        "route": "/api/api/memory/shedding/restore"
+        "route": "/api/memory/shedding/restore"
       },
       {
         "name": "setListPriority",
-        "route": "/api/api/lists/priority"
+        "route": "/api/lists/priority"
       },
       {
         "name": "clientBlock",
-        "route": "/api/api/client/block"
+        "route": "/api/client/block"
       },
       {
         "name": "clientAlias",
-        "route": "/api/api/client/alias"
+        "route": "/api/client/alias"
       },
       {
         "name": "clientStats",
-        "route": "/api/api/client/stats"
+        "route": "/api/client/stats"
       },
       {
         "name": "clientTopDomains",
-        "route": "/api/api/client/top-domains"
+        "route": "/api/client/top-domains"
       },
       {
         "name": "clientTopBlocked",
-        "route": "/api/api/client/top-blocked"
+        "route": "/api/client/top-blocked"
       },
       {
         "name": "domainStats",
-        "route": "/api/api/domain/stats"
+        "route": "/api/domain/stats"
       },
       {
         "name": "domainClients",
-        "route": "/api/api/domain/clients"
+        "route": "/api/domain/clients"
       },
       {
         "name": "changePassword",
-        "route": "/api/api/change-password"
+        "route": "/api/change-password"
       },
       {
         "name": "backup",
-        "route": "/api/api/backup"
+        "route": "/api/backup"
       },
       {
         "name": "restore",
-        "route": "/api/api/restore"
+        "route": "/api/restore"
       },
       {
         "name": "blockInfo",
-        "route": "/api/api/block-info"
+        "route": "/api/block-info"
       },
       {
         "name": "recheckDiagnostics",
-        "route": "/api/api/diagnostics/recheck"
+        "route": "/api/diagnostics/recheck"
       },
       {
         "name": "ipInfo",
-        "route": "/api/api/ip-info"
+        "route": "/api/ip-info"
       },
       {
         "name": "clients",
-        "route": "/api/api/clients"
+        "route": "/api/clients"
       },
       {
         "name": "blockedClients",
-        "route": "/api/api/config"
+        "route": "/api/config"
       },
       {
         "name": "metrics",
-        "route": "/api/api/metrics"
+        "route": "/api/metrics"
       },
       {
         "name": "exportLogs",
-        "route": "/api/api/export"
+        "route": "/api/export"
       },
       {
         "name": "clearLogs",
-        "route": "/api/api/logs/clear"
+        "route": "/api/logs/clear"
       },
       {
         "name": "filteringStatus",
-        "route": "/api/api/filtering/status"
+        "route": "/api/filtering/status"
       },
       {
         "name": "health",
-        "route": "/api/api/health"
+        "route": "/api/health"
       },
       {
         "name": "highRiskCountries",
-        "route": "/api/api/system/high-risk-countries"
+        "route": "/api/system/high-risk-countries"
       },
       {
         "name": "serverCountry",
-        "route": "/api/api/system/server-country"
+        "route": "/api/system/server-country"
       },
       {
         "name": "login",
-        "route": "/api/api/login"
+        "route": "/api/login"
       },
       {
         "name": "logout",
-        "route": "/api/api/logout"
+        "route": "/api/logout"
       },
       {
         "name": "setup",
-        "route": "/api/api/setup"
+        "route": "/api/setup"
       },
       {
         "name": "mfaChallenge",
-        "route": "/api/api/mfa/challenge"
+        "route": "/api/mfa/challenge"
       },
       {
         "name": "mfaTOTPSetup",
-        "route": "/api/api/mfa/totp/setup"
+        "route": "/api/mfa/totp/setup"
       },
       {
         "name": "mfaTOTPVerify",
-        "route": "/api/api/mfa/totp/verify"
+        "route": "/api/mfa/totp/verify"
       },
       {
         "name": "mfaDisable",
-        "route": "/api/api/mfa/disable"
+        "route": "/api/mfa/disable"
       },
       {
         "name": "mfaDelete",
-        "route": "/api/api/mfa/delete"
+        "route": "/api/mfa/delete"
       },
       {
         "name": "mfaWebAuthnRegisterStart",
-        "route": "/api/api/mfa/webauthn/register/start"
+        "route": "/api/mfa/webauthn/register/start"
       },
       {
         "name": "mfaWebAuthnRegisterFinish",
-        "route": "/api/api/mfa/webauthn/register/finish"
+        "route": "/api/mfa/webauthn/register/finish"
       },
       {
         "name": "mfaWebAuthnLoginStart",
-        "route": "/api/api/mfa/webauthn/login/start"
+        "route": "/api/mfa/webauthn/login/start"
       },
       {
         "name": "mfaWebAuthnLoginFinish",
-        "route": "/api/api/mfa/webauthn/login/finish"
+        "route": "/api/mfa/webauthn/login/finish"
       },
       {
         "name": "checkVersion",
-        "route": "/api/api/system/check-version"
+        "route": "/api/system/check-version"
       },
       {
         "name": "systemUpdate",
-        "route": "/api/api/system/update"
+        "route": "/api/system/update"
       },
       {
         "name": "clusterStatus",
-        "route": "/api/api/cluster/status"
+        "route": "/api/cluster/status"
       },
       {
         "name": "clusterConnectionStatus",
-        "route": "/api/api/cluster/connection-status"
+        "route": "/api/cluster/connection-status"
       },
       {
         "name": "clusterJoin",
-        "route": "/api/api/cluster/join"
+        "route": "/api/cluster/join"
       },
       {
         "name": "clusterSync",
-        "route": "/api/api/cluster/sync"
+        "route": "/api/cluster/sync"
       },
       {
         "name": "clusterLeave",
-        "route": "/api/api/cluster/leave"
+        "route": "/api/cluster/leave"
       },
       {
         "name": "clusterSettings",
-        "route": "/api/api/cluster/settings"
+        "route": "/api/cluster/settings"
       },
       {
         "name": "clusterRevokeReplica",
-        "route": "/api/api/cluster/replicas/revoke"
+        "route": "/api/cluster/replicas/revoke"
       },
       {
         "name": "clusterWorkerScript",
-        "route": "/api/api/cluster/worker-script"
+        "route": "/api/cluster/worker-script"
       },
       {
         "name": "routingRules",
-        "route": "/api/api/routing/rules"
+        "route": "/api/routing/rules"
       },
       {
         "name": "explain",
-        "route": "/api/api/explain"
+        "route": "/api/explain"
       },
       {
         "name": "simulateRule",
-        "route": "/api/api/rules/simulate"
+        "route": "/api/rules/simulate"
       },
       {
         "name": "servicesCatalog",
-        "route": "/api/api/services/catalog"
+        "route": "/api/services/catalog"
       },
       {
         "name": "servicesUpdate",
-        "route": "/api/api/services/update"
+        "route": "/api/services/update"
       },
       {
         "name": "clientIdentities",
-        "route": "/api/api/clients/identities"
+        "route": "/api/clients/identities"
       },
       {
         "name": "clientIdentity",
-        "route": "/api/api/client/identity"
+        "route": "/api/client/identity"
       },
       {
         "name": "anomalies",
-        "route": "/api/api/anomalies"
+        "route": "/api/anomalies"
       },
       {
         "name": "acknowledgeAnomaly",
-        "route": "/api/api/anomalies/acknowledge"
+        "route": "/api/anomalies/acknowledge"
       },
       {
         "name": "muteAnomaly",
-        "route": "/api/api/anomalies/mute"
+        "route": "/api/anomalies/mute"
       },
       {
         "name": "annotations",
-        "route": "/api/api/annotations"
+        "route": "/api/annotations"
       },
       {
         "name": "supportPackage",
-        "route": "/api/api/system/support-package"
+        "route": "/api/system/support-package"
       },
       {
         "name": "agentPlans",
-        "route": "/api/api/agent/plans"
+        "route": "/api/agent/plans"
       },
       {
         "name": "applyAgentPlan",
-        "route": "/api/api/agent/plans/apply"
+        "route": "/api/agent/plans/apply"
       },
       {
         "name": "discardAgentPlan",
-        "route": "/api/api/agent/plans/discard"
+        "route": "/api/agent/plans/discard"
       },
       {
         "name": "groups",
-        "route": "/api/api/groups"
+        "route": "/api/groups"
       },
       {
         "name": "schedules",
-        "route": "/api/api/schedules"
+        "route": "/api/schedules"
       },
       {
         "name": "localRecords",
-        "route": "/api/api/local-records"
+        "route": "/api/local-records"
       },
       {
         "name": "quickRules",
-        "route": "/api/api/quick-rules"
+        "route": "/api/quick-rules"
       },
       {
         "name": "statsFlow",
-        "route": "/api/api/stats/flow"
+        "route": "/api/stats/flow"
       },
       {
         "name": "statsHeatmap",
-        "route": "/api/api/stats/heatmap"
+        "route": "/api/stats/heatmap"
       },
       {
         "name": "statsLatencyHeatmap",
-        "route": "/api/api/stats/latency-heatmap"
+        "route": "/api/stats/latency-heatmap"
       },
       {
         "name": "statsSLO",
-        "route": "/api/api/stats/slo"
+        "route": "/api/stats/slo"
       },
       {
         "name": "clientTimeline",
-        "route": "/api/api/client/timeline"
+        "route": "/api/client/timeline"
       },
       {
         "name": "auditLog",
-        "route": "/api/api/audit"
+        "route": "/api/audit"
       },
       {
         "name": "auditVerify",
-        "route": "/api/api/audit/verify"
+        "route": "/api/audit/verify"
       },
       {
         "name": "clusterMaintenance",
-        "route": "/api/api/cluster/maintenance"
+        "route": "/api/cluster/maintenance"
       },
       {
         "name": "clusterCompare",
-        "route": "/api/api/cluster/compare"
+        "route": "/api/cluster/compare"
       }
     ]
   },

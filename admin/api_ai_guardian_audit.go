@@ -151,8 +151,12 @@ func RunAIGuardianAuditCycle(ctx context.Context) (*AIAuditReport, error) {
 				slog.Debug("Skipping autonomous phishing block for loopback host service query", "domain", cand.Domain, "confidence", verdict.Confidence)
 				continue
 			}
+			effectiveThreshold := threshold
+			if verdict.ThreatType == "dga" && effectiveThreshold < dgaAutoBlockMinConfidence {
+				effectiveThreshold = dgaAutoBlockMinConfidence
+			}
 			report.ThreatsDetected++
-			if autoBlockThreats && verdict.RecommendedAction == "block" && verdict.Confidence >= threshold && !isDomainInSet(cand.Domain, customBlockedMap) && !isDomainInSet(cand.Domain, customAllowedMap) {
+			if autoBlockThreats && verdict.RecommendedAction == "block" && verdict.Confidence >= effectiveThreshold && !isDomainInSet(cand.Domain, customBlockedMap) && !isDomainInSet(cand.Domain, customAllowedMap) {
 				domainsToBlock = append(domainsToBlock, cand.Domain)
 				aiRuleUpdates[cand.Domain] = AIRuleMetadata{
 					Domain:     cand.Domain,
@@ -223,6 +227,7 @@ func RunAIGuardianAuditCycle(ctx context.Context) (*AIAuditReport, error) {
 		}
 
 		for _, d := range domainsToBlock {
+			config.CustomAllowed = removeString(config.CustomAllowed, d)
 			exists := false
 			for _, cb := range config.CustomBlocked {
 				if cb == d {
@@ -237,6 +242,7 @@ func RunAIGuardianAuditCycle(ctx context.Context) (*AIAuditReport, error) {
 		}
 
 		for _, d := range domainsToAllow {
+			config.CustomBlocked = removeString(config.CustomBlocked, d)
 			exists := false
 			for _, ca := range config.CustomAllowed {
 				if ca == d {
@@ -271,38 +277,6 @@ func RunAIGuardianAuditCycle(ctx context.Context) (*AIAuditReport, error) {
 	slog.Info("AI Guardian audit cycle completed", "domains", report.DomainsInspected, "threats", report.ThreatsDetected, "blocked", len(report.AutoBlockedDomains), "duration_ms", report.DurationMs)
 
 	return report, nil
-}
-
-// isLikelyFalsePositiveDGA guards against autonomous AI false-positives on pronounceable
-// subdomains (e.g., blessjelly.loclx.io) and reverse-tunnel/DDNS providers.
-func isLikelyFalsePositiveDGA(domain string, confidence float64) bool {
-	d := strings.ToLower(strings.TrimSpace(domain))
-	parts := strings.Split(d, ".")
-	if len(parts) < 2 {
-		return false
-	}
-
-	label := parts[0]
-	vowels := 0
-	digits := 0
-	for _, r := range label {
-		switch r {
-		case 'a', 'e', 'i', 'o', 'u', 'y':
-			vowels++
-		case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
-			digits++
-		}
-	}
-
-	tunnelSuffixes := []string{".loclx.io", ".trycloudflare.com", ".ngrok-free.app", ".ngrok.io", ".duckdns.org", ".localto.net"}
-	for _, sfx := range tunnelSuffixes {
-		if strings.HasSuffix(d, sfx) && digits <= 2 && vowels >= 2 && confidence < 0.95 {
-			return true
-		}
-	}
-
-	// Pronounceable, digit-free, reasonably short labels are rarely true DGA
-	return digits == 0 && len(label) <= 18 && vowels >= 2 && confidence < 0.92
 }
 
 // isDomainInSet checks whether domain or any of its parent domains is present in the rule map.

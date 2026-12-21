@@ -229,32 +229,25 @@ function initTheme() {
         }
         return theme === 'light' ? 'light' : 'dark';
     };
-    const toggleBtn = getEl('theme-toggle');
-    const updateIcon = (effective) => {
-        if (!toggleBtn) return;
-        const icon = toggleBtn.querySelector('i');
-        if (icon) {
-            icon.className = effective === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
-        }
-    };
-    const apply = (theme) => {
+    const syncBodyClass = (theme) => {
         const effective = resolveEffective(theme);
-        document.documentElement.setAttribute('data-faserf-theme', theme);
-        document.documentElement.setAttribute('data-faserf-eco', 'infra');
         document.body.classList.remove('dark', 'light');
         document.body.classList.add(effective);
-        updateIcon(effective);
+    };
+    const apply = (theme) => {
+        document.documentElement.setAttribute('data-faserf-theme', theme);
+        document.documentElement.setAttribute('data-faserf-eco', 'infra');
+        syncBodyClass(theme);
     };
 
     apply(savedTheme);
 
-    toggleBtn?.addEventListener('click', () => {
-        const isDark = document.body.classList.contains('dark');
-        const newTheme = isDark ? 'light' : 'dark';
-        localStorage.setItem('faserf-theme', newTheme);
-        localStorage.setItem('theme', newTheme);
-        apply(newTheme);
+    // Keep body.dark / body.light reactive when <faserf-theme-switch> updates data-faserf-theme
+    const observer = new MutationObserver(() => {
+        const current = document.documentElement.getAttribute('data-faserf-theme') || 'auto';
+        syncBodyClass(current);
     });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-faserf-theme'] });
 
     const sidebar = document.querySelector('.sidebar');
     const sidebarOverlay = getEl('sidebar-overlay');

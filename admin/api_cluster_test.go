@@ -9,6 +9,27 @@ import (
 	"time"
 )
 
+func TestListsEqualAndPreserveShed(t *testing.T) {
+	url := "https://raw.githubusercontent.com/AdguardTeam/cname-trackers/master/data/combined_disguised_trackers.txt"
+	local := []List{{Name: "CNAME Trackers", URL: url, Enabled: true, EmergencySuspended: true}}
+	remote := []List{{Name: "CNAME Trackers", URL: url, Enabled: true, EmergencySuspended: false}}
+
+	if !listsEqual(local, remote) {
+		t.Fatal("expected listsEqual to ignore local EmergencySuspended state")
+	}
+
+	merged, hasSuspended, shed := mergeClusterListsPreservingShed(local, remote, []string{url})
+	if !hasSuspended {
+		t.Fatal("expected hasSuspended=true")
+	}
+	if !merged[0].EmergencySuspended {
+		t.Fatal("expected merged list to preserve EmergencySuspended=true")
+	}
+	if len(shed) != 1 || shed[0] != url {
+		t.Fatalf("expected EmergencyShedLists to preserve %q, got %v", url, shed)
+	}
+}
+
 func TestBuildClusterConfigExport_Profiles(t *testing.T) {
 	configLock.Lock()
 	config = Config{

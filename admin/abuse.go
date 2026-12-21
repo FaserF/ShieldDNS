@@ -408,35 +408,6 @@ func isInfrastructureDomain(domain string) bool {
 	return false
 }
 
-// isLikelyFalsePositiveDGALabel filters out legitimate multi-word hyphenated service
-// labels (e.g. cloud endpoints, telemetry relays) and long hex device/session hashes
-// that naturally have high Shannon entropy without being DGA malware domains.
-func isLikelyFalsePositiveDGALabel(label string) bool {
-	l := strings.ToLower(strings.TrimSpace(label))
-	if l == "" {
-		return true
-	}
-	// Multi-segment hyphenated service names (e.g. "ohttp-relay-safebrowsing-android")
-	if strings.Count(l, "-") >= 2 {
-		return true
-	}
-	// Long pure hexadecimal IDs (e.g. AWS IoT/Minerva device hashes, UUID-like tokens)
-	if len(l) >= 32 {
-		allHex := true
-		for i := 0; i < len(l); i++ {
-			c := l[i]
-			if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
-				allHex = false
-				break
-			}
-		}
-		if allHex {
-			return true
-		}
-	}
-	return false
-}
-
 var (
 	publicFloodMu        sync.Mutex
 	publicDomainTimes    = make(map[string][]time.Time)

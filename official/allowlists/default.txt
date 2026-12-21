@@ -91,8 +91,15 @@
 @@||gql.reddit.com^
 
 # AnimeKai Streaming CDNs
-rezeroperfect.run
-media.rezeroperfect.run
-onepace.net
-pixeldrain.net
-pixeldrain.com
+@@||rezeroperfect.run^
+@@||media.rezeroperfect.run^
+@@||onepace.net^
+@@||pixeldrain.net^
+@@||pixeldrain.com^
+
+# Verified Global False Positives (Xiaomi IoT, Netflix, Amazon Prime Video)
+@@||de.ot.io.mi.com^
+@@||de.ots.io.mi.com^
+@@||logs.netflix.com^
+@@||unagi-eu.amazon.com^
+@@||global.wetfs.insights.video.a2z.com^

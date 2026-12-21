@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -96,33 +95,10 @@ func refreshAllMetadata(onlyMissing bool) {
 			defer func() { <-semaphore }()
 
 			// Local fallback check for official ShieldDNS lists
-			useLocal := false
-			var file *os.File
-			var err error
-			if strings.Contains(list.URL, "raw.githubusercontent.com/FaserF/ShieldDNS/") {
-				parts := strings.Split(list.URL, "/official/")
-				if len(parts) == 2 {
-					switch parts[1] {
-					case "allowlists/default.txt":
-						file, err = os.Open("official/allowlists/default.txt")
-						useLocal = true
-					case "blocklists/default.txt":
-						file, err = os.Open("official/blocklists/default.txt")
-						useLocal = true
-					case "blocklists/search-ads-hybrid.txt":
-						file, err = os.Open("official/blocklists/search-ads-hybrid.txt")
-						useLocal = true
-					}
-				}
-			}
-
-			if useLocal {
-				if err == nil {
+			if rel := resolveOfficialListRelPath(list.URL); rel != "" {
+				if file, modTime, err := openOfficialListFallback(rel); err == nil {
 					defer file.Close()
-					list.RemoteUpdatedAt = time.Now()
-					if info, err := file.Stat(); err == nil {
-						list.RemoteUpdatedAt = info.ModTime()
-					}
+					list.RemoteUpdatedAt = modTime
 
 					scanner := bufio.NewScanner(file)
 					count := 0

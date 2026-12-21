@@ -23,7 +23,7 @@
     <!-- All styles are in css/ directory. See style.css for imports. -->
 </head>
 
-<body class="dark">
+<body>
     <div class="mobile-header">
         <button id="sidebar-toggle" class="hamburger">
             <i class="fas fa-bars"></i>
@@ -70,12 +70,9 @@
                 <div class="pulse"></div>
                 <span>CoreDNS Online</span>
             </div>
-            <div class="version-info" style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="version-info" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                 <span>ShieldDNS <a href="#" id="app-version-link" target="_blank" style="color:inherit; text-decoration:none; cursor:pointer; font-weight:bold;"><span id="app-version">v0.0.0</span></a></span>
-                <button id="theme-toggle" class="btn secondary"
-                    style="padding: 4px 8px; font-size: 0.8rem; height: auto;" title="Toggle Theme">
-                    <i class="fas fa-moon"></i>
-                </button>
+                <faserf-theme-switch></faserf-theme-switch>
             </div>
         </aside>
 
