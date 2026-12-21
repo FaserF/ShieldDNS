@@ -1,6 +1,7 @@
 .app-container {
     display: flex;
     height: 100vh;
+    height: 100dvh;
     width: 100%;
     max-width: 100%;
     overflow: hidden;
@@ -11,13 +12,21 @@
 .sidebar {
     width: 260px;
     flex-shrink: 0;
+    height: 100%;
+    max-height: 100dvh;
+    min-height: 0;
     background-color: var(--sidebar-bg);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     padding: 24px;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
     z-index: 100;
 }
 
@@ -25,6 +34,7 @@
     display: flex;
     align-items: center;
     gap: 14px;
+    flex-shrink: 0;
     font-weight: 700;
     font-size: 1.4rem;
     margin-bottom: 40px;
@@ -44,7 +54,13 @@
 }
 
 nav {
-    flex-grow: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-right: 4px;
 }
 
 .nav-item {

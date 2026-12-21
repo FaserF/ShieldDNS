@@ -67,6 +67,11 @@
         top: 0;
         left: -280px;
         height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
         z-index: 1100;
         transition: left 0.3s ease;
         box-shadow: 10px 0 30px rgba(0,0,0,0.5);
