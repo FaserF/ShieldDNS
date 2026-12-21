@@ -48,6 +48,7 @@ def render_static_html(raw: str, templates: dict[str, str], version: str) -> str
     rendered = rendered.replace("{{.OSVersion}}", "3.21")
     rendered = rendered.replace("../logo.png", "logo.png")
     rendered = rendered.replace("../favicon.ico", "favicon.ico")
+    rendered = rendered.replace("../vendor/", "vendor/")
     return rendered
 
 
@@ -59,6 +60,10 @@ def build_demo_bundle(out_dir: Path, version: str = "demo-v1") -> None:
         src = WWW_ROOT / asset
         if src.exists():
             shutil.copy2(src, out_dir / asset)
+
+    vendor_src = WWW_ROOT / "vendor"
+    if vendor_src.exists():
+        shutil.copytree(vendor_src, out_dir / "vendor", dirs_exist_ok=True)
 
     templates = load_named_templates()
     index_path = out_dir / "index.html"
