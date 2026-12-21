@@ -89,3 +89,16 @@ jobs:
       custom_message: ${{ github.event_name == 'workflow_dispatch' && inputs.custom_message || '' }}
       post_dev_bump: ${{ github.event_name == 'workflow_dispatch' && inputs.post_dev_bump || 'auto' }}
     secrets: inherit
+
+  docker-build:
+    needs: [release]
+    if: needs.release.result == 'success' && !inputs.draft
+    uses: FaserF/repo-template/.github/workflows/reusable-docker-build.yml@42a840dd489276bef040dbe98743e41b431de2ef # v5
+    with:
+      images: "ghcr.io/faserf/shielddns"
+      version: ${{ needs.release.outputs.version }}
+      release_type: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'stable' }}
+      is_latest: ${{ needs.release.outputs.is_latest == 'true' }}
+      platforms: "linux/amd64,linux/arm64"
+      ref: ${{ needs.release.outputs.tag }}
+    secrets: inherit
