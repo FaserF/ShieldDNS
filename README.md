@@ -30,7 +30,7 @@ ShieldDNS is a lightweight, efficient, and privacy-focused DNS over HTTPS (DoH) 
 
 > Browse the interactive documentation UI at **[https://faserf.github.io/ShieldDNS/](https://faserf.github.io/ShieldDNS/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
 
-[📦 Installation](https://faserf.github.io/ShieldDNS/installation/) · [⚙️ Configuration](https://faserf.github.io/ShieldDNS/configuration/) · [📋 Changelog](https://faserf.github.io/ShieldDNS/changelog/) · [🛡️ Security](https://faserf.github.io/ShieldDNS/security/) · [📄 Cloudflare Worker Failover](https://faserf.github.io/ShieldDNS/cloudflare_worker_failover/) · [📄 Cluster Architecture](https://faserf.github.io/ShieldDNS/cluster_architecture/) · [📄 Getting Started](https://faserf.github.io/ShieldDNS/getting_started/) · [📄 Mobile Setup Help](https://faserf.github.io/ShieldDNS/mobile_setup_help/)
+[📦 Installation](https://faserf.github.io/ShieldDNS/installation/) · [⚙️ Configuration](https://faserf.github.io/ShieldDNS/configuration/) · [📋 Changelog](https://faserf.github.io/ShieldDNS/changelog/) · [🛡️ Security](https://faserf.github.io/ShieldDNS/security/) · [📄 Admin And Clients](https://faserf.github.io/ShieldDNS/admin_and_clients/) · [📄 Architecture And Comparison](https://faserf.github.io/ShieldDNS/architecture_and_comparison/) · [📄 Cloudflare Worker Failover](https://faserf.github.io/ShieldDNS/cloudflare_worker_failover/) · [📄 Cluster Architecture](https://faserf.github.io/ShieldDNS/cluster_architecture/)
 <!-- readme:docs-end -->
 
 <!-- readme:custom-start -->
