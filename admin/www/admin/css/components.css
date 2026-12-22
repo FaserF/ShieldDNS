@@ -94,7 +94,7 @@
 
 #mfa-challenge-code {
     letter-spacing: 0.6rem;
-    font-family: Inter, monospace;
+    font-family: var(--faserf-font-mono, "IBM Plex Mono", ui-monospace, monospace);
     font-size: 1.5rem;
     font-weight: 700;
     text-align: center;
@@ -278,7 +278,7 @@ input:checked + .slider:before {
 /* MFA Specific Styles */
 #mfa-view .form-group input {
     letter-spacing: 0.5rem;
-    font-family: Inter, monospace;
+    font-family: var(--faserf-font-mono, "IBM Plex Mono", ui-monospace, monospace);
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
