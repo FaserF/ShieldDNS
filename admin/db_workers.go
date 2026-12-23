@@ -222,6 +222,18 @@ func startLogWorker(ctx context.Context) {
 	}()
 }
 
+func isTransientDBConnError(err error) bool {
+	if err == nil {
+		return false
+	}
+	errStr := strings.ToLower(err.Error())
+	return strings.Contains(errStr, "57p03") ||
+		strings.Contains(errStr, "connection refused") ||
+		strings.Contains(errStr, "bad connection") ||
+		strings.Contains(errStr, "invalid connection") ||
+		strings.Contains(errStr, "unexpected eof")
+}
+
 func flushLogs(queries []Query) {
 	if db == nil || len(queries) == 0 {
 		return
@@ -233,8 +245,7 @@ func flushLogs(queries []Query) {
 
 	tx, err := db.Begin()
 	if err != nil {
-		errStr := err.Error()
-		if strings.Contains(errStr, "57P03") || strings.Contains(errStr, "connection refused") || strings.Contains(errStr, "bad connection") {
+		if isTransientDBConnError(err) {
 			slog.Warn("Database temporarily unavailable for log flush", "error", err)
 		} else {
 			slog.Error("Error starting log transaction", "error", err)
@@ -272,12 +283,20 @@ func flushLogs(queries []Query) {
 
 		_, err = tx.Exec(formatQuery(query), valueArgs...)
 		if err != nil {
+			if isTransientDBConnError(err) {
+				slog.Warn("Database connection lost during log batch flush; aborting batch", "error", err)
+				return
+			}
 			slog.Error("Error executing log batch statement", "error", err)
 		}
 	}
 
 	if err := tx.Commit(); err != nil {
-		slog.Error("Error committing log transaction", "error", err)
+		if isTransientDBConnError(err) {
+			slog.Warn("Database connection lost committing log transaction", "error", err)
+		} else {
+			slog.Error("Error committing log transaction", "error", err)
+		}
 	} else {
 		lastLogFlushSeq.Add(1)
 	}
