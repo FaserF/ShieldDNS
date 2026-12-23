@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "@faserf/tokens": "^8.0.0"
+    "@faserf/tokens": "^8.2.0",
+    "@faserf/ui-core": "^8.2.0"
   }
 }

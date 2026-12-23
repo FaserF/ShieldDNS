@@ -69,3 +69,8 @@ patch_all.diff
 .env.local
 *.pem
 *.key
+
+# @faserf/* UI assets populated in Dockerfile/CI ui-assets stage
+admin/www/vendor/faserf/*.css
+admin/www/vendor/faserf/*.js
+admin/www/vendor/faserf/fonts/

@@ -1,11 +1,24 @@
 # Stage 1: Get CoreDNS binary
 FROM coredns/coredns:1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26 AS binary
 
+# Stage 1b: Fetch @faserf/* design system assets from GitHub Packages
+FROM --platform=$BUILDPLATFORM node:26-alpine AS ui-assets
+WORKDIR /ui
+COPY admin/www/package.json admin/www/.npmrc ./
+RUN --mount=type=secret,id=NODE_AUTH_TOKEN \
+    NODE_AUTH_TOKEN="$(cat /run/secrets/NODE_AUTH_TOKEN 2>/dev/null || true)" \
+    npm install --no-audit --no-fund && \
+    mkdir -p /out/vendor/faserf/fonts && \
+    cp node_modules/@faserf/tokens/faserf-tokens.css node_modules/@faserf/tokens/faserf-themes.css node_modules/@faserf/tokens/faserf-base.css /out/vendor/faserf/ && \
+    cp -r node_modules/@faserf/tokens/fonts/* /out/vendor/faserf/fonts/ && \
+    cp node_modules/@faserf/ui-core/dist/ui-core.css node_modules/@faserf/ui-core/dist/ui-core.js /out/vendor/faserf/
+
 # Stage 2: Build Admin UI Backend
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS admin-build
 ARG TARGETARCH
 WORKDIR /app
 COPY admin/ .
+COPY --from=ui-assets /out/vendor/faserf/ ./www/vendor/faserf/
 RUN go mod download && go mod tidy
 RUN GOOS=linux GOARCH=$TARGETARCH go build -o shielddns-admin .
 
