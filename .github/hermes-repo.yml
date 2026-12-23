@@ -1,0 +1,4 @@
+line_limit:
+  exclude:
+    - path: admin/api_stats.go
+      reason: Legacy Go stats handler pending modular split (507 lines)
