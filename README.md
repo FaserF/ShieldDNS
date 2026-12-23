@@ -65,7 +65,7 @@ cd ShieldDNS
 
 | Connector | Protocol | Integration |
 | :--- | :--- | :--- |
-| **ShieldDNS** | `auto-discovery` | DNS filtering & status integration |
+| **FaserF Repo Template** | `github-actions` | Standardized CI, releases, security scanning & parity checks |
 
 ## 🛠️ Troubleshooting
 
