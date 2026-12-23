@@ -57,7 +57,15 @@ func getStatsData() Stats {
 	s.CoreDNSVersion = getCoreDNSVersion()
 	s.AlpineVersion = getOSVersion()
 	latest := getLatestVersions()
-	s.LatestVersion = latest.ShieldDNS
+	s.LatestVersion = latest.Latest
+	if s.LatestVersion == "" {
+		s.LatestVersion = latest.ShieldDNS
+	}
+	s.UpdateAvailable = latest.UpdateAvailable
+	s.UpdateSource = latest.Source
+	s.UpdateStale = latest.Stale
+	s.UpdateReleaseURL = latest.ReleaseURL
+	s.UpdateChangelog = latest.Changelog
 	s.LatestCoreDNSVersion = latest.CoreDNS
 	s.LatestAlpineVersion = latest.Alpine
 

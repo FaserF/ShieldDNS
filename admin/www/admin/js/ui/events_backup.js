@@ -206,26 +206,53 @@ export function initBackupEvents(fetchConfig) {
         }
     });
 
+    const renderSafeChangelog = (md) => {
+        const panel = getEl('update-changelog-panel');
+        if (!panel) return;
+        const raw = md || '';
+        let html = helpers.escapeHTML(raw).replace(/\n/g, '<br>');
+        if (window.marked && typeof window.marked.parse === 'function') {
+            const parsed = window.marked.parse(raw, { gfm: true });
+            html = (window.DOMPurify && window.DOMPurify.isSupported)
+                ? window.DOMPurify.sanitize(parsed, { ALLOW_UNKNOWN_PROTOCOLS: false })
+                : helpers.escapeHTML(raw);
+        }
+        panel.innerHTML = html;
+        panel.style.display = raw ? 'block' : 'none';
+    };
+
+    getEl('btn-view-changelog')?.addEventListener('click', (e) => {
+        const panel = getEl('update-changelog-panel');
+        if (!panel) return;
+        if (panel.style.display === 'block') {
+            panel.style.display = 'none';
+            return;
+        }
+        renderSafeChangelog(e.currentTarget?.dataset?.changelog || '');
+    });
+
     getEl('btn-check-updates')?.addEventListener('click', async (e) => {
         const btn = e.target;
         helpers.setBtnLoading(btn, true, 'Checking...');
         try {
             const res = await api.apiFetch(api.endpoints.checkVersion, { method: 'POST' });
-            if (res && res.ShieldDNS) {
+            const latest = res && (res.latest || res.shielddns);
+            if (latest) {
                 helpers.showToast('Version check complete');
                 const latestVer = getEl('update-latest-ver');
                 if (latestVer) {
-                    latestVer.textContent = res.ShieldDNS;
+                    latestVer.textContent = latest + (res.stale ? ' (cached)' : '');
                 }
                 const btnUpdate = getEl('btn-update-now');
                 if (btnUpdate) {
-                    const currentVer = getEl('about-shielddns-ver')?.textContent;
-                    if (currentVer && res.ShieldDNS && currentVer !== res.ShieldDNS) {
-                        btnUpdate.style.display = 'block';
-                    } else {
-                        btnUpdate.style.display = 'none';
-                    }
+                    btnUpdate.style.display = res.update_available ? 'block' : 'none';
                 }
+                const btnLog = getEl('btn-view-changelog');
+                if (btnLog) {
+                    btnLog.style.display = res.changelog ? 'block' : 'none';
+                    btnLog.dataset.changelog = res.changelog || '';
+                }
+                if (res.changelog) renderSafeChangelog(res.changelog);
             } else {
                 helpers.showToast('No version info returned', 'info');
             }
@@ -238,42 +265,31 @@ export function initBackupEvents(fetchConfig) {
 
     getEl('btn-update-now')?.addEventListener('click', async (e) => {
         const btn = e.target;
-        const confirmed = await helpers.showConfirm('Are you sure you want to update ShieldDNS? A full backup will be downloaded first, and then the server will perform the self-update via Docker.', 'Update ShieldDNS', true);
-        if (!confirmed) return;
-
-        helpers.setBtnLoading(btn, true, 'Initiating backup...');
-        
+        helpers.setBtnLoading(btn, true, 'Loading...');
         try {
+            // Optional authenticated backup download via header (no ?token= query param)
             const token = localStorage.getItem('api_token') || '';
-            const backupUrl = `${api.endpoints.backup}?type=full&token=${token}`;
-            
-            const link = document.createElement('a');
-            link.href = backupUrl;
-            link.setAttribute('download', 'shielddns-backup.zip');
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-
-            helpers.showToast('Backup download started. Starting update...', 'info');
-
-            setTimeout(async () => {
-                showActivityOverlay('System Update', 'Applying ShieldDNS update via Docker compose. This may take a minute...');
-                try {
-                    await api.apiFetch(api.endpoints.systemUpdate, { method: 'POST' });
-                    helpers.showToast('Update initiated successfully!', 'success');
-                    
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 15000);
-                } catch (err) {
-                    hideActivityOverlay(false);
-                    helpers.showAlert('Update failed to start: ' + err.message);
-                    helpers.setBtnLoading(btn, false);
+            const info = await api.apiFetch(api.endpoints.systemUpdate, { method: 'POST' });
+            const msg = `${info.message || 'Updates are notify-only.'}\n\n${info.instructions || ''}`;
+            const downloadBackup = await helpers.showConfirm(`${msg}\n\nDownload a full backup ZIP first?`, 'ShieldDNS Update Instructions', false);
+            if (downloadBackup) {
+                const headers = token ? { Authorization: `Bearer ${token}` } : {};
+                const resp = await fetch(`${api.endpoints.backup}?type=full`, { headers, credentials: 'same-origin' });
+                if (resp.ok) {
+                    const blob = await resp.blob();
+                    const objUrl = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = objUrl;
+                    link.setAttribute('download', 'shielddns-backup.zip');
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(objUrl);
                 }
-            }, 1500);
-
+            }
         } catch (err) {
-            helpers.showAlert('Update failed: ' + err.message);
+            helpers.showAlert('Failed to load update instructions: ' + err.message);
+        } finally {
             helpers.setBtnLoading(btn, false);
         }
     });

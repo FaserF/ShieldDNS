@@ -1,25 +1,35 @@
 package main
 
 import (
-	"encoding/json"
-
+	"context"
 	"io"
 	"log/slog"
-
 	"net/http"
 	"os"
 	"os/exec"
-
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/FaserF/repo-template/go/updatecheck"
 )
 
+// VersionInfo represents cached component versions, update availability, and aggregated changelog.
 type VersionInfo struct {
-	ShieldDNS string
-	CoreDNS   string
-	Alpine    string
-	LastCheck time.Time
+	Current         string    `json:"current"`
+	Latest          string    `json:"latest"`
+	ShieldDNS       string    `json:"shielddns"`
+	CoreDNS         string    `json:"coredns"`
+	Alpine          string    `json:"alpine"`
+	UpdateAvailable bool      `json:"update_available"`
+	LastCheck       time.Time `json:"last_check"`
+	Source          string    `json:"source"`
+	Stale           bool      `json:"stale"`
+	Channel         string    `json:"channel"`
+	ReleaseURL      string    `json:"release_url,omitempty"`
+	Changelog       string    `json:"changelog,omitempty"`
+	NextAllowedAt   int64     `json:"next_allowed_at,omitempty"`
 }
 
 var (
@@ -30,11 +40,20 @@ var (
 	alpineVersion  string
 	alpineLock     sync.RWMutex
 
-	// GitHub API ETag and response cache to avoid consuming rate limits
-	githubETags   = make(map[string]string)
-	githubCached  = make(map[string]string)
-	githubCacheMu sync.RWMutex
+	updateCheckerMu sync.Mutex
+	updateChecker   *updatecheck.Checker
 )
+
+func getUpdateChecker() *updatecheck.Checker {
+	updateCheckerMu.Lock()
+	defer updateCheckerMu.Unlock()
+	if updateChecker != nil {
+		return updateChecker
+	}
+	cachePath := filepath.Join(DataDir, "update-cache.json")
+	updateChecker = updatecheck.NewChecker(updatecheck.NewCacheStore(cachePath), "ShieldDNS", Version)
+	return updateChecker
+}
 
 func getCoreDNSVersion() string {
 	coreDNSLock.RLock()
@@ -46,64 +65,41 @@ func getCoreDNSVersion() string {
 
 	coreDNSLock.Lock()
 	defer coreDNSLock.Unlock()
-
-	// Re-check after lock
 	if coreDNSVersion != "" {
 		return coreDNSVersion
 	}
 
-	// Try to get version from binary (both Stdout and Stderr)
 	out, err := exec.Command("coredns", "-version").CombinedOutput()
 	if err != nil {
-		// Try absolute path as fallback
 		out, err = exec.Command("/usr/bin/coredns", "-version").CombinedOutput()
 	}
-
 	if err != nil {
-		// Fallback to current target version if not found (e.g. in dev environment)
 		slog.Debug("Could not execute coredns -version, using fallback", "error", err)
 		coreDNSVersion = "v1.14.3"
 		return coreDNSVersion
 	}
 
-	// Output format is usually: "CoreDNS-1.14.2" or "v1.14.2 ..."
 	s := strings.TrimSpace(string(out))
-	fields := strings.Fields(s)
-
-	if len(fields) > 0 {
-		// Output can be: "CoreDNS-1.14.2", "v1.14.2", "1.14.2", etc.
-		for _, f := range fields {
-			fClean := strings.Trim(f, ",()")
-			fLower := strings.ToLower(fClean)
-
-			// Look for something that looks like a version (starts with v or a digit or coredns)
-			// and contains at least one dot (to avoid architecture names like arm64)
-			if (strings.HasPrefix(fLower, "v") || strings.HasPrefix(fLower, "coredns-") || (len(fLower) > 0 && fLower[0] >= '0' && fLower[0] <= '9')) &&
-				strings.Contains(fLower, ".") {
-
-				v := fClean
-				if strings.HasPrefix(fLower, "coredns-") {
-					v = v[8:]
-				}
-				if !strings.HasPrefix(strings.ToLower(v), "v") {
-					v = "v" + v
-				}
-				coreDNSVersion = v
-				break
+	for _, f := range strings.Fields(s) {
+		fClean := strings.Trim(f, ",()")
+		fLower := strings.ToLower(fClean)
+		if (strings.HasPrefix(fLower, "v") || strings.HasPrefix(fLower, "coredns-") || (len(fLower) > 0 && fLower[0] >= '0' && fLower[0] <= '9')) &&
+			strings.Contains(fLower, ".") {
+			v := fClean
+			if strings.HasPrefix(fLower, "coredns-") {
+				v = v[8:]
 			}
+			if !strings.HasPrefix(strings.ToLower(v), "v") {
+				v = "v" + v
+			}
+			coreDNSVersion = v
+			break
 		}
 	}
-
 	if coreDNSVersion == "" {
 		coreDNSVersion = s
 	}
-
-	// Final cleanup (remove any trailing metadata after a space or hyphen if not part of version)
-	coreDNSVersion = strings.Split(coreDNSVersion, " ")[0]
-	coreDNSVersion = strings.Split(coreDNSVersion, "-")[0]
-	coreDNSVersion = strings.TrimRight(coreDNSVersion, ",()")
-	coreDNSVersion = strings.ToLower(coreDNSVersion)
-
+	coreDNSVersion = strings.ToLower(strings.TrimRight(strings.Split(strings.Split(coreDNSVersion, " ")[0], "-")[0], ",()"))
 	return coreDNSVersion
 }
 
@@ -117,13 +113,10 @@ func getOSVersion() string {
 
 	alpineLock.Lock()
 	defer alpineLock.Unlock()
-
 	if alpineVersion != "" {
 		return alpineVersion
 	}
-
-	// Try to read Alpine version
-	ver := "3.23" // Fallback
+	ver := "3.23"
 	if b, err := os.ReadFile("/etc/alpine-release"); err == nil {
 		ver = strings.TrimSpace(string(b))
 	}
@@ -132,23 +125,69 @@ func getOSVersion() string {
 }
 
 func getLatestVersions() VersionInfo {
+	configLock.RLock()
+	isReplica := config.ClusterRole == "replica"
+	configLock.RUnlock()
+
 	versionLock.RLock()
-	lastCheck := latestVersions.LastCheck
-	shieldV := latestVersions.ShieldDNS
+	cur := latestVersions
 	versionLock.RUnlock()
 
-	// If never checked or checked >1h ago, trigger update in background
-	if time.Since(lastCheck) > 1*time.Hour || shieldV == "" {
-		go updateVersions()
+	// Replicas display the primary's synced VersionInfo instead of querying GitHub.
+	if !isReplica && (time.Since(cur.LastCheck) > 24*time.Hour || cur.ShieldDNS == "") {
+		go updateVersions(false)
 	}
-
-	versionLock.RLock()
-	defer versionLock.RUnlock()
-	return latestVersions
+	return cur
 }
 
-func updateVersions() {
-	// Mark as checking immediately to prevent rapid re-entry on failure
+func buildAggregatedChangelog(between []updatecheck.ReleaseInfo) string {
+	if len(between) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	for i, rel := range between {
+		if i > 0 {
+			b.WriteString("\n\n---\n\n")
+		}
+		b.WriteString("## ")
+		b.WriteString(rel.TagName)
+		if len(rel.PublishedAt) >= 10 {
+			b.WriteString(" (")
+			b.WriteString(rel.PublishedAt[:10])
+			b.WriteString(")")
+		}
+		b.WriteString("\n\n")
+		body := strings.TrimSpace(rel.Body)
+		if body == "" && rel.HTMLURL != "" {
+			body = "[View release notes](" + rel.HTMLURL + ")"
+		}
+		b.WriteString(body)
+	}
+	return b.String()
+}
+
+func mapUpdateChannel(ch string) updatecheck.Channel {
+	switch strings.ToLower(strings.TrimSpace(ch)) {
+	case "beta":
+		return updatecheck.ChannelBeta
+	case "dev":
+		return updatecheck.ChannelDev
+	default:
+		return updatecheck.ChannelStable
+	}
+}
+
+func updateVersions(force bool) {
+	configLock.RLock()
+	channelRaw := config.UpdateChannel
+	isReplica := config.ClusterRole == "replica"
+	configLock.RUnlock()
+
+	if isReplica {
+		slog.Debug("Skipping GitHub update check on cluster replica (uses primary VersionInfo)")
+		return
+	}
+
 	versionLock.Lock()
 	latestVersions.LastCheck = time.Now()
 	versionLock.Unlock()
@@ -158,204 +197,73 @@ func updateVersions() {
 		return
 	}
 
-	slog.Debug("Checking for component updates (GitHub/Alpine)")
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	checker := getUpdateChecker()
+	channel := mapUpdateChannel(channelRaw)
 
 	var wg sync.WaitGroup
 	wg.Add(3)
 
+	var (
+		shieldRes updatecheck.CheckResult
+		coreRes   updatecheck.CheckResult
+		alpineVer string
+	)
+
 	go func() {
 		defer wg.Done()
-		configLock.RLock()
-		channel := config.UpdateChannel
-		configLock.RUnlock()
-
-		v := fetchShieldDNSVersion(channel)
-		if v != "" {
-			versionLock.Lock()
-			latestVersions.ShieldDNS = v
-			versionLock.Unlock()
-		}
+		shieldRes = checker.Check(ctx, "FaserF/ShieldDNS", Version, channel, force, "")
 	}()
-
 	go func() {
 		defer wg.Done()
-		v := fetchGitHubLatestTag("coredns/coredns")
-		if v != "" {
-			versionLock.Lock()
-			latestVersions.CoreDNS = v
-			versionLock.Unlock()
-		}
+		coreRes = checker.Check(ctx, "coredns/coredns", getCoreDNSVersion(), updatecheck.ChannelStable, force, "")
 	}()
-
 	go func() {
 		defer wg.Done()
-		v := fetchAlpineLatest()
-		if v != "" {
-			versionLock.Lock()
-			latestVersions.Alpine = v
-			versionLock.Unlock()
-		}
+		alpineVer = fetchAlpineLatest()
 	}()
 
 	wg.Wait()
 
-	versionLock.RLock()
-	defer versionLock.RUnlock()
+	versionLock.Lock()
+	defer versionLock.Unlock()
+	latestVersions.Current = Version
+	latestVersions.Channel = string(channel)
+	latestVersions.Source = shieldRes.Source
+	latestVersions.Stale = shieldRes.Stale
+	latestVersions.NextAllowedAt = shieldRes.NextAllowedAt
+	latestVersions.LastCheck = time.Now()
+
+	if shieldRes.Target != nil {
+		latestVersions.ShieldDNS = shieldRes.Target.TagName
+		latestVersions.Latest = shieldRes.Target.TagName
+		latestVersions.UpdateAvailable = updatecheck.IsNewer(shieldRes.Target.TagName, Version, shieldRes.Target.PublishedAt, "")
+		latestVersions.ReleaseURL = shieldRes.Target.HTMLURL
+		latestVersions.Changelog = buildAggregatedChangelog(shieldRes.Between)
+	} else if shieldRes.Status == "up_to_date" {
+		latestVersions.ShieldDNS = Version
+		latestVersions.Latest = Version
+		latestVersions.UpdateAvailable = false
+		latestVersions.Changelog = ""
+	}
+	if coreRes.Target != nil {
+		latestVersions.CoreDNS = coreRes.Target.TagName
+	} else if latestVersions.CoreDNS == "" {
+		latestVersions.CoreDNS = getCoreDNSVersion()
+	}
+	if alpineVer != "" {
+		latestVersions.Alpine = alpineVer
+	}
+
 	slog.Debug("Update check complete",
 		"ShieldDNS", latestVersions.ShieldDNS,
+		"UpdateAvailable", latestVersions.UpdateAvailable,
+		"Source", latestVersions.Source,
+		"Stale", latestVersions.Stale,
 		"CoreDNS", latestVersions.CoreDNS,
 		"Alpine", latestVersions.Alpine)
-}
-
-func fetchShieldDNSVersion(channel string) string {
-	client := &http.Client{Timeout: 5 * time.Second}
-
-	var endpoint string
-	if channel == "beta" {
-		endpoint = "https://api.github.com/repos/FaserF/ShieldDNS/releases"
-	} else if channel == "dev" {
-		endpoint = "https://api.github.com/repos/FaserF/ShieldDNS/commits?sha=main"
-	} else {
-		endpoint = "https://api.github.com/repos/FaserF/ShieldDNS/releases/latest"
-	}
-
-	req, err := http.NewRequest("GET", endpoint, nil)
-	if err != nil {
-		return ""
-	}
-	req.Header.Set("User-Agent", "ShieldDNS-Updater")
-
-	githubCacheMu.RLock()
-	etag := githubETags[endpoint]
-	cachedVal := githubCached[endpoint]
-	githubCacheMu.RUnlock()
-
-	if etag != "" {
-		req.Header.Set("If-None-Match", etag)
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		slog.Debug("Error fetching version info from GitHub", "endpoint", endpoint, "error", err)
-		return cachedVal
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusNotModified {
-		// 304 Not Modified: counts as 0 against rate limits
-		return cachedVal
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusNotFound {
-			slog.Debug("GitHub API access issue (likely rate limit or missing repo)", "endpoint", endpoint, "status", resp.StatusCode)
-		} else {
-			slog.Warn("Unexpected status from GitHub API", "endpoint", endpoint, "status", resp.StatusCode)
-		}
-		return cachedVal
-	}
-
-	newEtag := resp.Header.Get("ETag")
-	var result string
-
-	if channel == "beta" {
-		var releases []struct {
-			TagName string `json:"tag_name"`
-		}
-		if err := json.NewDecoder(resp.Body).Decode(&releases); err == nil && len(releases) > 0 {
-			result = releases[0].TagName
-		}
-	} else if channel == "dev" {
-		var commits []struct {
-			SHA string `json:"sha"`
-		}
-		if err := json.NewDecoder(resp.Body).Decode(&commits); err == nil && len(commits) > 0 {
-			sha := commits[0].SHA
-			if len(sha) > 7 {
-				sha = sha[:7]
-			}
-			result = "dev-" + sha
-		}
-	} else {
-		var data struct {
-			TagName string `json:"tag_name"`
-		}
-		if err := json.NewDecoder(resp.Body).Decode(&data); err == nil {
-			result = data.TagName
-		}
-	}
-
-	if result != "" {
-		githubCacheMu.Lock()
-		githubCached[endpoint] = result
-		if newEtag != "" {
-			githubETags[endpoint] = newEtag
-		}
-		githubCacheMu.Unlock()
-		return result
-	}
-
-	return cachedVal
-}
-
-func fetchGitHubLatestTag(repo string) string {
-	client := &http.Client{Timeout: 5 * time.Second}
-	endpoint := "https://api.github.com/repos/" + repo + "/releases/latest"
-
-	req, err := http.NewRequest("GET", endpoint, nil)
-	if err != nil {
-		return ""
-	}
-	req.Header.Set("User-Agent", "ShieldDNS-Updater")
-
-	githubCacheMu.RLock()
-	etag := githubETags[endpoint]
-	cachedVal := githubCached[endpoint]
-	githubCacheMu.RUnlock()
-
-	if etag != "" {
-		req.Header.Set("If-None-Match", etag)
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		slog.Debug("Error fetching latest version", "repo", repo, "error", err)
-		return cachedVal
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusNotModified {
-		return cachedVal
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusNotFound {
-			slog.Debug("GitHub API access issue (likely rate limit or missing repo)", "repo", repo, "status", resp.StatusCode)
-		} else {
-			slog.Warn("Unexpected status from GitHub API", "repo", repo, "status", resp.StatusCode)
-		}
-		return cachedVal
-	}
-
-	newEtag := resp.Header.Get("ETag")
-	var data struct {
-		TagName string `json:"tag_name"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
-		return cachedVal
-	}
-
-	if data.TagName != "" {
-		githubCacheMu.Lock()
-		githubCached[endpoint] = data.TagName
-		if newEtag != "" {
-			githubETags[endpoint] = newEtag
-		}
-		githubCacheMu.Unlock()
-		return data.TagName
-	}
-
-	return cachedVal
 }
 
 func fetchAlpineLatest() string {
@@ -365,13 +273,15 @@ func fetchAlpineLatest() string {
 		return ""
 	}
 	defer resp.Body.Close()
-
-	lr := io.LimitReader(resp.Body, 1*1024*1024)
-	b, _ := io.ReadAll(lr)
-	content := string(b)
-
-	lines := strings.Split(content, "\n")
-	for _, line := range lines {
+	if resp.StatusCode != http.StatusOK {
+		slog.Debug("Alpine latest-releases returned non-200 status", "status", resp.StatusCode)
+		return ""
+	}
+	b, err := io.ReadAll(io.LimitReader(resp.Body, 1*1024*1024))
+	if err != nil {
+		return ""
+	}
+	for _, line := range strings.Split(string(b), "\n") {
 		if strings.Contains(line, "version:") {
 			parts := strings.Fields(line)
 			if len(parts) >= 2 {

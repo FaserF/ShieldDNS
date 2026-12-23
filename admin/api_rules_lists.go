@@ -96,7 +96,7 @@ func handleRefresh(w http.ResponseWriter, r *http.Request) {
 	}
 
 	go updateBlocklist(nil, true)
-	go updateVersions()
+	go updateVersions(false)
 	w.WriteHeader(http.StatusAccepted)
 }
 

@@ -306,7 +306,6 @@ func startWorkers() {
 	go startDBWorker(appCtx)
 	go startLogWorker(appCtx)
 	go startAbuseCleanup(appCtx)
-	go startAutoUpdateWorker(appCtx)
 	go startAIGuardianWorker(appCtx)
 }
 

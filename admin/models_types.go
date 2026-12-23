@@ -125,6 +125,7 @@ type ClusterConfigExport struct {
 	StatsRefreshIntervalSeconds     int                          `json:"stats_refresh_interval_seconds,omitempty"`
 	NextDNSQuotaSyncIntervalMinutes int                          `json:"nextdns_quota_sync_interval_minutes,omitempty"`
 	APIKeys                         []APIKey                     `json:"api_keys,omitempty"`
+	VersionInfo                     *VersionInfo                 `json:"version_info,omitempty"`
 	Timestamp                       time.Time                    `json:"timestamp"`
 }
 
@@ -200,6 +201,11 @@ type Stats struct {
 	QueryTypes           map[string]int64 `json:"query_types"`
 	Version              string           `json:"version"`
 	LatestVersion        string           `json:"latest_version,omitempty"`
+	UpdateAvailable      bool             `json:"update_available"`
+	UpdateSource         string           `json:"update_source,omitempty"`
+	UpdateStale          bool             `json:"update_stale,omitempty"`
+	UpdateReleaseURL     string           `json:"update_release_url,omitempty"`
+	UpdateChangelog      string           `json:"update_changelog,omitempty"`
 	CoreDNSVersion       string           `json:"coredns_version"`
 	LatestCoreDNSVersion string           `json:"latest_coredns_version,omitempty"`
 	AlpineVersion        string           `json:"alpine_version"`

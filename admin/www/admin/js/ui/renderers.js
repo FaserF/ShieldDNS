@@ -119,14 +119,16 @@ export function renderDashStats(data) {
 
     const latestVer = getEl('update-latest-ver');
     if (latestVer) {
-        latestVer.textContent = data.latest_version || 'Unknown';
+        const suffix = data.update_stale ? ' (cached)' : '';
+        latestVer.textContent = (data.latest_version || 'Unknown') + suffix;
         const btnUpdate = getEl('btn-update-now');
         if (btnUpdate) {
-            if (data.version && data.latest_version && data.version !== data.latest_version) {
-                btnUpdate.style.display = 'block';
-            } else {
-                btnUpdate.style.display = 'none';
-            }
+            btnUpdate.style.display = data.update_available ? 'block' : 'none';
+        }
+        const btnLog = getEl('btn-view-changelog');
+        if (btnLog) {
+            btnLog.style.display = data.update_changelog ? 'block' : 'none';
+            btnLog.dataset.changelog = data.update_changelog || '';
         }
     }
 }

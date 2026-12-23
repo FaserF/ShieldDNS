@@ -258,27 +258,7 @@ func handleSystemUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-
-	configLock.RLock()
-	channel := config.UpdateChannel
-	configLock.RUnlock()
-
-	// 1. Force a backup on the server before updating
-	err := createAutoBackup()
-	if err != nil {
-		slog.Error("Pre-update backup failed, aborting update", "error", err)
-		http.Error(w, "Pre-update backup failed: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	// 2. Trigger self-update
-	err = triggerUpdate(channel)
-	if err != nil {
-		slog.Error("Self-update trigger failed", "error", err)
-		http.Error(w, "Self-update failed to initiate: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-
+	info := buildUpdateInstructions()
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "message": "Update initiated successfully. Container is recreating..."})
+	json.NewEncoder(w).Encode(info)
 }

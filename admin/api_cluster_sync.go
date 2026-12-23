@@ -105,6 +105,11 @@ func performReplicaSync(primaryURL, apiToken, instType string, failover bool) er
 	}
 
 	setPrimaryPeerStatus(exp.PrimaryEmergencyShedding, exp.PrimaryDNSTarget)
+	if exp.VersionInfo != nil && exp.VersionInfo.Latest != "" {
+		versionLock.Lock()
+		latestVersions = *exp.VersionInfo
+		versionLock.Unlock()
+	}
 	go evaluatePeerOffload()
 
 	// Trigger log synchronization exclusively during regular cluster sync

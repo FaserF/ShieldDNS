@@ -191,5 +191,10 @@ func buildClusterConfigExport(replicaType string, primaryURL string, failoverMod
 		}
 	}
 
+	versionLock.RLock()
+	vi := latestVersions
+	versionLock.RUnlock()
+	exp.VersionInfo = &vi
+
 	return exp
 }
