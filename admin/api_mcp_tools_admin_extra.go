@@ -115,16 +115,13 @@ var mcpAdminToolsExtra = []mcpToolDefinition{
 			latest := checkVersionsNow()
 			configLock.RLock()
 			channel := config.UpdateChannel
-			autoUpdate := config.AutoUpdateEnabled
-			autoHour := config.AutoUpdateHour
 			configLock.RUnlock()
 
 			return map[string]interface{}{
-				"current_version":     FullVersion,
-				"update_channel":      channel,
-				"auto_update_enabled": autoUpdate,
-				"auto_update_hour":    autoHour,
-				"update_info":         latest,
+				"current_version": FullVersion,
+				"update_channel":  channel,
+				"mode":            detectDeploymentMode(),
+				"update_info":     latest,
 			}, nil
 		},
 	},

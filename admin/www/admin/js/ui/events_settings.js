@@ -84,8 +84,6 @@ export async function saveConfig(fetchConfig) {
         ai_audit_interval_minutes: parseInt(getEl('ai-audit-interval-input')?.value, 10) || 5,
         server_country: getEl('manual-server-country-select')?.value || '',
         update_channel: getEl('update-channel')?.value || 'stable',
-        auto_update_enabled: getEl('auto-update-enabled')?.checked,
-        auto_update_hour: parseInt(getEl('auto-update-hour')?.value) !== undefined ? parseInt(getEl('auto-update-hour')?.value) : 3,
         anonymize_client_ips: getEl('anonymize-client-ips-check')?.checked,
         dns_rebinding_protection: getEl('dns-rebinding-protection-check')?.checked,
         smart_block_engine_enabled: getEl('smart-block-engine-check') ? getEl('smart-block-engine-check').checked : (state.currentConfig?.smart_block_engine_enabled !== false),

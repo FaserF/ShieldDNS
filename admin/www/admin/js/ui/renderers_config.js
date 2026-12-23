@@ -242,15 +242,6 @@ export function renderConfig(cfg) {
     }
 
     if (getEl('update-channel')) getEl('update-channel').value = cfg.update_channel || 'stable';
-    if (getEl('auto-update-enabled')) {
-        const autoUpCheck = getEl('auto-update-enabled');
-        autoUpCheck.checked = !!cfg.auto_update_enabled;
-        const timeContainer = getEl('auto-update-time-container');
-        if (timeContainer) {
-            timeContainer.style.display = autoUpCheck.checked ? 'flex' : 'none';
-        }
-    }
-    if (getEl('auto-update-hour')) getEl('auto-update-hour').value = cfg.auto_update_hour !== undefined ? cfg.auto_update_hour.toString() : '3';
 
     updateMFAStatus(cfg);
 
