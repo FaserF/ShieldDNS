@@ -217,9 +217,6 @@ async function handleLanding(request) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ShieldDNS Edge Gateway</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root { --bg: #0b0f19; --card-bg: rgba(22, 27, 44, 0.85); --card-border: rgba(255, 255, 255, 0.08); --text-primary: #f8fafc; --text-secondary: #94a3b8; --text-muted: #64748b; --accent: #6366f1; --accent-hover: #4f46e5; --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --code-bg: rgba(0, 0, 0, 0.4); }
     * { box-sizing: border-box; margin: 0; padding: 0; }
