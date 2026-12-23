@@ -19,6 +19,10 @@
 ||ad-shield.io^$important
 ||adshield.io^$important
 ||error-report.com^$important
+||bouncycircle.biz^$important
+||dns-bait.com^$important
+||ag.dns-bait.com^$important
+||brwsrfrm.com^$important
 ||content-loader.com^$important
 ||stg.content-loader.com^$important
 ||html-load.com^$important
@@ -43,3 +47,15 @@
 ||antiblock.org^$important
 ||adblockanalytics.com^$important
 ||blockadblock.com^$important
+
+# Third-Party Paywall & Metering Scripts (Client-Side Overlays)
+||piano.io^$important
+||tinypass.com^$important
+||laterpay.net^$important
+||plenigo.com^$important
+||zephr.com^$important
+||poool.fr^$important
+||pelcro.com^$important
+||evolok.net^$important
+||sophi.io^$important
+||matheranalytics.com^$important

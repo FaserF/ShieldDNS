@@ -224,8 +224,8 @@ func getRemoteUpdateTime(rawURL string, headers http.Header) time.Time {
 						commitDateMu.Unlock()
 						return d
 					}
-				} else if resp.StatusCode == http.StatusForbidden {
-					slog.Debug("GitHub API rate limited while fetching list metadata", "url", rawURL)
+				} else if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusNotFound {
+					slog.Debug("GitHub API access issue while fetching list metadata (rate limit or missing repo)", "url", rawURL, "status", resp.StatusCode)
 				}
 			}
 		}

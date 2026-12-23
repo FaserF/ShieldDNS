@@ -43,11 +43,12 @@ COPY --from=binary /coredns /usr/bin/coredns
 # Copy Admin binary (contains embedded web assets)
 COPY --from=admin-build /app/shielddns-admin /usr/bin/shielddns-admin
 
-# Grant capability to bind to privileged ports (53, 443, 853) and manage native VPN tunnels (tun/wg)
+# Grant capability to bind to privileged ports (53, 443, 853).
+# CAP_NET_ADMIN / CAP_NET_RAW are applied dynamically at startup in run.sh
+# only when present in the container bounding set, avoiding execve EPERM
+# in default Docker runs without --cap-add=NET_ADMIN.
 RUN setcap 'cap_net_bind_service=+ep' /usr/bin/coredns && \
-    setcap 'cap_net_bind_service,cap_net_admin,cap_net_raw=+ep' /usr/bin/shielddns-admin && \
-    (setcap 'cap_net_admin,cap_net_raw=+ep' /usr/sbin/openvpn 2>/dev/null || true) && \
-    (setcap 'cap_net_admin,cap_net_raw=+ep' /usr/bin/wg 2>/dev/null || true)
+    setcap 'cap_net_bind_service=+ep' /usr/bin/shielddns-admin
 
 # Expose ports
 EXPOSE 53/udp 53/tcp 443/tcp 853/tcp

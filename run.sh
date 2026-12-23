@@ -84,6 +84,15 @@ if [ "$(id -u)" = "0" ]; then
     fix_permissions "/data"
     chown shielddns:shielddns /etc/resolv.conf 2>/dev/null || true
 
+    # Conditionally grant NET_ADMIN/NET_RAW file caps only if allowed by bounding set
+    # (prevents execve EPERM in containers started without --cap-add=NET_ADMIN).
+    CAP_BND=$(awk '/^CapBnd:/{print $2}' /proc/self/status 2>/dev/null || echo "0")
+    if [ -n "$CAP_BND" ] && [ $(( (0x${CAP_BND} >> 12) & 1 )) -eq 1 ] && [ $(( (0x${CAP_BND} >> 13) & 1 )) -eq 1 ]; then
+        setcap 'cap_net_bind_service,cap_net_admin,cap_net_raw=+ep' /usr/bin/shielddns-admin 2>/dev/null || true
+        setcap 'cap_net_admin,cap_net_raw=+ep' /usr/sbin/openvpn 2>/dev/null || true
+        setcap 'cap_net_admin,cap_net_raw=+ep' /usr/bin/wg 2>/dev/null || true
+    fi
+
     # Smart SSL handling: If certs exist but are not readable by the shielddns user
     # (common with Let's Encrypt / live mounts), copy them to internal storage.
     if [ -f "$CERT_FILE" ] && [ -f "$KEY_FILE" ]; then

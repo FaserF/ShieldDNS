@@ -35,6 +35,21 @@
 ||plista.com^$important
 ||ligatus.com^$important
 ||stroeerdigitalgroup.de^$important
+||asadcdn.com^$important
+||as.computerbild.de^$important
+||ast.computerbild.de^$important
+||mediaimpact.de^$important
+||digidip.net^$important
+||tradedoubler.com^$important
+||awin1.com^$important
+||trx-hub.com^$important
+||cp.spox.com^$important
+||spoint.spox.com^$important
+||bf-ad.net^$important
+||a.bf-ad.net^$important
+||tisoomi.com^$important
+||tags.focus.de^$important
+||cp.focus.de^$important
 
 # Test & Example Malware Domains
 ||example-malware-site.com^
