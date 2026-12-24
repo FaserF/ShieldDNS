@@ -36,3 +36,21 @@ Mandatory operational guidelines and standards for AI coding agents (Antigravity
 * **No Personal Domain Exposure:** Do NOT insert links to `fabiseitz.de` or internal Tailscale endpoints in public repositories or PR reviews.
 * **Bot Verification Link:** Reference the official GitHub App for information on automated agent actions:
   [Hermes Agent GitHub App](https://github.com/apps/faserf-hermes-agent)
+
+---
+
+## 5. Fast Access & Testing Environment
+
+Privacy-safe access patterns for fast Go, DNS, TLS/DoT/DoH, Docker, and HA add-on testing (no personal domains, private/Tailscale IPs, usernames, or secrets).
+
+| Target / Tool | Access Pattern | Best Used For |
+|---|---|---|
+| **SSH: `dell-worker`** | `ssh dell-worker` (often already local) | Go builds/tests (`go test ./...`), Docker image builds (`shielddns:local`), and `golangci-lint` |
+| **SSH: `oracle-vm`** | `ssh oracle-vm` | Running ARM64 container checks, Komodo stack diagnostics (`:9120`), and live DNS/HTTPS health probes |
+| **SSH: `ha`** | `ssh ha` | Testing the `ha-shielddns` dev add-on/integration and checking HA logs for DNS/API connectivity |
+| **MCPHub Gateway** | `$MCPHUB_URL` (`Authorization: Bearer $MCPHUB_TOKEN`) | Unified MCP access (GitHub, Playwright UI verification, HA checks) without local credentials |
+| **HA Dev Add-on / Instance** | Dev add-on + `ha-api logs --tail 30 --level error` | Verify add-on ingress, options schema, and health endpoints against a dev HA instance |
+| **Infisical** | `$INFISICAL_HOST` / `infisical run -- ...` | Inject API/TLS/deployment secrets into local scripts; never commit certificates, keys, or `.env` |
+
+* **Standard ports & healthcheck:** DNS `53/udp` & `53/tcp`, DoT `853/tcp`, DoH/Admin HTTPS `443/tcp`, liveness probe `GET https://localhost:443/api/health/live`.
+* **Skip ADB:** Not needed for normal ShieldDNS development; use ADB via MCPHub only for optional Android Private DNS (`853/tcp`) client verification.
