@@ -28,3 +28,14 @@
     width: 100%;
     max-width: 100%;
 }
+
+/* Stack Connection Guide subtitle cleanly on narrow mobile viewports */
+@media (max-width: 600px) {
+    .connection-guide-card h3 small,
+    .card h2 small,
+    .card h3 small {
+        display: block;
+        margin-top: 4px;
+        margin-left: 0;
+    }
+}

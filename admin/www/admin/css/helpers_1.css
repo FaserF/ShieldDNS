@@ -198,7 +198,8 @@
 .u-7e8522 { background: var(--faserf-ok); border-radius: 4px; color: var(--faserf-text); font-size: 0.85em; padding: 2px 8px; }
 .u-7e9983 { fill: currentColor; }
 .u-7ef6eb { margin: 20px 0; }
-.u-7f6a6b { align-items: center; color: var(--text-primary); cursor: pointer; display: inline-flex; font-weight: 600; gap: 8px; outline: none; }
+.u-7f6a6b { align-items: center; color: var(--text-primary); cursor: pointer; display: inline-flex; font-weight: 600; gap: 8px; }
+.u-7f6a6b:focus-visible { outline: 2px solid var(--faserf-focus-ring); outline-offset: 2px; border-radius: var(--faserf-radius-sm); }
 .u-7fa715 { border-color: var(--faserf-accent); color: var(--faserf-accent); flex: 1; font-size: 0.8rem; font-weight: 600; min-width: 130px; padding: 6px 12px; }
 .u-7fd7ef { margin-left: auto; }
 .u-7fee45 { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
