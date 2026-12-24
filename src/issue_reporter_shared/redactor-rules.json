@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "sensitive_key_keywords": [
+    "password", "passwd", "pwd", "secret", "token", "api_key", "apikey",
+    "key", "auth", "cookie", "session", "bearer", "pin", "passphrase",
+    "webhook", "email", "mail", "phone", "mobile", "username", "user",
+    "login", "host", "hostname", "ip", "url", "uri", "endpoint", "dsn",
+    "cert", "private", "client_id", "client_secret", "iban", "account",
+    "latitude", "longitude", "lat", "lon"
+  ],
+  "safe_harvest_stopwords": [
+    "true", "false", "none", "null", "localhost", "127.0.0.1", "0.0.0.0",
+    "default", "stable", "warning", "error", "critical", "debug", "info",
+    "https", "http", "github.com", "api.github.com", "devices", "device",
+    "problem", "version", "assistant", "running", "causing", "information",
+    "installation", "summary", "severity", "channel", "logger", "automated",
+    "integration", "plugin", "plugins", "admin", "system", "homeassistant",
+    "home-assistant", "jellyfin", "entities", "entity", "sensor", "update",
+    "sqlite", "binary_sensor", "switch", "location", "secret", "config",
+    "storage", "scripts", "backups", "workflows", "github", "automation",
+    "script", "scene", "group", "template", "light", "cover", "climate",
+    "media_player", "device_tracker", "calendar", "weather", "notify",
+    "timer", "button", "number", "select", "input_boolean", "input_number",
+    "input_select", "input_text", "input_datetime", "www.googleapis.com",
+    "googleapis.com"
+  ],
+  "scrubbers": [
+    {
+      "name": "private_key",
+      "pattern": "-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----",
+      "replacement": "[REDACTED_PRIVATE_KEY]",
+      "ignore_case": false
+    },
+    {
+      "name": "github_token",
+      "pattern": "\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{20,255}\\b|\\bgithub_pat_[A-Za-z0-9_]{20,255}\\b",
+      "replacement": "[REDACTED_TOKEN]",
+      "ignore_case": false
+    },
+    {
+      "name": "jwt",
+      "pattern": "\\beyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\b",
+      "replacement": "[REDACTED_TOKEN]",
+      "ignore_case": false
+    },
+    {
+      "name": "known_api_token",
+      "pattern": "\\b(?:sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|\\d{8,10}:[A-Za-z0-9_-]{35})\\b",
+      "replacement": "[REDACTED_TOKEN]",
+      "ignore_case": false
+    },
+    {
+      "name": "auth_header",
+      "pattern": "((?:Authorization|X-Api-Key|X-Auth-Token|Cookie|Set-Cookie)\\s*[:=]\\s*(?:(?:Bearer|Basic|Token)\\s+)?)([^\\s;\"']+)",
+      "replacement": "$1[REDACTED_TOKEN]",
+      "ignore_case": true
+    },
+    {
+      "name": "bearer_inline",
+      "pattern": "(\\bBearer\\s+)([A-Za-z0-9._~+/=-]{8,})",
+      "replacement": "$1[REDACTED_TOKEN]",
+      "ignore_case": true
+    },
+    {
+      "name": "url_credentials",
+      "pattern": "\\b([a-zA-Z][a-zA-Z0-9+.-]*://)([^:@/\\s]+):([^@/\\s]+)@",
+      "replacement": "$1[REDACTED_CRED]@",
+      "ignore_case": false
+    },
+    {
+      "name": "kv_secret",
+      "pattern": "((?:password|passwd|pwd|secret|token|api[_-]?key|access_token|refresh_token|client_secret|pin|passphrase|session_id|session_token|cookie)\\s*[:=]\\s*['\"]?)([^\\s'\",;}\\]]+)",
+      "replacement": "$1[REDACTED_SECRET]",
+      "ignore_case": true
+    },
+    {
+      "name": "private_domain",
+      "pattern": "\\b[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9-]+)*\\.(?:tailnet\\.[a-zA-Z0-9.-]+|ts\\.net|local|lan|home\\.arpa|internal|fritz\\.box)\\b",
+      "replacement": "[REDACTED_HOST]",
+      "ignore_case": true
+    },
+    {
+      "name": "email",
+      "pattern": "\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b",
+      "replacement": "[REDACTED_EMAIL]",
+      "ignore_case": false
+    },
+    {
+      "name": "ipv4",
+      "pattern": "\\b(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\b",
+      "replacement": "[REDACTED_IP]",
+      "ignore_case": false
+    },
+    {
+      "name": "mac",
+      "pattern": "\\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\\b",
+      "replacement": "[REDACTED_MAC]",
+      "ignore_case": false
+    },
+    {
+      "name": "uuid",
+      "pattern": "\\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\b",
+      "replacement": "[REDACTED_UUID]",
+      "ignore_case": false
+    },
+    {
+      "name": "unix_user_path",
+      "pattern": "(?:/home|/Users)/[^/\\s]+",
+      "replacement": "/home/[REDACTED_USER]",
+      "ignore_case": false
+    },
+    {
+      "name": "win_user_path",
+      "pattern": "C:\\\\Users\\\\[^\\\\\\s]+",
+      "replacement": "C:\\Users\\[REDACTED_USER]",
+      "ignore_case": true
+    }
+  ]
+}

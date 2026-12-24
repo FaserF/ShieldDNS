@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "network": [
+    "\\bClientConnector(?:Error|DNSError)\\b",
+    "\\b(?:ClientOSError|ServerDisconnectedError|ClientTimeout)\\b",
+    "\\b(?:ConnectionRefusedError|ConnectionResetError|BrokenPipeError)\\b",
+    "\\b(?:socket\\.gaierror|TimeoutError|asyncio\\.TimeoutError)\\b",
+    "\\b(?:TimeoutException|TaskCanceledException|HttpRequestException|SocketException|NameResolutionFailure)\\b",
+    "Name or service not known|Temporary failure in name resolution",
+    "Cannot connect to host|Host is unreachable|Network is unreachable|No route to host|Connection refused|Connection reset",
+    "context deadline exceeded|Client\\.Timeout exceeded",
+    "(?:status(?:\\s+code)?|HTTP(?:\\s+Error)?|error)\\s*['\":\\s]*(?:502|503|504)\\b",
+    "\\b(?:502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout|Bad Gateway|Service Unavailable|Gateway Timeout)\\b",
+    "Unable to discover the device|is not reachable|Connection error (?:updating|fetching)",
+    "Timeout connecting to\\b|timed out while\\b|\\[Errno (?:101|104|110|111|113)\\]",
+    "\\((?:101|104|110|111|113):\\s*(?:Connection reset|Connection refused|Connection timed out|No route to host|Network is unreachable)",
+    "SSL_(?:write|read|do_handshake)\\(\\)\\s+failed|SSL:\\s*RECORD_LAYER_FAILURE|upstream prematurely closed connection|while connecting to upstream|while sending to client",
+    "\\b(?:Error|Timeout(?:\\s+error)?)\\s+(?:communicating with|connecting to|fetching)\\b|\\bRequest timeout\\b|\\bConnection timeout\\b|\\bi/o timeout\\b|\\bdial tcp\\b|Network error contacting\\b|\\bTimeout fetching\\b",
+    "\\bAttempt \\d+ failed (?:fetching|updating|connecting)\\b|\\bBackground (?:provider )?refresh failed\\b|\\bConnection closed event received\\b",
+    "request was canceled due to the configured HttpClient\\.Timeout"
+  ],
+  "media_probe": [
+    "MediaBrowser\\.Common\\.FfmpegException: Error (?:extracting chapter images|in \"Probe Provider\")"
+  ],
+  "auth": [
+    "\\b(?:ConfigEntryAuthFailed|InvalidAuth|AuthenticationError)\\b",
+    "(?:HTTP(?:\\s+Error)?|status(?:\\s+code)?)\\s*['\":\\s]*(?:401|403)\\b",
+    "\\b(?:401 Unauthorized|403 Forbidden|Invalid credentials|Authentication failed|Invalid API key|Token expired|Access denied)\\b"
+  ],
+  "rate_limit": [
+    "\\b(?:429 Too Many Requests|Rate limit exceeded|Retry-After|quota exceeded|secondary rate limit)\\b",
+    "(?:HTTP(?:\\s+Error)?|status(?:\\s+code)?)\\s*['\":\\s]*429\\b"
+  ],
+  "lifecycle": [
+    "\\b(?:OperationCanceledException|ApplicationStopping|host is shutting down|server is stopping|The operation was canceled)\\b",
+    "\\b(?:CancelledError|asyncio\\.CancelledError)\\b"
+  ]
+}

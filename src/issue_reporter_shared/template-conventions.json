@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "max_headline_length": 86,
+  "title_noise_prefix_pattern": "^(?:\\[?\\d{4}[-/]\\d{2}[-/]\\d{2}(?:[T\\s]\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})?)?\\]?\\s*|\\[\\d{2}:\\d{2}:\\d{2}\\]\\s*|\\[\\d+\\]\\s*|\\[(?:CRITICAL|FATAL|CRIT|ERROR|ERR|WARNING|WARN)\\]\\s*|(?:CRITICAL|FATAL|CRIT|ERROR|ERR|WARNING|WARN)\\s*[:|-]\\s*|[⚠️🚨❌🔥🛑❗]+\\s*)+",
+  "redaction_disclosure": "All credentials, tokens, hosts, and personal identifiers were redacted prior to submission."
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "default_fuzzy_threshold": 0.72,
+  "volatile_patterns": [
+    {
+      "pattern": "\\b\\d{4}[-/]\\d{2}[-/]\\d{2}[T\\s]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?\\b",
+      "replacement": "<TS>"
+    },
+    {
+      "pattern": "\\[REDACTED_[A-Z_]+\\]",
+      "replacement": "<REDACT>"
+    },
+    {
+      "pattern": "\\b\\d+#\\d+\\b",
+      "replacement": "<PID>"
+    },
+    {
+      "pattern": "\\b0x[0-9a-fA-F]+\\b",
+      "replacement": "<HEX>"
+    },
+    {
+      "pattern": "\\b\\d{1,3}(?:\\.\\d{1,3}){3}(?::\\d+)?\\b",
+      "replacement": "<IP>"
+    },
+    {
+      "pattern": "\\bAttempt \\d+\\b",
+      "replacement": "Attempt <N>",
+      "ignore_case": true
+    },
+    {
+      "pattern": "\\b\\d{4,}\\b",
+      "replacement": "<NUM>"
+    },
+    {
+      "pattern": "'[^']{4,}'",
+      "replacement": "'<STR>'"
+    },
+    {
+      "pattern": "\"[^\"]{4,}\"",
+      "replacement": "\"<STR>\""
+    }
+  ],
+  "similarity_stopwords": [
+    "error", "warning", "failed", "failure", "exception", "fetching",
+    "updating", "coordinator", "custom", "integration", "component",
+    "home", "assistant", "jellyfin", "plugin", "unexpected", "during",
+    "calling", "while", "could", "unable", "detected", "server"
+  ]
+}
