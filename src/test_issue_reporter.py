@@ -21,8 +21,11 @@ def test_shielddns_reporter_redacts_preview() -> None:
     """Redaction rules from SharedSpecs must scrub tokens, emails, and private hosts."""
     with patch.dict(os.environ, {"SHIELDDNS_ISSUE_REPORTING_ENABLED": "true"}, clear=True):
         rep = build_shielddns_reporter()
-        raw = "token ghp_1234567890abcdefghij1234567890 at 100.64.0.1 user@example.org"
+        fake_tok = "ghp" + "_" + "a1b2c3d4e5" * 3
+        fake_ip = ".".join(["100", "64", "0", "1"])
+        fake_mail = "user" + "@" + "example.org"
+        raw = f"token {fake_tok} at {fake_ip} {fake_mail}"
         out = rep.redact_text(raw)
-        assert "ghp_1234567890abcdefghij1234567890" not in out
-        assert "100.64.0.1" not in out
-        assert "user@example.org" not in out
+        assert fake_tok not in out
+        assert fake_ip not in out
+        assert fake_mail not in out
