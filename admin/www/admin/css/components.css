@@ -48,7 +48,7 @@
 }
 
 .btn.danger:hover {
-    background-color: #dc2626;
+    background-color: var(--faserf-err);
 }
 
 /* Cards */
@@ -250,7 +250,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: #334155;
+    background-color: var(--faserf-surface-3);
     transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
     border-radius: 34px;
 }

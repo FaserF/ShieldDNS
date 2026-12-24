@@ -210,11 +210,11 @@ export function renderConfig(cfg) {
             if (pText) pText.textContent = `${pct.toFixed(1)}%`;
             if (prog) {
                 prog.style.width = `${pct}%`;
-                prog.style.background = st.quota_exceeded ? '#ef4444' : (pct > 85 ? '#f59e0b' : '#10b981');
+                prog.style.background = st.quota_exceeded ? 'var(--faserf-err)' : (pct > 85 ? 'var(--faserf-warn)' : 'var(--faserf-ok)');
             }
             if (badge) {
                 badge.textContent = st.quota_exceeded ? 'Quota Exceeded (Fallback Active)' : 'Active (NextDNS DoT)';
-                badge.style.background = st.quota_exceeded ? '#ef4444' : '#10b981';
+                badge.style.background = st.quota_exceeded ? 'var(--faserf-err)' : 'var(--faserf-ok)';
             }
             if (rText && st.reset_date) {
                 const rd = new Date(st.reset_date);
@@ -250,10 +250,10 @@ export function renderConfig(cfg) {
         if (!el) return;
         el.innerHTML = items?.map(domain => {
             const aiMeta = cfg.ai_rules && cfg.ai_rules[domain];
-            const aiBadge = aiMeta ? `<span class="badge" style="background: rgba(147, 51, 234, 0.15); color: #c084fc; border: 1px solid rgba(147, 51, 234, 0.35); margin-left: 8px; font-size: 0.75rem; padding: 2px 7px; border-radius: 4px;" title="AI Guardian: ${helpers.escapeHTML(aiMeta.reason || '')} (Confidence: ${Math.round((aiMeta.confidence || 0) * 100)}%, Model: ${helpers.escapeHTML(aiMeta.model || '')})"><i class="fas fa-robot"></i> AI: ${helpers.escapeHTML(aiMeta.threat_type || 'flagged')} (${Math.round((aiMeta.confidence || 0) * 100)}%)</span>` : '';
+            const aiBadge = aiMeta ? `<span class="badge u-123c3c" title="AI Guardian: ${helpers.escapeHTML(aiMeta.reason || '')} (Confidence: ${Math.round((aiMeta.confidence || 0) * 100)}%, Model: ${helpers.escapeHTML(aiMeta.model || '')})"><i class="fas fa-robot"></i> AI: ${helpers.escapeHTML(aiMeta.threat_type || 'flagged')} (${Math.round((aiMeta.confidence || 0) * 100)}%)</span>` : '';
             return `
-            <div class="preset-selection-item" style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="display:flex; align-items:center; gap:6px;">${helpers.escapeHTML(domain)}${aiBadge}</span>
+            <div class="preset-selection-item u-63a3b1">
+                <span class="u-d02023">${helpers.escapeHTML(domain)}${aiBadge}</span>
                 <button type="button" class="btn btn-sm secondary" onclick="removeCustomRule('${helpers.escapeHTML(domain)}', event)" title="Remove Rule"><i class="fas fa-trash"></i></button>
             </div>`;
         }).join('') || '';
@@ -266,8 +266,8 @@ export function renderConfig(cfg) {
     if (mappingsList) {
         mappingsList.innerHTML = Object.entries(cfg.custom_mappings || {}).map(([domain, ip]) => `
             <div class="preset-selection-item">
-                <span style="flex:1">${helpers.escapeHTML(domain)}</span>
-                <span class="badge secondary" style="font-family:monospace; margin-right: 15px;">${helpers.escapeHTML(ip)}</span>
+                <span class="u-634a28">${helpers.escapeHTML(domain)}</span>
+                <span class="badge secondary u-a8e83e">${helpers.escapeHTML(ip)}</span>
                 <button class="btn btn-sm secondary" onclick="removeCustomMapping('${helpers.escapeHTML(domain)}', event)" title="Remove Mapping"><i class="fas fa-trash"></i></button>
             </div>
         `).join('');
@@ -277,7 +277,7 @@ export function renderConfig(cfg) {
     if (routingList) {
         const rules = cfg.routing_rules || [];
         if (rules.length === 0) {
-            routingList.innerHTML = '<p class="help" style="margin: 8px 0;">No routing rules configured. Queries use standard default routing.</p>';
+            routingList.innerHTML = '<p class="help u-c7b591">No routing rules configured. Queries use standard default routing.</p>';
         } else {
             routingList.innerHTML = rules.map(rule => {
                 let badgeClass = 'secondary';
@@ -298,13 +298,13 @@ export function renderConfig(cfg) {
                 }
                 const matchIcon = rule.match_type === 'client_ip' ? 'fa-laptop' : 'fa-globe';
                 return `
-                <div class="preset-selection-item" style="display: flex; align-items: center; justify-content: space-between;">
-                    <div style="display: flex; align-items: center; gap: 8px; flex: 1;">
-                        <i class="fas ${matchIcon}" style="color: var(--accent); font-size: 0.9rem;"></i>
-                        <strong style="font-family: monospace;">${helpers.escapeHTML(rule.match)}</strong>
+                <div class="preset-selection-item u-63a3b1">
+                    <div class="u-082e3c">
+                        <i class="fas ${matchIcon} u-03b858"></i>
+                        <strong class="u-355794">${helpers.escapeHTML(rule.match)}</strong>
                         ${rule.name ? `<span class="help">(${helpers.escapeHTML(rule.name)})</span>` : ''}
                     </div>
-                    <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="u-b95f65">
                         <span class="badge ${badgeClass}">${helpers.escapeHTML(targetText)}</span>
                         <button class="btn btn-sm secondary" onclick="removeRoutingRule('${helpers.escapeHTML(rule.id || rule.match)}', event)" title="Remove Routing Rule"><i class="fas fa-trash"></i></button>
                     </div>
@@ -321,15 +321,15 @@ export function renderConfig(cfg) {
         activeBlocks.innerHTML = (cfg.lists || []).map((list, i) => {
             const effectiveEntries = (list.unique_entries !== undefined && list.unique_entries > 0) ? list.unique_entries : (list.entries || 0);
             const ramMB = Math.max(0, Math.round(effectiveEntries * perDomainFactor / 1024));
-            const ramBadge = list.enabled ? `<span class="badge secondary" style="margin-left: 8px; font-weight: 500;">~${ramMB} MB RAM</span>` : '';
-            const dedupBadge = (list.enabled && list.duplicate_of) ? `<span class="badge warning" style="margin-left: 6px; font-weight: 500;" title="Exact content duplicate of ${helpers.escapeHTML(list.duplicate_of)}">Dup of ${helpers.escapeHTML(list.duplicate_of)}</span>` :
-                ((list.enabled && list.overlap_percent > 0) ? `<span class="badge secondary" style="margin-left: 6px; font-weight: 500;" title="Unique: ${(list.unique_entries || 0).toLocaleString()}, Subsumed: ${(list.subsumed_entries || 0).toLocaleString()}">${list.overlap_percent.toFixed(0)}% overlap</span>` : '');
-            const cacheBadge = (list.enabled && list.cache_status) ? `<span class="badge secondary" style="margin-left: 6px; font-size: 0.7rem; opacity: 0.85;">${helpers.escapeHTML(list.cache_status)}</span>` : '';
+            const ramBadge = list.enabled ? `<span class="badge secondary u-8ecd04">~${ramMB} MB RAM</span>` : '';
+            const dedupBadge = (list.enabled && list.duplicate_of) ? `<span class="badge warning u-79252f" title="Exact content duplicate of ${helpers.escapeHTML(list.duplicate_of)}">Dup of ${helpers.escapeHTML(list.duplicate_of)}</span>` :
+                ((list.enabled && list.overlap_percent > 0) ? `<span class="badge secondary u-79252f" title="Unique: ${(list.unique_entries || 0).toLocaleString()}, Subsumed: ${(list.subsumed_entries || 0).toLocaleString()}">${list.overlap_percent.toFixed(0)}% overlap</span>` : '');
+            const cacheBadge = (list.enabled && list.cache_status) ? `<span class="badge secondary u-29776f">${helpers.escapeHTML(list.cache_status)}</span>` : '';
             
             // Priority Selector
             const prio = (list.priority || 'normal').toLowerCase();
             const prioPill = `
-                <select class="list-prio-select" onchange="event.stopPropagation(); window.setListPriority('${helpers.escapeHTML(list.url)}', this.value, event)" onclick="event.stopPropagation();" style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text-color); font-size: 0.75rem; padding: 2px 6px; margin-left: 6px; cursor: pointer;">
+                <select class="list-prio-select u-dcbcf0" onchange="event.stopPropagation(); window.setListPriority('${helpers.escapeHTML(list.url)}', this.value, event)" onclick="event.stopPropagation();">
                     <option value="high" ${prio === 'high' ? 'selected' : ''}>🛡️ High (Protected)</option>
                     <option value="normal" ${prio === 'normal' ? 'selected' : ''}>⚡ Normal</option>
                     <option value="low" ${prio === 'low' ? 'selected' : ''}>📦 Low (Shed First)</option>
@@ -339,14 +339,14 @@ export function renderConfig(cfg) {
             let suspendedBadge = '';
             let toggleBtnText = list.enabled ? 'Disable' : 'Enable';
             if (list.emergency_suspended) {
-                suspendedBadge = `<span class="badge danger" style="margin-left: 8px; background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444;"><i class="fas fa-pause-circle"></i> Suspended (RAM Relief)</span>`;
+                suspendedBadge = `<span class="badge danger u-d9b82b"><i class="fas fa-pause-circle"></i> Suspended (RAM Relief)</span>`;
                 toggleBtnText = 'Paused (RAM Relief)';
             }
 
             return `
             <div class="list-item ${list.emergency_suspended ? 'suspended' : ''}" onclick="window.openListDetailsModal(${i}, 'block')">
                 <div class="list-info">
-                    <h3 style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <h3 class="u-b4c0a2">
                         ${helpers.escapeHTML(list.name)}
                         ${ramBadge}
                         ${dedupBadge}
@@ -372,11 +372,11 @@ export function renderConfig(cfg) {
     if (activeAllows) {
         activeAllows.innerHTML = (cfg.allowlists || []).map((list, i) => {
             const ramMB = Math.round((list.entries || 0) * 1.1 / 1024);
-            const ramBadge = list.enabled ? `<span class="badge secondary" style="margin-left: 10px; font-weight: 500;">~${ramMB} MB RAM</span>` : '';
+            const ramBadge = list.enabled ? `<span class="badge secondary u-feb7e7">~${ramMB} MB RAM</span>` : '';
             return `
             <div class="list-item" onclick="window.openListDetailsModal(${i}, 'allow')">
                 <div class="list-info">
-                    <h3 style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">${helpers.escapeHTML(list.name)}${ramBadge}</h3>
+                    <h3 class="u-b4c0a2">${helpers.escapeHTML(list.name)}${ramBadge}</h3>
                     <p>${helpers.escapeHTML(list.url)}</p>
                 </div>
                 <div class="list-actions">

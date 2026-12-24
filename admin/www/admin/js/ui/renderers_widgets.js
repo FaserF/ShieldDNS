@@ -17,11 +17,11 @@ export function renderAPIKeys(keys) {
         return `
             <tr>
                 <td>${helpers.escapeHTML(k.name)}</td>
-                <td>${(k.permissions || []).map(p => `<span class="badge secondary" style="font-size:0.7rem; margin-right:4px;">${helpers.escapeHTML(p)}</span>`).join('') || '-'}</td>
-                <td class="help" style="font-size:0.75rem;">${createdDate}</td>
-                <td class="help" style="font-size:0.75rem;">${lastUsed}</td>
+                <td>${(k.permissions || []).map(p => `<span class="badge secondary u-9f209c">${helpers.escapeHTML(p)}</span>`).join('') || '-'}</td>
+                <td class="help u-de0c80">${createdDate}</td>
+                <td class="help u-de0c80">${lastUsed}</td>
                 <td>
-                    <div style="display:flex; gap:8px;">
+                    <div class="u-b9b7b5">
                         <button type="button" class="btn btn-sm secondary" onclick="window.editAPIKey('${k.id}')" ${isReplica ? 'disabled' : ''}><i class="fas fa-edit"></i></button>
                         <button type="button" class="btn btn-sm secondary danger" onclick="window.deleteAPIKey('${k.id}', event)" ${isReplica ? 'disabled' : ''} title="Delete Key"><i class="fas fa-trash"></i></button>
                     </div>
@@ -165,7 +165,7 @@ export function renderRAMCapacity(stats, cfg) {
         if (barUsed) {
             const usedPct = Math.min(100, Math.max(0, (shieldMB / totalMB) * 100));
             barUsed.style.width = `${usedPct}%`;
-            barUsed.style.background = (shieldMB > budgetMB) ? '#ef4444' : (shieldMB > budgetMB * 0.8 ? '#f59e0b' : '#3b82f6');
+            barUsed.style.background = (shieldMB > budgetMB) ? 'var(--faserf-err)' : (shieldMB > budgetMB * 0.8 ? 'var(--faserf-warn)' : 'var(--faserf-info)');
         }
         if (barSafety) {
             const safetyPct = Math.min(50, Math.max(10, (safetyMB / totalMB) * 100));
@@ -248,13 +248,13 @@ export function previewProjectedRAM(entries, listName, isEnabling) {
         const deltaPct = Math.min(100, (deltaMB / totalMB) * 100);
         barProjected.style.width = `${deltaPct}%`;
         barProjected.style.background = isEnabling ?
-            (projectedShieldMB > budgetMB ? '#ef4444' : 'repeating-linear-gradient(45deg, #f59e0b, #f59e0b 8px, #d97706 8px, #d97706 16px)') :
-            'repeating-linear-gradient(45deg, #10b981, #10b981 8px, #059669 8px, #059669 16px)';
+            (projectedShieldMB > budgetMB ? 'var(--faserf-err)' : 'repeating-linear-gradient(45deg, var(--faserf-warn), var(--faserf-warn) 8px, color-mix(in srgb, var(--faserf-warn) 75%, black) 8px, color-mix(in srgb, var(--faserf-warn) 75%, black) 16px)') :
+            'repeating-linear-gradient(45deg, var(--faserf-ok), var(--faserf-ok) 8px, color-mix(in srgb, var(--faserf-ok) 75%, black) 8px, color-mix(in srgb, var(--faserf-ok) 75%, black) 16px)';
     }
 
     if (isEnabling && projectedShieldMB > budgetMB) {
         callout.style.background = 'rgba(239, 68, 68, 0.15)';
-        callout.style.border = '1px solid #ef4444';
+        callout.style.border = '1px solid var(--faserf-err)';
         calloutText.innerHTML = `<strong>⚠️ Warning:</strong> Enabling <em>${helpers.escapeHTML(listName)}</em> (${opSign}${Number(entries).toLocaleString()} domains, ${opSign}${deltaMB} MB) will exceed safe budget of ${Math.round(budgetMB)} MB!`;
         if (calloutBadge) {
             calloutBadge.className = 'badge danger';

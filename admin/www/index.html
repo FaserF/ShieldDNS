@@ -36,24 +36,24 @@
         }
         .status-pill.default {
             background: rgba(59, 130, 246, 0.15);
-            color: #60a5fa;
+            color: var(--faserf-info);
             border: 1px solid rgba(59, 130, 246, 0.3);
         }
         .status-pill.whitelisted {
             background: rgba(16, 185, 129, 0.15);
-            color: #34d399;
+            color: var(--faserf-ok);
             border: 1px solid rgba(16, 185, 129, 0.3);
         }
         .status-pill.blocked {
             background: rgba(239, 68, 68, 0.15);
-            color: #f87171;
+            color: var(--faserf-err);
             border: 1px solid rgba(239, 68, 68, 0.3);
         }
         .btn-unblock {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            background: #ef4444;
+            background: var(--faserf-err);
             color: white;
             border: none;
             padding: 6px 12px;
@@ -65,7 +65,7 @@
             transition: background 0.2s;
         }
         .btn-unblock:hover {
-            background: #dc2626;
+            background: var(--faserf-err);
         }
     </style>
 </head>
@@ -73,11 +73,11 @@
 <body>
     <div class="container">
         <div class="logo">
-            <a href="https://github.com/FaserF/ShieldDNS" target="_blank" style="display:inline-block;">
+            <a href="https://github.com/FaserF/ShieldDNS" target="_blank" class="u-0201a2">
                 <img src="logo.png?v={{.CacheVersion}}" alt="ShieldDNS">
             </a>
         </div>
-        <h1><a href="https://github.com/FaserF/ShieldDNS" target="_blank" style="text-decoration:none; color:inherit;">ShieldDNS</a></h1>
+        <h1><a href="https://github.com/FaserF/ShieldDNS" target="_blank" class="u-b784ff">ShieldDNS</a></h1>
         <p>
             {{if .IsPrivate}}
                 Local Network DNS Resolver &amp; Security Gateway (Private LAN Mode)
@@ -92,29 +92,29 @@
         <div class="ip-status-card" id="ip-status-card">
             <div class="ip-status-header">
                 <div>
-                    <span style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; display: block;">Your Client IP</span>
-                    <strong id="client-ip-display" style="font-family: monospace; font-size: 1rem; color: var(--text-primary);">Detecting...</strong>
+                    <span class="u-65e4c5">Your Client IP</span>
+                    <strong id="client-ip-display" class="u-7b647c">Detecting...</strong>
                 </div>
                 <div id="ip-status-badge">
                     <span class="status-pill default">Checking...</span>
                 </div>
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
-                <span id="ip-status-desc" style="color: var(--text-secondary);">Querying server policy status...</span>
-                <a href="/admin/#/clients" id="btn-unblock-action" class="btn-unblock" style="display: none;">Unblock IP (Login)</a>
+            <div class="u-f86efc">
+                <span id="ip-status-desc" class="u-9cfc36">Querying server policy status...</span>
+                <a href="/admin/#/clients" id="btn-unblock-action" class="btn-unblock u-5790ff">Unblock IP (Login)</a>
             </div>
         </div>
 
         {{if .IsReplica}}
-        <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid var(--accent, #3b82f6); border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; font-size: 0.9rem;">
-            <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--accent, #3b82f6); margin-bottom: 4px;">
-                <svg style="width: 18px; height: 18px; fill: currentColor;" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        <div class="u-4e5659">
+            <div class="u-d3694d">
+                <svg viewBox="0 0 24 24" class="u-d0c663"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
                 Cluster Replica Node
             </div>
-            <div style="color: var(--text-secondary); font-size: 0.85rem;">
+            <div class="u-941e18">
                 This node is an edge replica synchronized with the Primary cluster controller.
                 {{if .PrimaryURL}}
-                Configuration and access security are managed centrally at <a href="{{.PrimaryURL}}" target="_blank" style="color: var(--accent, #3b82f6); text-decoration: underline;">{{.PrimaryURL}}</a>.
+                Configuration and access security are managed centrally at <a href="{{.PrimaryURL}}" target="_blank" class="u-f245c5">{{.PrimaryURL}}</a>.
                 {{end}}
             </div>
         </div>
@@ -122,18 +122,18 @@
 
         {{if or .IsPrivate .IsHybrid}}
         <!-- Router Setup Guide for Local Network Mode -->
-        <div class="setup-section" style="border-left: 4px solid var(--accent, #3b82f6);">
-            <h2 style="display: flex; align-items: center; gap: 8px;">
-                <svg style="width:20px; height:20px; fill:currentColor;" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        <div class="setup-section u-02f7cf">
+            <h2 class="u-775e9f">
+                <svg viewBox="0 0 24 24" class="u-f60c9d"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
                 Router Configuration (Local Network)
             </h2>
-            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px;">
+            <p class="u-1920a9">
                 Configure the IP address of this ShieldDNS server as your router's primary DNS resolver to protect all network devices automatically without client-side software.
             </p>
 
-            <div style="background: rgba(0,0,0,0.2); padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 14px;">
-                <strong style="color: var(--text-primary); font-size: 0.95rem;">Recommended DNS Server for your LAN:</strong>
-                <div class="hostname-box" style="margin-top: 8px;">
+            <div class="u-08fbec">
+                <strong class="u-a16747">Recommended DNS Server for your LAN:</strong>
+                <div class="hostname-box u-0d69e4">
                     <span id="router-ip-text">{{.Host}}</span>
                     <button class="copy-btn" data-copy="{{.Host}}" title="Copy">
                         <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
@@ -142,12 +142,12 @@
                 </div>
             </div>
 
-            <details style="margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.02); border-radius: 6px; border: 1px solid var(--border);">
-                <summary style="cursor: pointer; font-weight: 600; color: var(--text-primary);">
+            <details class="u-1e381c">
+                <summary class="u-3be674">
                     FRITZ!Box Instructions &rarr;
                 </summary>
-                <ol style="font-size: 0.85rem; color: var(--text-secondary); margin: 10px 0 0 16px; line-height: 1.6;">
-                    <li>Open <a href="http://fritz.box" target="_blank" style="color:var(--accent);">http://fritz.box</a> in your web browser.</li>
+                <ol class="u-8da5b4">
+                    <li>Open <a href="http://fritz.box" target="_blank" class="u-b68d49">http://fritz.box</a> in your web browser.</li>
                     <li>Navigate to <strong>Internet &rarr; Account Information &rarr; DNS Server</strong>.</li>
                     <li>Select <em>"Use other DNSv4 servers"</em> and enter <code>{{.Host}}</code> under <strong>Preferred DNSv4 server</strong>.</li>
                     <li>(Optional) For local DHCP broadcast: Under <strong>Home Network &rarr; Network &rarr; Network Settings &rarr; IPv4 Addresses</strong>, set the IP as the local DNS server as well.</li>
@@ -155,12 +155,12 @@
                 </ol>
             </details>
 
-            <details style="margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.02); border-radius: 6px; border: 1px solid var(--border);">
-                <summary style="cursor: pointer; font-weight: 600; color: var(--text-primary);">
+            <details class="u-1e381c">
+                <summary class="u-3be674">
                     OpenWrt Instructions &rarr;
                 </summary>
-                <ol style="font-size: 0.85rem; color: var(--text-secondary); margin: 10px 0 0 16px; line-height: 1.6;">
-                    <li>Log in to LuCI web interface (e.g. <a href="http://192.168.1.1" target="_blank" style="color:var(--accent);">http://192.168.1.1</a>).</li>
+                <ol class="u-8da5b4">
+                    <li>Log in to LuCI web interface (e.g. <a href="http://192.168.1.1" target="_blank" class="u-b68d49">http://192.168.1.1</a>).</li>
                     <li>Navigate to <strong>Network &rarr; Interfaces &rarr; WAN</strong> and click <strong>Edit</strong>.</li>
                     <li>Under <strong>Advanced Settings</strong>, uncheck <em>"Use DNS servers advertised by peer"</em>.</li>
                     <li>Enter <code>{{.Host}}</code> in the <strong>Custom DNS servers</strong> input and click <strong>Save &amp; Apply</strong>.</li>
@@ -172,26 +172,26 @@
 
         {{if not .IsPrivate}}
         <div class="setup-section">
-            <h2 style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 class="u-63a3b1">
                 Mobile Setup (DoH / DoT / DoQ)
-                <a href="https://faserf.github.io/ShieldDNS/mobile_setup_help/" target="_blank" style="font-size: 0.75rem; color: var(--text-secondary); text-decoration: none; font-weight: 400; opacity: 0.7;">
+                <a href="https://faserf.github.io/ShieldDNS/mobile_setup_help/" target="_blank" class="u-4d4de4">
                     View Detailed Help &rarr;
                 </a>
             </h2>
             <div class="setup-item">
                 <label>Android (Private DNS)</label>
                 <div id="android-setup-container" class="hidden">
-                    <div class="qr-section" id="android-qr-section" style="margin-bottom: 12px;">
-                        <img src="api/qr?data=https://{{.Host}}" alt="QR Code for Guided Setup" width="120" height="120" style="border-radius: 8px; background: #fff; padding: 6px;">
+                    <div class="qr-section u-5beb8f" id="android-qr-section">
+                        <img src="api/qr?data=https://{{.Host}}" alt="QR Code for Guided Setup" width="120" height="120" class="u-91251f">
                         <div class="qr-label">
                             <strong>Interactive Guided Setup</strong><br>
                             Scan this QR code with your Android phone to open this guide directly on your device.
                         </div>
                     </div>
-                    <div id="android-settings-shortcut" style="margin-bottom: 20px;">
-                        <div style="display: flex; flex-direction: column; gap: 8px;">
-                            <button id="android-all-in-one-btn" class="btn-download" style="background: #10b981; width: 100%; text-align: center; margin-top: 0; border: none; cursor: pointer; font-family: inherit;">Set Up ShieldDNS (Copy & Open Settings)</button>
-                            <p id="android-fallback-hint" style="font-size: 0.7rem; color: var(--text-secondary); text-align: center; margin-top: 4px; display: none;">
+                    <div id="android-settings-shortcut" class="u-62149a">
+                        <div class="u-620e22">
+                            <button id="android-all-in-one-btn" class="btn-download u-581b36">Set Up ShieldDNS (Copy & Open Settings)</button>
+                            <p id="android-fallback-hint" class="u-6b995c">
                                 <i class="fas fa-info-circle"></i> Hostname copied! If Settings didn't open: Go to <strong>Settings > Connection > More > Private DNS</strong>
                             </p>
                         </div>
@@ -199,7 +199,7 @@
                 </div>
                 <!-- Desktop/Other Android fallback -->
                 <div id="android-manual-setup" class="setup-item">
-                    <div class="hostname-box" style="padding-right: 8px;">
+                    <div class="hostname-box u-dd410f">
                         <span id="hostname-text">{{.Host}}</span>
                         <button class="copy-btn" data-copy="{{.Host}}" title="Copy to clipboard">
                             <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
@@ -211,17 +211,17 @@
             <div class="setup-item">
                 <label>iOS (iPhone/iPad)</label>
                 <a href="api/mobileconfig" class="btn-download">Download Config Profile</a>
-                <p style="font-size:0.8rem; color: var(--text-secondary); margin-top: 8px">
+                <p class="u-85d083">
                     <strong>1.</strong> Download &rarr; <strong>2.</strong> Settings &rarr; <strong>3.</strong> Profile Downloaded &rarr; <strong>4.</strong> Install<br>
                     <em>Note: iOS 17+ users can enable <strong>native DNS-over-QUIC</strong> in Settings after installation.</em>
                 </p>
                 {{if not .SignEnabled}}
-                <p style="font-size:0.7rem; color: #ef4444; margin-top: 6px; opacity: 0.8;">
+                <p class="u-f19816">
                     * You can safely ignore the "Not Signed" warning.
                 </p>
                 {{end}}
                 <div class="qr-section" id="ios-qr-section">
-                    <img src="api/qr?data=https://{{.Host}}/api/mobileconfig" alt="iOS QR Setup" width="120" height="120" style="border-radius: 8px; background: #fff; padding: 6px;">
+                    <img src="api/qr?data=https://{{.Host}}/api/mobileconfig" alt="iOS QR Setup" width="120" height="120" class="u-91251f">
                     <div class="qr-label">
                         <strong>Quick Setup via QR Code</strong><br>
                         Scan this QR code with your iPhone or iPad camera to start the profile installation automatically.
@@ -229,30 +229,30 @@
                 </div>
             </div>
 
-            <details style="margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px;">
-                <summary style="cursor: pointer; color: var(--text-primary); font-weight: 600; outline: none; display: inline-flex; align-items: center; gap: 8px;">
-                    <svg style="width:16px; height:16px; fill:currentColor;" viewBox="0 0 24 24"><path d="M19 3H5c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h14c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2zM5 19V5h14l.001 14H5z"/><path d="M7 7h10v2H7zm0 4h10v2H7zm0 4h7v2H7z"/></svg>
+            <details class="u-175dab">
+                <summary class="u-7f6a6b">
+                    <svg viewBox="0 0 24 24" class="u-2d7643"><path d="M19 3H5c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h14c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2zM5 19V5h14l.001 14H5z"/><path d="M7 7h10v2H7zm0 4h10v2H7zm0 4h7v2H7z"/></svg>
                     Desktop Setup (macOS &amp; Windows)
                 </summary>
                 
-                <div style="margin-top: 16px; font-size: 0.85rem; color: var(--text-secondary); background: rgba(0,0,0,0.15); padding: 16px; border-radius: 8px; border: 1px solid var(--border);">
-                    <h3 style="color: var(--text-primary); margin-bottom: 8px; font-size: 0.95rem;">macOS 14 (Sonoma) and later</h3>
-                    <p style="margin-bottom: 16px; line-height: 1.5;">
+                <div class="u-b6371b">
+                    <h3 class="u-33e705">macOS 14 (Sonoma) and later</h3>
+                    <p class="u-99c776">
                         <strong>1.</strong> Click the <strong>Download Config Profile</strong> button above.<br>
                         <strong>2.</strong> Open <strong>System Settings &rarr; Privacy &amp; Security &rarr; Profiles</strong>.<br>
                         <strong>3.</strong> Double-click the downloaded ShieldDNS profile and click <strong>Install</strong>.<br>
                         {{if not .SignEnabled}}<em>Note: The "Not Signed" warning is normal for auto-generated profiles.</em>{{end}}
                     </p>
 
-                    <h3 style="color: var(--text-primary); margin-bottom: 8px; font-size: 0.95rem;">Windows 11 (Native DoH)</h3>
-                    <p style="margin-bottom: 0; line-height: 1.5;">
+                    <h3 class="u-33e705">Windows 11 (Native DoH)</h3>
+                    <p class="u-dd42d9">
                         <strong>1.</strong> Go to <strong>Settings &rarr; Network &amp; internet &rarr; Wi-Fi</strong> (or Ethernet) &rarr; Hardware properties.<br>
                         <strong>2.</strong> Next to "DNS server assignment", click <strong>Edit</strong> and change to <strong>Manual</strong>.<br>
                         <strong>3.</strong> Enable <strong>IPv4</strong>. Set "Preferred DNS" to the IP address of this server.<br>
                         <strong>4.</strong> Set "DNS over HTTPS" to <strong>On (manual template)</strong>.<br>
                         <strong>5.</strong> Under DoH template, enter: <br>
-                        <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
-                            <code style="background:#000; padding:6px 10px; border-radius:6px; color:var(--accent); font-family:monospace; flex-grow: 1; border: 1px solid var(--border);" id="win-doh-template">https://{{.Host}}/dns-query</code>
+                        <div class="u-918a77">
+                            <code id="win-doh-template" class="u-8073c0">https://{{.Host}}/dns-query</code>
                             <button class="copy-btn" data-copy="https://{{.Host}}/dns-query" title="Copy to clipboard">
                                 <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
                             </button>
@@ -265,20 +265,20 @@
         {{end}}
 
         <!-- Connection Test Banner -->
-        <div class="setup-section" style="background: rgba(92, 107, 192, 0.08); border-color: rgba(92, 107, 192, 0.3); text-align: center;">
-            <h2 style="justify-content: center; margin-bottom: 8px;">
-                <svg style="width:20px; height:20px; fill:currentColor;" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        <div class="setup-section u-1029e0">
+            <h2 class="u-5b8c23">
+                <svg viewBox="0 0 24 24" class="u-f60c9d"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
                 Connection Diagnostics &amp; Test
             </h2>
-            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 16px;">
+            <p class="u-7e2d9c">
                 Test whether your device is currently using ShieldDNS, identify your active protocol (DoH, DoT, DoQ), and check latency.
             </p>
-            <a href="/test" class="btn-download" style="margin-top: 0; background: var(--accent);">Run Connection Test &rarr;</a>
+            <a href="/test" class="btn-download u-a0dddb">Run Connection Test &rarr;</a>
         </div>
 
-        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-        <a href="https://faserf.github.io/ShieldDNS/" class="github-link" target="_blank" style="background: rgba(3, 169, 244, 0.12); border-color: rgba(3, 169, 244, 0.35);">
-            <svg viewBox="0 0 24 24" style="fill: currentColor;">
+        <div class="u-092f07">
+        <a href="https://faserf.github.io/ShieldDNS/" class="github-link u-a3cb7d" target="_blank">
+            <svg viewBox="0 0 24 24" class="u-7e9983">
                 <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/>
             </svg>
             Documentation &amp; FAQ
@@ -292,9 +292,9 @@
         </a>
         </div>
 
-        <div class="setup-section" style="background: rgba(239, 68, 68, 0.05); border-color: rgba(239, 68, 68, 0.2);">
-            <h2 style="color: #ef4444;">Private Use Notice</h2>
-            <p style="font-size: 0.9rem; margin-bottom: 0; color: #cbd5e1;">
+        <div class="setup-section u-cf327c">
+            <h2 class="u-1e8ccb">Private Use Notice</h2>
+            <p class="u-b0641f">
                 This server is for private use only. If you do not know this domain or server, or if the owner has not
                 provided you with this information, please <strong>do not use</strong> this DNS server and ignore this
                 page.
@@ -305,7 +305,7 @@
             Developed for private environments and secure resolution. &copy; 2026 ShieldDNS.
         </div>
 
-        <div class="footer" style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;">
+        <div class="footer u-de6265">
             <a href="/privacy" class="btn-admin">Privacy Policy &amp; Transparency (GDPR)</a>
             <a href="/test" class="btn-admin">Connection Test</a>
             <a href="admin/" class="btn-admin">Admin Dashboard</a>

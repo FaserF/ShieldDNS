@@ -15,8 +15,8 @@
                         <div class="status-text">
                             <h2 id="status-title">ShieldDNS is Active</h2>
                             <p id="status-desc">Your requests are being filtered and secured.</p>
-                            <p id="dashboard-last-login" class="help"
-                                style="margin-top: 4px; font-size: 0.8rem; opacity: 0.8;"></p>
+                            <p id="dashboard-last-login" class="help u-ee9551"
+                               ></p>
                             <div class="status-toggle-wrapper">
                                 <button id="toggle-protection-btn" class="btn btn-primary">Disable Protection</button>
                             </div>
@@ -24,15 +24,15 @@
                     </div>
                     <div class="connection-guide-section card">
                         <div class="chart-header">
-                            <h2>Connection Guide <span class="help"
-                                    style="font-size: 0.8rem; font-weight: 400; margin-left: 8px; opacity: 0.7;">(Updates
+                            <h2>Connection Guide <span class="help u-0f40fb"
+                                   >(Updates
                                     based on your domain)</span></h2>
                         </div>
-                        <div id="guide-cluster-note" class="hidden" style="margin-bottom: 15px; padding: 10px 14px; background: rgba(99, 102, 241, 0.1); border-left: 3px solid #6366f1; border-radius: 6px; font-size: 0.82rem; line-height: 1.45;">
-                            <strong style="color: #a5b4fc; display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-                                <i class="fab fa-cloudflare" style="color: #f38020;"></i> Cloudflare Worker Dispatcher Active
+                        <div id="guide-cluster-note" class="hidden u-d78415">
+                            <strong class="u-c77d32">
+                                <i class="fab fa-cloudflare u-87022f"></i> Cloudflare Worker Dispatcher Active
                             </strong>
-                            <span>DoH is routed via your redundant edge worker (<code id="guide-cluster-worker-host" style="color:#93c5fd; background:rgba(0,0,0,0.3); padding:1px 5px; border-radius:3px;"></code>). Android Private DNS (DoT) & DoQ connect directly to this node's direct hostname to ensure TLS/QUIC compatibility.</span>
+                            <span>DoH is routed via your redundant edge worker (<code id="guide-cluster-worker-host" class="u-edd0c8"></code>). Android Private DNS (DoT) & DoQ connect directly to this node's direct hostname to ensure TLS/QUIC compatibility.</span>
                         </div>
                         <div class="connection-guide-grid">
                             <div class="copy-box">
@@ -66,12 +66,12 @@
                         </div>
                         
 
-                        <div id="android-settings-shortcut" class="hidden" style="margin-top: 16px;">
-                            <button id="android-all-in-one-btn" class="btn primary full-width"
-                                style="background: #10b981; text-align: center; text-decoration: none; display: block; border-radius: 8px; padding: 12px; font-weight: 600; color: white; width: 100%; border: none; cursor: pointer; font-family: inherit;">Set
+                        <div id="android-settings-shortcut" class="hidden u-4c0544">
+                            <button id="android-all-in-one-btn" class="btn primary full-width u-593352"
+                               >Set
                                 Up ShieldDNS (Copy & Open Settings)</button>
                             <p id="android-fallback-hint"
-                                style="font-size: 0.7rem; color: var(--text-secondary); text-align: center; margin-top: 8px; display: none;">
+                                class="u-e0c2f5">
                                 <i class="fas fa-info-circle"></i> Hostname copied! If Settings didn't open: Go to
                                 <strong>Settings > Connection > More > Private DNS</strong>
                             </p>
@@ -166,8 +166,8 @@
                                 <h3><i class="fas fa-chart-pie"></i> Deep Insights</h3>
                                 <button type="button" class="btn secondary btn-sm" data-view="analytics">Open Analytics &rarr;</button>
                             </div>
-                            <p class="help" style="margin:0 0 12px;">Inspect Top Blocked Domains, Top Clients, Query Types, Country Origin, SLO Burn Rate, and 7&times;24h Activity Heatmaps.</p>
-                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <p class="help u-1ff0dd">Inspect Top Blocked Domains, Top Clients, Query Types, Country Origin, SLO Burn Rate, and 7&times;24h Activity Heatmaps.</p>
+                            <div class="u-192902">
                                 <button type="button" class="btn secondary btn-sm" data-view="queries"><i class="fas fa-search"></i> Query Log</button>
                                 <button type="button" class="btn secondary btn-sm" data-view="lists"><i class="fas fa-list"></i> Blocklists</button>
                                 <button type="button" class="btn secondary btn-sm" data-view="settings"><i class="fas fa-cog"></i> Settings</button>
@@ -185,9 +185,9 @@
                     </div>
 
                     <div class="query-log-container">
-                        <div class="chart-header" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                        <div class="chart-header u-39a848">
                             <h2>Live Query Log</h2>
-                            <label id="doh-filter-label" class="doh-filter-toggle" title="Hide internal DoH proxy requests from 127.0.0.1" style="display:none;">
+                            <label id="doh-filter-label" class="doh-filter-toggle u-5790ff" title="Hide internal DoH proxy requests from 127.0.0.1">
                                 <input type="checkbox" id="doh-filter-toggle" autocomplete="off">
                                 <span>Hide DoH Proxy</span>
                             </label>

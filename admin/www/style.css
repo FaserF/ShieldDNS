@@ -1,14 +1,15 @@
 @import url('/vendor/faserf/faserf-tokens.css');
 @import url('/vendor/faserf/faserf-themes.css');
 @import url('/vendor/faserf/faserf-base.css');
+@import url('/admin/css/helpers.css');
 
 :root {
-    --bg-color: var(--faserf-bg, #070a0f);
-    --card-bg: var(--faserf-glass-bg, rgba(15, 20, 29, 0.78));
-    --accent: var(--faserf-accent, #0d9488);
-    --text-primary: var(--faserf-text, #f3f6fb);
-    --text-secondary: var(--faserf-text-muted, #94a3b8);
-    --border: var(--faserf-glass-border, rgba(255, 255, 255, 0.11));
+    --bg-color: var(--faserf-bg);
+    --card-bg: var(--faserf-glass-bg);
+    --accent: var(--faserf-accent);
+    --text-primary: var(--faserf-text);
+    --text-secondary: var(--faserf-text-muted);
+    --border: var(--faserf-glass-border);
 }
 
 * {
@@ -65,7 +66,7 @@ h1 {
     font-size: 2.2rem;
     font-weight: 700;
     margin-bottom: 12px;
-    background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+    background: linear-gradient(135deg, var(--faserf-text) 0%, var(--faserf-text-muted) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -110,7 +111,7 @@ p {
 }
 
 .hostname-box {
-    background: #000;
+    background: var(--faserf-bg);
     padding: 12px 14px;
     border-radius: 8px;
     font-family: monospace;
@@ -136,7 +137,7 @@ p {
 
 .btn-download:hover {
     transform: scale(1.03);
-    background-color: #7986cb;
+    background-color: var(--faserf-accent-hover);
 }
 
 .github-link {
@@ -212,8 +213,8 @@ p {
 
 .copy-btn.success {
     background: rgba(16, 185, 129, 0.2);
-    border-color: #10b981;
-    color: #10b981;
+    border-color: var(--faserf-ok);
+    color: var(--faserf-ok);
 }
 
 .copy-btn svg {
@@ -235,7 +236,7 @@ p {
 
 .qr-section canvas {
     border-radius: 8px;
-    background: #fff;
+    background: var(--faserf-surface);
     padding: 6px;
     flex-shrink: 0;
 }

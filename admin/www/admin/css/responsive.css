@@ -299,21 +299,21 @@
     align-items: center;
     gap: 6px;
     font-size: 0.8rem;
-    color: var(--text-muted, #94a3b8);
+    color: var(--faserf-text-muted);
     cursor: pointer;
     user-select: none;
     white-space: nowrap;
 }
 
 .doh-filter-toggle input[type="checkbox"] {
-    accent-color: var(--accent, #5c6bc0);
+    accent-color: var(--faserf-accent);
     width: 14px;
     height: 14px;
     cursor: pointer;
 }
 
 .doh-filter-toggle:hover {
-    color: var(--text-primary, #fff);
+    color: var(--faserf-text);
 }
 
 /* ── Mobile tooltip tap-reveal ── */
@@ -338,7 +338,7 @@
     [data-tooltip]::before {
         bottom: auto;
         top: 115%;
-        border-color: transparent transparent #0f172a transparent;
+        border-color: transparent transparent var(--faserf-surface) transparent;
         transform: translateX(-50%) translateY(-10px);
     }
 

@@ -75,9 +75,9 @@ export async function runExplainQuery() {
         const badgeCls = isBad ? 'danger' : (exp.outcome === 'rewritten' || exp.outcome === 'routed' ? 'official' : 'success');
 
         const stagesHTML = (exp.stages || []).map((st) => {
-            const stIcon = st.status === 'matched' ? '<i class="fas fa-check-circle" style="color:var(--accent)"></i>'
-                : st.status === 'skipped' ? '<i class="fas fa-forward" style="opacity:0.45"></i>'
-                : '<i class="far fa-circle" style="opacity:0.45"></i>';
+            const stIcon = st.status === 'matched' ? '<i class="fas fa-check-circle u-b68d49"></i>'
+                : st.status === 'skipped' ? '<i class="fas fa-forward u-a02071"></i>'
+                : '<i class="far fa-circle u-a02071"></i>';
             return `<div class="explain-stage-row">
                 <span class="explain-stage-name">${stIcon} <strong>${helpers.escapeHTML(st.stage)}</strong></span>
                 <span class="explain-stage-detail">${helpers.escapeHTML(st.detail)}</span>
@@ -250,7 +250,7 @@ export async function loadAnomalies() {
         const res = await api.apiFetch(api.endpoints.anomalies);
         const items = res.anomalies || [];
         if (items.length === 0) {
-            container.innerHTML = '<div class="help" style="padding:10px 0;"><i class="fas fa-check-circle" style="color:var(--success)"></i> No anomalous periodic beacons, DGA bursts, or block storms detected in the last 3 hours.</div>';
+            container.innerHTML = '<div class="help u-8160b0"><i class="fas fa-check-circle u-26deb8"></i> No anomalous periodic beacons, DGA bursts, or block storms detected in the last 3 hours.</div>';
             return;
         }
 
@@ -328,7 +328,7 @@ export async function loadAgentPlans() {
             } else {
                 listEl.innerHTML = plans.map((p) => {
                     const stCls = p.status === 'pending' ? 'warning' : (p.status === 'applied' ? 'success' : 'secondary');
-                    const simTxt = p.simulation ? `<div class="help" style="margin-top:4px;"><i class="fas fa-vial"></i> ${helpers.escapeHTML(p.simulation.summary_sentence || '')}</div>` : '';
+                    const simTxt = p.simulation ? `<div class="help u-6b1f0d"><i class="fas fa-vial"></i> ${helpers.escapeHTML(p.simulation.summary_sentence || '')}</div>` : '';
                     const actions = p.status === 'pending' ?
                         `<div class="plan-actions">
                             <button class="btn btn-sm primary" onclick="applyAgentPlan('${helpers.escapeHTML(p.id)}')">Approve & Apply</button>

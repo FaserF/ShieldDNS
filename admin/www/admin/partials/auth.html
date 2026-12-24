@@ -17,34 +17,34 @@
                     <h2>Step 1: Role & Security</h2>
                     <p>Choose how this ShieldDNS instance will operate.</p>
                     
-                    <div class="form-group" style="margin-bottom: 15px;">
-                        <label style="font-weight: 600; display: block; margin-bottom: 8px;">Instance Mode</label>
-                        <div style="display: flex; gap: 10px; margin-bottom: 12px;">
-                            <label style="flex: 1; border: 1px solid var(--border); padding: 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 8px; background: var(--card-bg);">
+                    <div class="form-group u-47e3b7">
+                        <label class="u-46ae32">Instance Mode</label>
+                        <div class="u-82810d">
+                            <label class="u-6e6a30">
                                 <input type="radio" name="setup-mode" value="standalone" checked onchange="toggleSetupMode(this.value)">
                                 <div>
                                     <strong>Primary / Standalone</strong>
-                                    <div style="font-size: 0.75rem; color: var(--text-secondary);">Main DNS server with local management</div>
+                                    <div class="u-8a5ebe">Main DNS server with local management</div>
                                 </div>
                             </label>
-                            <label style="flex: 1; border: 1px solid var(--border); padding: 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 8px; background: var(--card-bg);">
+                            <label class="u-6e6a30">
                                 <input type="radio" name="setup-mode" value="replica" onchange="toggleSetupMode(this.value)">
                                 <div>
                                     <strong>Secondary (Replica)</strong>
-                                    <div style="font-size: 0.75rem; color: var(--text-secondary);">Connects to existing Primary via Token</div>
+                                    <div class="u-8a5ebe">Connects to existing Primary via Token</div>
                                 </div>
                             </label>
                         </div>
                     </div>
 
-                    <div class="form-group" style="margin-bottom: 15px;">
-                        <label style="font-weight: 600; display: block; margin-bottom: 8px;">Deployment Environment</label>
-                        <select id="setup-instance-type" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                    <div class="form-group u-47e3b7">
+                        <label class="u-46ae32">Deployment Environment</label>
+                        <select id="setup-instance-type" class="form-control u-1fc52f">
                             <option value="private" selected>Private / Local Network (LAN / Internal Appliance)</option>
                             <option value="public">Public Internet Node (Dedicated Server, Cloud VPS, Mobile DoH/DoT)</option>
                             <option value="hybrid">Hybrid Node (External Gateway &amp; Local/VPN Resolver with Failover)</option>
                         </select>
-                        <p class="help" style="font-size: 0.8rem; margin-top: 4px; color: var(--text-secondary);">Optimizes rate limits, TLS/profile signing, and security policies automatically.</p>
+                        <p class="help u-ee1115">Optimizes rate limits, TLS/profile signing, and security policies automatically.</p>
                     </div>
 
                     <!-- Mode: Standalone/Primary Password fields -->
@@ -75,7 +75,7 @@
                             <input type="text" id="setup-replica-node-name" placeholder="e.g. Home Assistant LAN, Secondary Backup">
                             <p class="help">Human-readable label for this node in the Primary cluster overview.</p>
                         </div>
-                        <div class="form-group checkbox-group" style="margin-bottom: 15px;">
+                        <div class="form-group checkbox-group u-47e3b7">
                             <input type="checkbox" id="setup-replica-failover" checked>
                             <label for="setup-replica-failover">Use Primary as upstream DNS (Failover resolver)</label>
                         </div>
@@ -88,7 +88,7 @@
                     <p>Configure how ShieldDNS should resolve requests.</p>
                     <div class="form-group">
                         <label>Load Configuration Preset</label>
-                        <select id="setup-preset-selector" class="form-control" style="width: 100%; margin-bottom: 15px; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                        <select id="setup-preset-selector" class="form-control u-197b8e">
                             <option value="">-- Select Preset to Load --</option>
                             <option value="shielddns">ShieldDNS Defaults</option>
                             <option value="minimal">Minimal Defaults</option>
@@ -116,7 +116,7 @@
                         <label for="setup-prefer-encrypted">Prefer Encrypted Upstreams</label>
                     </div>
                     
-                    <div style="margin-top: 15px; grid-template-columns: 1fr 1fr; display: grid; gap: 8px;">
+                    <div class="u-24fad7">
                         <div class="checkbox-group">
                             <input type="checkbox" id="setup-abuse-detection" checked>
                             <label for="setup-abuse-detection">Abuse Detection</label>
@@ -155,7 +155,7 @@
                         <button type="button" class="btn secondary" onclick="nextSetupStep(2)">Back</button>
                         <button type="button" class="btn primary" id="setup-finish-btn">Finish Setup</button>
                     </div>
-                    <p class="help" style="margin-top: 20px; text-align: center; color: var(--accent);">
+                    <p class="help u-b008f1">
                         <i class="fas fa-shield-alt"></i> <strong>Pro Tip:</strong> After setup, enable Multi-Factor Authentication in Settings for maximum security!
                     </p>
                 </div>
@@ -167,24 +167,24 @@
                     <h1>ShieldDNS Login</h1>
                 </div>
                 <p id="login-subtitle">Sign in with your SSO account, Passkey, or Password.</p>
-                <div id="login-oidc-container" class="hidden" style="margin-bottom: 16px;">
-                    <button type="button" class="btn primary full-width" id="login-oidc-btn" style="height: 48px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <div id="login-oidc-container" class="hidden u-29b798">
+                    <button type="button" class="btn primary full-width u-048509" id="login-oidc-btn">
                         <i class="fas fa-right-to-bracket"></i> <span id="login-oidc-label">SSO via OIDC</span>
                     </button>
-                    <p id="login-force-sso-hint" class="help hidden" style="margin-top: 8px; text-align: center;">
+                    <p id="login-force-sso-hint" class="help hidden u-15dd69">
                         SSO login is enforced for this instance.
-                        <a href="?local=1" style="color: var(--accent);">Break-glass local login</a>
+                        <a href="?local=1" class="u-b68d49">Break-glass local login</a>
                     </p>
                 </div>
                 <div id="login-local-section">
-                    <div id="login-passkey-container" style="margin-bottom: 20px;">
-                        <button type="button" class="btn secondary full-width" id="login-passkey-btn" style="height: 46px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <div id="login-passkey-container" class="u-62149a">
+                        <button type="button" class="btn secondary full-width u-f6c5aa" id="login-passkey-btn">
                             <i class="fas fa-key"></i> Sign in with Passkey
                         </button>
-                        <div style="display: flex; align-items: center; gap: 10px; opacity: 0.5; margin: 15px 0 10px 0;">
-                            <hr style="flex: 1; border: 0.5px solid var(--border);">
-                            <span style="font-size: 0.75rem; text-transform: uppercase;">or use password</span>
-                            <hr style="flex: 1; border: 0.5px solid var(--border);">
+                        <div class="u-1e32d4">
+                            <hr class="u-e5534c">
+                            <span class="u-6165b9">or use password</span>
+                            <hr class="u-e5534c">
                         </div>
                     </div>
                     <div class="form-group">
@@ -200,33 +200,33 @@
                     <h1>MFA Challenge 🛡️</h1>
                 </div>
                 
-                <div id="mfa-method-selector" style="display: flex; flex-direction: column; gap: 15px; margin-top: 20px;">
+                <div id="mfa-method-selector" class="u-519ebd">
                     <p id="mfa-msg">Select your preferred authentication method.</p>
-                    <button class="btn primary full-width" id="mfa-use-passkey-btn" style="height: 50px; font-weight: 600;">
-                        <i class="fas fa-key" style="margin-right: 8px;"></i> Use Passkey
+                    <button class="btn primary full-width u-f2ec5b" id="mfa-use-passkey-btn">
+                        <i class="fas fa-key u-077c07"></i> Use Passkey
                     </button>
-                    <div style="display: flex; align-items: center; gap: 10px; opacity: 0.5; margin: 5px 0;">
-                        <hr style="flex: 1; border: 0.5px solid var(--border);">
-                        <span style="font-size: 0.75rem; text-transform: uppercase;">or</span>
-                        <hr style="flex: 1; border: 0.5px solid var(--border);">
+                    <div class="u-725ee6">
+                        <hr class="u-e5534c">
+                        <span class="u-6165b9">or</span>
+                        <hr class="u-e5534c">
                     </div>
-                    <button class="btn secondary full-width" id="mfa-use-totp-btn" style="height: 50px; font-weight: 600;">
-                        <i class="fas fa-mobile-alt" style="margin-right: 8px;"></i> Authenticator App
+                    <button class="btn secondary full-width u-f2ec5b" id="mfa-use-totp-btn">
+                        <i class="fas fa-mobile-alt u-077c07"></i> Authenticator App
                     </button>
                 </div>
 
-                <div id="mfa-totp-input-area" class="hidden" style="margin-top: 20px;">
+                <div id="mfa-totp-input-area" class="hidden u-4f7f1a">
                     <p>Enter the 6-digit code from your app.</p>
-                    <div class="form-group" style="margin: 20px 0;">
-                        <input type="text" id="mfa-code" placeholder="000000" maxlength="6" inputmode="numeric" style="text-align: center; font-size: 1.5rem; letter-spacing: 0.5rem; font-weight: bold;">
+                    <div class="form-group u-7ef6eb">
+                        <input type="text" id="mfa-code" placeholder="000000" maxlength="6" inputmode="numeric" class="u-22c430">
                     </div>
-                    <button class="btn primary full-width" style="height: 50px; font-weight: 600;" id="mfa-confirm-btn">Verify & Login</button>
-                    <button class="btn btn-sm secondary full-width" style="margin-top: 15px;" id="mfa-back-to-selector">
-                        <i class="fas fa-arrow-left" style="margin-right: 5px;"></i> Different Method
+                    <button class="btn primary full-width u-f2ec5b" id="mfa-confirm-btn">Verify & Login</button>
+                    <button class="btn btn-sm secondary full-width u-c0e2fd" id="mfa-back-to-selector">
+                        <i class="fas fa-arrow-left u-2f17b7"></i> Different Method
                     </button>
                 </div>
 
-                <div class="modal-actions" style="margin-top: 25px; border-top: 1px solid var(--border); padding-top: 15px;">
+                <div class="modal-actions u-6e2dfc">
                     <button type="button" class="btn btn-sm secondary" onclick="state.auth.showView('login')">Back to Password</button>
                 </div>
             </div>

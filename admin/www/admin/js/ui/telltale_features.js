@@ -37,14 +37,14 @@ async function loadFlowChart() {
         const maxVal = Math.max(...links.map(l => l.value), 1);
         el.innerHTML = links.slice(0, 15).map(l => {
             const pct = Math.max(6, Math.round((l.value / maxVal) * 100));
-            return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:0.85rem;">
-                <span style="min-width:130px;color:var(--text-secondary);">${esc(l.source)}</span>
-                <span style="color:var(--accent);">→</span>
-                <span style="min-width:130px;">${esc(l.target)}</span>
-                <div style="flex:1;background:rgba(255,255,255,0.06);border-radius:4px;height:10px;overflow:hidden;">
+            return `<div class="u-0218f6">
+                <span class="u-9ba286">${esc(l.source)}</span>
+                <span class="u-b68d49">→</span>
+                <span class="u-c9cfc8">${esc(l.target)}</span>
+                <div class="u-ea6477">
                     <div style="width:${pct}%;height:100%;background:var(--accent);"></div>
                 </div>
-                <span style="min-width:45px;text-align:right;font-variant-numeric:tabular-nums;">${l.value}</span>
+                <span class="u-8a41dc">${l.value}</span>
             </div>`;
         }).join('');
     } catch (e) {
@@ -64,13 +64,13 @@ async function loadSLOCard() {
         const clients = (d.top_offender_clients || []).map(c => `${esc(c.name)} (${c.count})`).join(', ') || 'None';
         const domains = (d.top_offender_domains || []).map(c => `${esc(c.name)} (${c.count})`).join(', ') || 'None';
         el.innerHTML = `
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px;">
+            <div class="u-34a725">
                 <div class="diag-item"><span>Availability</span><strong>${avail}% / ${target}%</strong></div>
                 <div class="diag-item"><span>Burn Rate</span><span class="badge ${badgeCls}">${burn}x</span></div>
                 <div class="diag-item"><span>Slow (&gt;${d.target_latency_ms}ms)</span><strong>${d.slow_queries || 0}</strong></div>
                 <div class="diag-item"><span>Errors</span><strong>${d.error_queries || 0}</strong></div>
             </div>
-            <div style="font-size:0.82rem;color:var(--text-secondary);">
+            <div class="u-e5064b">
                 <div><strong>Top Budget Clients:</strong> ${clients}</div>
                 <div><strong>Top Budget Domains:</strong> ${domains}</div>
             </div>`;
@@ -88,10 +88,10 @@ async function loadRhythmHeatmap() {
         const mat = d.total || [];
         let maxVal = 1;
         for (const row of mat) for (const v of row) if (v > maxVal) maxVal = v;
-        let html = '<div style="display:grid;grid-template-columns:42px repeat(24,1fr);gap:2px;font-size:0.7rem;">';
-        html += '<div></div>' + Array.from({ length: 24 }, (_, h) => `<div style="text-align:center;color:var(--text-secondary);">${h}</div>`).join('');
+        let html = '<div class="u-200028">';
+        html += '<div></div>' + Array.from({ length: 24 }, (_, h) => `<div class="u-936e26">${h}</div>`).join('');
         days.forEach((day, di) => {
-            html += `<div style="color:var(--text-secondary);display:flex;align-items:center;">${day}</div>`;
+            html += `<div class="u-d21e8a">${day}</div>`;
             for (let hr = 0; hr < 24; hr++) {
                 const v = (mat[di] && mat[di][hr]) || 0;
                 const alpha = v === 0 ? 0.06 : Math.min(1, 0.2 + (v / maxVal) * 0.8);
@@ -121,12 +121,12 @@ async function loadLatencyHeatmap() {
             (s.counts || []).forEach((c, i) => { totals[i] += c; });
         }
         const maxVal = Math.max(...totals, 1);
-        el.innerHTML = '<div style="display:flex;align-items:flex-end;gap:4px;height:110px;padding-top:10px;">' +
+        el.innerHTML = '<div class="u-b5b00e">' +
             buckets.map((lbl, i) => {
                 const h = Math.max(4, Math.round((totals[i] / maxVal) * 90));
-                return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;" title="${esc(lbl)}: ${totals[i]}">
+                return `<div title="${esc(lbl)}: ${totals[i]}" class="u-9266c2">
                     <div style="width:100%;height:${h}px;background:var(--accent);border-radius:3px 3px 0 0;"></div>
-                    <span style="font-size:0.62rem;color:var(--text-secondary);writing-mode:vertical-rl;transform:rotate(180deg);">${esc(lbl)}</span>
+                    <span class="u-049eb6">${esc(lbl)}</span>
                 </div>`;
             }).join('') + '</div>';
     } catch (e) {

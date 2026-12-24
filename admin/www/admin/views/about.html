@@ -10,15 +10,15 @@
                         <h3>Environment</h3>
                         <div class="diag-list">
                             <div class="diag-item diag-item-interactive" onclick="window.open('https://github.com/FaserF/ShieldDNS', '_blank')" title="View ShieldDNS Repository">
-                                <span>ShieldDNS Version <i class="fab fa-github" style="opacity: 0.4; font-size: 0.8rem; margin-left: 4px;"></i></span>
+                                <span>ShieldDNS Version <i class="fab fa-github u-9ac194"></i></span>
                                 <span id="about-shielddns-ver" class="badge official">{{.FullVersion}}</span>
                             </div>
                             <div class="diag-item diag-item-interactive" onclick="window.open('https://github.com/coredns/coredns', '_blank')" title="View CoreDNS Repository">
-                                <span>CoreDNS Version <i class="fab fa-github" style="opacity: 0.4; font-size: 0.8rem; margin-left: 4px;"></i></span>
+                                <span>CoreDNS Version <i class="fab fa-github u-9ac194"></i></span>
                                 <span id="about-coredns-ver" class="badge">{{.CoreDNSVersion}}</span>
                             </div>
                             <div class="diag-item diag-item-interactive" onclick="window.open('https://alpinelinux.org/', '_blank')" title="View Alpine Linux Website">
-                                <span>OS Base <i class="fas fa-external-link-alt" style="opacity: 0.4; font-size: 0.7rem; margin-left: 4px;"></i></span>
+                                <span>OS Base <i class="fas fa-external-link-alt u-70e28c"></i></span>
                                 <span id="about-os-ver" class="badge">Alpine {{.OSVersion}}</span>
                             </div>
                         </div>
@@ -26,29 +26,29 @@
 
                     <div class="stat-card card">
                         <h3>ShieldDNS Updates</h3>
-                        <div class="update-section" style="margin-top: 15px;">
+                        <div class="update-section u-c0e2fd">
                             <div class="diag-list">
                                 <div class="diag-item">
                                     <span>Latest Available Version:</span>
                                     <span id="update-latest-ver" class="badge">Checking...</span>
                                 </div>
                             </div>
-                            <div style="display: flex; gap: 10px; margin-top: 15px;">
-                                <button id="btn-check-updates" class="btn secondary" style="flex: 1;"><i class="fas fa-sync-alt"></i> Check Now</button>
-                                <button id="btn-view-changelog" class="btn secondary" style="flex: 1; display: none;"><i class="fas fa-list"></i> Changelog</button>
-                                <button id="btn-update-now" class="btn btn-danger" style="flex: 1; display: none;"><i class="fas fa-info-circle"></i> Update Info</button>
+                            <div class="u-7d2b09">
+                                <button id="btn-check-updates" class="btn secondary u-634a28"><i class="fas fa-sync-alt"></i> Check Now</button>
+                                <button id="btn-view-changelog" class="btn secondary u-9cd1cd"><i class="fas fa-list"></i> Changelog</button>
+                                <button id="btn-update-now" class="btn btn-danger u-9cd1cd"><i class="fas fa-info-circle"></i> Update Info</button>
                             </div>
-                            <div id="update-changelog-panel" style="display:none; margin-top:12px; padding:12px; border-radius:8px; border:1px solid var(--border-color); max-height:320px; overflow-y:auto; font-size:0.85rem;"></div>
+                            <div id="update-changelog-panel" class="u-7b29a8"></div>
                             
-                            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 20px 0;">
+                            <hr class="u-8dffd5">
                             
                             <div class="settings-form">
-                                <div class="setting-item" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                <div class="setting-item u-a32661">
                                     <div>
-                                        <label for="update-channel" style="font-weight: 500;">Update Channel</label>
+                                        <label for="update-channel" class="u-81595a">Update Channel</label>
                                         <p class="help">Choose which channel of updates to follow.</p>
                                     </div>
-                                    <select id="update-channel" class="input-select" style="width: 150px; padding: 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text-primary);">
+                                    <select id="update-channel" class="input-select u-87fe2f">
                                         <option value="stable">Stable</option>
                                         <option value="beta">Beta (Pre-release)</option>
                                         <option value="dev">Dev</option>
@@ -61,7 +61,7 @@
 
                     <div class="stat-card card">
                         <h3>Project Links</h3>
-                        <div class="project-links-grid" style="margin-top:20px">
+                        <div class="project-links-grid u-4f7f1a">
                             <a href="https://github.com/FaserF/ShieldDNS" target="_blank" class="project-link-item">
                                 <i class="fab fa-github"></i>
                                 <span>Repository</span>
@@ -82,16 +82,16 @@
                     <!-- Project Statistics -->
                     <div class="stat-card card about-span-2">
                         <h3>Project Statistics</h3>
-                        <p class="help" style="margin-bottom: 15px;">Codebase metrics generated during the build process.</p>
-                        <div class="project-stats-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
+                        <p class="help u-47e3b7">Codebase metrics generated during the build process.</p>
+                        <div class="project-stats-container u-90d84b">
                             <div>
-                                <h4 style="margin: 0 0 10px 0; font-size: 0.9rem; color: var(--text-primary);"><i class="fas fa-code" style="color: var(--color-primary); margin-right: 6px;"></i> Code Breakdown</h4>
-                                <table class="query-table" style="width:100%; font-size:0.8rem;">
+                                <h4 class="u-32bc4b"><i class="fas fa-code u-5e77ac"></i> Code Breakdown</h4>
+                                <table class="query-table u-014260">
                                     <thead>
                                         <tr>
                                             <th>Layer</th>
-                                            <th style="text-align: right;">Files</th>
-                                            <th style="text-align: right;">Lines</th>
+                                            <th class="u-30489c">Files</th>
+                                            <th class="u-30489c">Lines</th>
                                         </tr>
                                     </thead>
                                     <tbody id="about-stats-code-body">
@@ -100,13 +100,13 @@
                                 </table>
                             </div>
                             <div>
-                                <h4 style="margin: 0 0 10px 0; font-size: 0.9rem; color: var(--text-primary);"><i class="fas fa-flask" style="color: var(--color-primary); margin-right: 6px;"></i> Test Coverage</h4>
-                                <table class="query-table" style="width:100%; font-size:0.8rem;">
+                                <h4 class="u-32bc4b"><i class="fas fa-flask u-5e77ac"></i> Test Coverage</h4>
+                                <table class="query-table u-014260">
                                     <thead>
                                         <tr>
                                             <th>Suite</th>
-                                            <th style="text-align: right;">Files</th>
-                                            <th style="text-align: right;">Tests</th>
+                                            <th class="u-30489c">Files</th>
+                                            <th class="u-30489c">Tests</th>
                                         </tr>
                                     </thead>
                                     <tbody id="about-stats-tests-body">
@@ -115,7 +115,7 @@
                                 </table>
                             </div>
                         </div>
-                        <div style="margin-top: 15px; font-size: 0.75rem; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;">
+                        <div class="u-818c11">
                             <span id="about-stats-generated"></span>
                             <span id="about-stats-commit"></span>
                         </div>
@@ -124,14 +124,14 @@
                     <!-- Project Contributors -->
                     <div class="stat-card card about-span-2">
                         <h3>Project Contributors</h3>
-                        <p class="help" style="margin-bottom: 15px;">List of project contributors sorted by commit count.</p>
-                        <div style="max-height: 250px; overflow-y: auto;">
-                            <table class="query-table" style="width:100%; font-size:0.8rem;">
+                        <p class="help u-47e3b7">List of project contributors sorted by commit count.</p>
+                        <div class="u-1b4998">
+                            <table class="query-table u-014260">
                                 <thead>
                                     <tr>
                                         <th>Username</th>
                                         <th>Last Commit</th>
-                                        <th style="text-align: right;">Commits</th>
+                                        <th class="u-30489c">Commits</th>
                                     </tr>
                                 </thead>
                                 <tbody id="about-contributors-body">
@@ -143,8 +143,8 @@
 
                     <!-- Acknowledgements & Inspiration -->
                     <div class="stat-card card about-span-2">
-                        <h3><i class="fas fa-heart" style="color:#ef4444; margin-right:6px;"></i> Acknowledgements &amp; Inspiration</h3>
-                        <p class="help" style="margin-bottom: 12px;">ShieldDNS builds upon open-source excellence and feature ideas inspired by the DNS community:</p>
+                        <h3><i class="fas fa-heart u-5c90f6"></i> Acknowledgements &amp; Inspiration</h3>
+                        <p class="help u-5beb8f">ShieldDNS builds upon open-source excellence and feature ideas inspired by the DNS community:</p>
                         <div class="diag-list">
                             <div class="diag-item diag-item-interactive" onclick="window.open('https://coredns.io/', '_blank')">
                                 <span><strong>CoreDNS</strong> — Core high-performance DNS server &amp; plugin engine</span>

@@ -1,15 +1,16 @@
 @import url('/vendor/faserf/faserf-tokens.css');
 @import url('/vendor/faserf/faserf-themes.css');
 @import url('/vendor/faserf/faserf-base.css');
+@import url('/admin/css/helpers.css');
 
 :root {
-    --bg: var(--faserf-bg, #0d0f14);
-    --card: var(--faserf-surface, #1c222d);
-    --text: var(--faserf-text, #ffffff);
-    --text-muted: var(--faserf-text-muted, #94a3b8);
-    --danger: var(--faserf-err, #ef4444);
-    --accent: var(--faserf-accent, #0d9488);
-    --border: var(--faserf-border, rgba(255, 255, 255, 0.1));
+    --bg: var(--faserf-bg);
+    --card: var(--faserf-surface);
+    --text: var(--faserf-text);
+    --text-muted: var(--faserf-text-muted);
+    --danger: var(--faserf-err);
+    --accent: var(--faserf-accent);
+    --border: var(--faserf-border);
 }
 
 * {
@@ -246,7 +247,7 @@ p {
 
 .btn-success-solid {
     display: inline-block;
-    background: #22c55e;
+    background: var(--faserf-ok);
     color: white;
     padding: 12px 32px;
     border-radius: 12px;
@@ -355,7 +356,7 @@ p {
     display: none;
     background: rgba(34, 197, 94, 0.15);
     border: 1px solid rgba(34, 197, 94, 0.4);
-    color: #4ade80;
+    color: var(--faserf-ok);
     border-radius: 10px;
     padding: 12px 16px;
     font-size: 0.9rem;
@@ -415,19 +416,19 @@ p {
 
 .badge-danger {
     background: rgba(239, 68, 68, 0.15);
-    color: #f87171;
+    color: var(--faserf-err);
     border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .badge-warning {
     background: rgba(245, 158, 11, 0.15);
-    color: #fbbf24;
+    color: var(--faserf-warn);
     border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
 .badge-info {
     background: rgba(59, 130, 246, 0.15);
-    color: #60a5fa;
+    color: var(--faserf-info);
     border: 1px solid rgba(59, 130, 246, 0.3);
 }
 

@@ -3,7 +3,7 @@
                         <h2>Configuration Presets ⚙️</h2>
                         <div class="form-group">
                             <p class="help">Apply a configuration preset to populate settings values. You must click "Save Configuration" at the bottom to save the changes.</p>
-                            <select id="settings-preset-selector" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                            <select id="settings-preset-selector" class="form-control u-1fc52f">
                                 <option value="">-- Select Preset to Load --</option>
                                 <option value="shielddns">ShieldDNS Defaults</option>
                                 <option value="minimal">Minimal Defaults</option>
@@ -202,17 +202,17 @@
                         <h2>NextDNS Upstream &amp; Adblock Profile 🚀</h2>
                         <p class="help">Routet YouTube- und Reddit-Anfragen direkt verschlüsselt über dein persönliches NextDNS-Profil via DNS-over-TLS (DoT). Blockiert Video- und Feed-Werbung nativ ohne Proxy- oder VPN-Umwege.</p>
 
-                        <div class="form-group row" style="display: flex; gap: 10px; margin-bottom: 12px;">
-                            <div style="flex: 1;">
+                        <div class="form-group row u-82810d">
+                            <div class="u-634a28">
                                 <label>NextDNS Profile ID</label>
                                 <input type="text" id="nextdns-profile-id-input" placeholder="e.g. 2351bb">
                             </div>
-                            <div style="flex: 2;">
+                            <div class="u-08ec4a">
                                 <label>NextDNS API Key (Optional)</label>
                                 <input type="password" id="nextdns-api-key-input" placeholder="NextDNS API Key">
                             </div>
                         </div>
-                        <div class="form-group" style="margin-bottom: 12px;">
+                        <div class="form-group u-5beb8f">
                             <div class="label-with-info">
                                 <label>NextDNS Monatliches Query-Limit</label>
                                 <i class="fas fa-info-circle info-icon" data-tooltip="Maximales monatliches Kontingent für dieses NextDNS-Profil (Free-Tier: 300.000). Bei Erreichen schaltet ShieldDNS unterbrechungsfrei auf Standard-DNS / GeoProxy-Fallback um, bis am 1. des Folgemonats das Limit zurückgesetzt wird."></i>
@@ -220,19 +220,19 @@
                             <input type="number" id="nextdns-monthly-limit-input" placeholder="300000">
                             <p class="help">Standard: 300.000 Queries/Monat. ShieldDNS schaltet automatisch auf Fallback um, sobald das Limit erreicht ist.</p>
                         </div>
-                        <div id="nextdns-quota-status-box" style="margin-bottom: 12px; padding: 10px 14px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 6px; font-size: 0.9em; display: none;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                <span style="font-weight: 600;" id="nextdns-status-title">NextDNS Quota Status</span>
-                                <span class="badge" id="nextdns-status-badge" style="padding: 2px 8px; border-radius: 4px; font-size: 0.85em; background: #10b981; color: #fff;">Active</span>
+                        <div id="nextdns-quota-status-box" class="u-d6f866">
+                            <div class="u-5fb428">
+                                <span id="nextdns-status-title" class="u-21a1be">NextDNS Quota Status</span>
+                                <span class="badge u-7e8522" id="nextdns-status-badge">Active</span>
                             </div>
-                            <div style="margin-bottom: 4px; color: var(--text-secondary); display: flex; justify-content: space-between;">
+                            <div class="u-6216e8">
                                 <span id="nextdns-queries-text">Monthly Queries: 0 / 300,000</span>
                                 <span id="nextdns-percent-text">0.0%</span>
                             </div>
-                            <div style="width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 6px;">
-                                <div id="nextdns-quota-progress" style="width: 0%; height: 100%; background: var(--primary); transition: width 0.3s ease;"></div>
+                            <div class="u-f8df29">
+                                <div id="nextdns-quota-progress" class="u-d39ac5"></div>
                             </div>
-                            <div style="font-size: 0.85em; color: var(--text-secondary);" id="nextdns-reset-text">
+                            <div id="nextdns-reset-text" class="u-8be1e6">
                                 Resets on: 1st of next month
                             </div>
                         </div>

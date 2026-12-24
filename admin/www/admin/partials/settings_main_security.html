@@ -90,7 +90,7 @@
                         <div class="form-group">
                             <label>VPN Execution Mode (Native vs. Proxy / Tailnet)</label>
                             <p class="help">Run VPN natively inside ShieldDNS (without an external Docker container) or connect via proxy / Tailscale interface.</p>
-                            <select id="vpn-mode-select" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                            <select id="vpn-mode-select" class="form-control u-1fc52f">
                                 <option value="proxy">Universal HTTP CONNECT / SOCKS5 Proxy (Gluetun / External / Multi-Country)</option>
                                 <option value="native_openvpn">Native OpenVPN inside ShieldDNS (.ovpn / Privado / Mullvad / Proton / NordVPN — No external Docker)</option>
                                 <option value="native_wireguard">Native WireGuard inside ShieldDNS (wg0 / .conf with Table=off — No external Docker)</option>
@@ -102,7 +102,7 @@
                         <div class="form-group">
                             <label>VPN / Geo-Proxy Provider</label>
                             <p class="help">Select your VPN provider preset or universal protocol format.</p>
-                            <select id="vpn-provider-select" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                            <select id="vpn-provider-select" class="form-control u-1fc52f">
                                 <option value="privado">PrivadoVPN (Native OpenVPN / WireGuard / Proxy — Supports Albania AL)</option>
                                 <option value="gluetun">Gluetun Gateway (Privado / Mullvad / Proton / NordVPN / Surfshark)</option>
                                 <option value="mullvad">Mullvad VPN (Native WireGuard / OpenVPN / SOCKS5)</option>
@@ -119,7 +119,7 @@
                         <div class="form-group">
                             <label>Default Geo-Routing Exit Country</label>
                             <p class="help">Target exit country for ad-free YouTube and geo-routed rules (Albania <code>AL</code> has no YouTube ad monetization).</p>
-                            <select id="vpn-country-select" class="form-control" style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px;">
+                            <select id="vpn-country-select" class="form-control u-1fc52f">
                                 <option value="AL">🇦🇱 Albania (AL) — Recommended for Ad-Free YouTube / Twitch / Reddit / Social</option>
                                 <option value="MD">🇲🇩 Moldova (MD) — Ad-Free YouTube Alternative</option>
                                 <option value="MM">🇲🇲 Myanmar (MM) — Ad-Free YouTube Alternative</option>
@@ -144,12 +144,12 @@
                         <div class="form-group">
                             <label>Native VPN Interface &amp; Credentials (Optional — For Native OpenVPN / WireGuard Mode)</label>
                             <p class="help">When using Native OpenVPN or Native WireGuard mode inside ShieldDNS (with <code>--route-nopull</code> / <code>Table = off</code> so host routing is untouched), specify optional interface name, username/password, and raw <code>.ovpn</code> or WireGuard <code>.conf</code> profile.</p>
-                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 8px;">
+                            <div class="u-12c641">
                                 <input type="text" id="vpn-interface-input" placeholder="Interface (e.g. tun_shield, wg_shield, tailscale0)">
                                 <input type="text" id="vpn-username-input" placeholder="VPN Username (OpenVPN)">
                                 <input type="password" id="vpn-password-input" placeholder="VPN Password (OpenVPN)">
                             </div>
-                            <textarea id="vpn-config-content-input" rows="3" placeholder="Paste WireGuard (.conf) or OpenVPN (.ovpn) configuration here for standalone native execution inside ShieldDNS..." style="width: 100%; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); padding: 8px; border-radius: 4px; font-family: monospace; font-size: 0.85rem;"></textarea>
+                            <textarea id="vpn-config-content-input" rows="3" placeholder="Paste WireGuard (.conf) or OpenVPN (.ovpn) configuration here for standalone native execution inside ShieldDNS..." class="u-22570b"></textarea>
                         </div>
 
                         <div class="form-group">
@@ -201,7 +201,7 @@
                                     <i class="fas fa-info-circle info-icon" data-tooltip="Uses your server SSL certificate to cryptographically sign generated profiles. This prevents the 'Not Verified' warning on iOS devices."></i>
                                 </div>
                                 <p class="help">Use the server's SSL certificate to sign generated profiles for a "Verified"
-                                    status on iOS. <span id="sign-mobileconfig-private-hint" style="color: var(--warning, #eab308); display: none;"><br><i class="fas fa-info-circle"></i> In pure <strong>Private LAN Mode</strong>, Apple profiles cannot be signed with public SSL certificates. Switch to <strong>Hybrid</strong> or <strong>Public</strong> mode if using a public domain.</span></p>
+                                    status on iOS. <span id="sign-mobileconfig-private-hint" class="u-ac8167"><br><i class="fas fa-info-circle"></i> In pure <strong>Private LAN Mode</strong>, Apple profiles cannot be signed with public SSL certificates. Switch to <strong>Hybrid</strong> or <strong>Public</strong> mode if using a public domain.</span></p>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="sign-mobileconfig-check">

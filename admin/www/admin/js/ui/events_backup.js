@@ -115,11 +115,11 @@ export function initBackupEvents(fetchConfig) {
                 const backupText = formatVal(item.backup);
 
                 tr.innerHTML = `
-                    <td style="padding:10px; border-bottom:1px solid var(--border); font-weight:bold;">${key}</td>
-                    <td style="padding:10px; border-bottom:1px solid var(--border);"><span class="badge" style="background:var(--bg-card); color:var(--text-secondary); border:1px solid var(--border); padding:2px 8px; border-radius:4px;">${item.category}</span></td>
-                    <td style="padding:10px; border-bottom:1px solid var(--border); color:var(--text-secondary); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${currentText.replace(/"/g, '&quot;')}">${currentText}</td>
-                    <td style="padding:10px; border-bottom:1px solid var(--border); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${backupText.replace(/"/g, '&quot;')}">${backupText}</td>
-                    <td style="padding:10px; border-bottom:1px solid var(--border); font-weight:bold; color:${item.changed ? '#ef4444' : '#22c55e'}">${item.changed ? 'Overwrites' : 'Identical'}</td>
+                    <td class="u-d6fc48">${key}</td>
+                    <td class="u-e29e77"><span class="badge u-5f4e06">${item.category}</span></td>
+                    <td title="${currentText.replace(/"/g, '&quot;')}" class="u-9c2ec9">${currentText}</td>
+                    <td title="${backupText.replace(/"/g, '&quot;')}" class="u-574918">${backupText}</td>
+                    <td class="u-backup-cell ${item.changed ? 'u-err' : 'u-ok'}">${item.changed ? 'Overwrites' : 'Identical'}</td>
                 `;
                 tbody.appendChild(tr);
             }

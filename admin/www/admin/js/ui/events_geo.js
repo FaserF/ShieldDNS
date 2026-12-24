@@ -182,10 +182,10 @@ export function initGeoEvents(fetchConfig) {
                     const isInvalid = invalidFlags.has(cleanCode) || cleanCode.length !== 2;
                     const override = cleanCode === 'an' ? 'nl' : cleanCode;
                     const flagHTML = isInvalid ?
-                        `<i class="fas fa-globe" style="color: var(--accent); opacity: 0.6; margin-right: 12px; width: 20px; text-align: center;"></i>` :
-                        `<img src="https://flagcdn.com/w20/${override}.png" alt="${code}" style="margin-right: 12px; height: 15px; border-radius: 2px;" onerror="this.outerHTML='<i class=\'fas fa-globe\' style=\'color: var(--accent); opacity: 0.6; margin-right: 12px;\'></i>';">`;
+                        `<i class="fas fa-globe u-416bfd"></i>` :
+                        `<img src="https://flagcdn.com/w20/${override}.png" alt="${code}" onerror="this.outerHTML='<i class=\'fas fa-globe\' style=\'color: var(--accent); opacity: 0.6; margin-right: 12px;\' class="u-73f9f9"></i>';">`;
                     return `
-                    <div class="dropdown-item" data-code="${code}" style="padding: 10px; cursor: pointer; display: flex; align-items: center; border-bottom: 1px solid var(--border);">
+                    <div class="dropdown-item u-b8fef7" data-code="${code}">
                         ${flagHTML}
                         <span>${name} (${code})</span>
                     </div>
@@ -267,16 +267,16 @@ export function initGeoEvents(fetchConfig) {
                     const countryName = (state.allCountries || {})[code] || code;
                     nameEl.textContent = countryName;
                     warning.style.display = 'block';
-                    warning.style.color = '#f59e0b';
+                    warning.style.color = 'var(--faserf-warn)';
                 } else if (state.serverCountryCodeDetected) {
                     const countryName = (state.allCountries || {})[state.serverCountryCodeDetected] || state.serverCountryCodeDetected;
                     nameEl.textContent = countryName;
                     warning.style.display = 'block';
-                    warning.style.color = '#10b981';
+                    warning.style.color = 'var(--faserf-ok)';
                 } else {
                     nameEl.textContent = 'None (Auto-detection failed)';
                     warning.style.display = 'block';
-                    warning.style.color = '#ef4444';
+                    warning.style.color = 'var(--faserf-err)';
                 }
             }
         });

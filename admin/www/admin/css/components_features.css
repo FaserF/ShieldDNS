@@ -26,7 +26,7 @@ body.mode-simple .advanced-only {
 }
 .help-topic-btn:hover {
     background: var(--accent);
-    color: #fff;
+    color: var(--faserf-on-accent);
 }
 
 .help-drawer {
@@ -99,7 +99,7 @@ body.mode-simple .advanced-only {
     border-color: rgba(245, 158, 11, 0.4);
 }
 .help-block.caution h4 {
-    color: #f59e0b;
+    color: var(--faserf-warn);
 }
 
 /* Interactive ClientChip */
@@ -128,7 +128,7 @@ body.mode-simple .advanced-only {
     padding: 1px 6px;
     border-radius: 6px;
     background: rgba(16, 185, 129, 0.15);
-    color: #10b981;
+    color: var(--faserf-ok);
 }
 
 /* Explain & Simulation Boxes */
@@ -207,8 +207,8 @@ body.mode-simple .advanced-only {
 }
 .service-chip.active {
     background: rgba(239, 68, 68, 0.2);
-    border-color: #ef4444;
-    color: #fca5a5;
+    border-color: var(--faserf-err);
+    color: var(--faserf-err);
 }
 
 /* Anomalies & Agent Plans */
@@ -297,5 +297,5 @@ body.wall-fullscreen .content {
     font-size: 2.1rem;
     font-weight: 700;
 }
-.wall-kpi-card.danger .wall-kpi-val { color: #ef4444; }
-.wall-kpi-card.success .wall-kpi-val { color: #10b981; }
+.wall-kpi-card.danger .wall-kpi-val { color: var(--faserf-err); }
+.wall-kpi-card.success .wall-kpi-val { color: var(--faserf-ok); }

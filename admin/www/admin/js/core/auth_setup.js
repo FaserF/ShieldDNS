@@ -144,7 +144,7 @@ async function loadSetupPresets() {
             div.style.marginBottom = '8px';
             div.innerHTML = `
                 <input type="checkbox" id="setup-preset-${p.name}" data-url="${p.url}" data-name="${p.name}" ${checked ? 'checked' : ''}>
-                <label for="setup-preset-${p.name}" style="cursor:pointer;">${p.name} <span class="help" style="font-size:0.7rem; opacity:0.6;">(${p.category || 'General'})</span></label>
+                <label for="setup-preset-${p.name}" class="u-74fa97">${p.name} <span class="help u-74f0b6">(${p.category || 'General'})</span></label>
             `;
             container.appendChild(div);
         });

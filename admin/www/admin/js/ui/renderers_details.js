@@ -43,14 +43,14 @@ export function renderBlockedClientsModal(blockedClients, infoMap) {
         return `
             <tr>
                 <td><span class="ip-link" onclick="showIPDetails('${helpers.escapeHTML(ip)}')">${helpers.escapeHTML(ip)}</span></td>
-                <td class="help" style="font-size: 0.75rem;">${dateStr}</td>
+                <td class="help u-de0c80">${dateStr}</td>
                 <td>
-                    <div style="display: flex; align-items: center; gap: 8px;">
+                    <div class="u-775e9f">
                         ${getFlagHTML(isResolved ? countryCode : '')}
                         <span>${helpers.escapeHTML(countryName)}</span>
                     </div>
                 </td>
-                <td style="font-size: 0.85rem;">${type}${helpers.escapeHTML(reason)}</td>
+                <td class="u-ae1d0e">${type}${helpers.escapeHTML(reason)}</td>
                 <td>
                     <button type="button" class="btn btn-sm secondary danger" onclick="unblockClient('${helpers.escapeHTML(ip)}', event)" title="Unblock Client">
                         <i class="fas fa-unlock"></i>
@@ -206,22 +206,22 @@ export function renderIPDetails(ip, stats, topDomains, topBlocked, history) {
 
     getEl('ip-info-top-domains').innerHTML = (topDomains || []).map(d => `
         <tr>
-            <td style="word-break: break-all;">${helpers.escapeHTML(d.domain)}</td>
-            <td style="text-align:right">${d.count}</td>
+            <td class="u-c933a4">${helpers.escapeHTML(d.domain)}</td>
+            <td class="u-30489c">${d.count}</td>
         </tr>
     `).join('') || '<tr><td colspan="2">No data</td></tr>';
 
     getEl('ip-info-top-blocked').innerHTML = (topBlocked || []).map(d => `
         <tr>
-            <td style="word-break: break-all;">${helpers.escapeHTML(d.domain)}</td>
-            <td style="text-align:right">${d.count}</td>
+            <td class="u-c933a4">${helpers.escapeHTML(d.domain)}</td>
+            <td class="u-30489c">${d.count}</td>
         </tr>
     `).join('') || '<tr><td colspan="2">No data</td></tr>';
 
     getEl('ip-info-history').innerHTML = (history || []).map(q => `
         <tr>
             <td>${new Date(q.time).toLocaleTimeString()}</td>
-            <td style="word-break: break-all;">${helpers.escapeHTML(q.domain)}</td>
+            <td class="u-c933a4">${helpers.escapeHTML(q.domain)}</td>
             <td><span class="badge ${q.status.includes('Blocked') ? 'danger' : 'success'}">${helpers.escapeHTML(q.status)}</span></td>
         </tr>
     `).join('') || '<tr><td colspan="3">No recent activity</td></tr>';
@@ -288,8 +288,8 @@ export function renderDomainDetails(domain, stats, clients, blockInfo, history) 
         const display = c.alias ? `${helpers.escapeHTML(c.alias)} (${helpers.escapeHTML(c.ip)})` : helpers.escapeHTML(c.ip);
         return `
             <tr>
-                <td><a href="#" onclick="window.showIPDetails('${helpers.escapeHTML(c.ip)}'); return false;" style="color: var(--accent);">${display}</a></td>
-                <td style="text-align:right">${c.count}</td>
+                <td><a href="#" onclick="window.showIPDetails('${helpers.escapeHTML(c.ip)}'); return false;" class="u-b68d49">${display}</a></td>
+                <td class="u-30489c">${c.count}</td>
             </tr>
         `;
     }).join('') || '<tr><td colspan="2">No data</td></tr>';
@@ -297,7 +297,7 @@ export function renderDomainDetails(domain, stats, clients, blockInfo, history) 
     getEl('domain-info-history').innerHTML = (history || []).map(q => `
         <tr>
             <td>${new Date(q.time).toLocaleTimeString()}</td>
-            <td><a href="#" onclick="window.showIPDetails('${helpers.escapeHTML(q.client_ip)}'); return false;" style="color: var(--accent);">${helpers.escapeHTML(q.client_alias || q.client_ip)}</a></td>
+            <td><a href="#" onclick="window.showIPDetails('${helpers.escapeHTML(q.client_ip)}'); return false;" class="u-b68d49">${helpers.escapeHTML(q.client_alias || q.client_ip)}</a></td>
             <td><span class="badge ${q.status.includes('Blocked') ? 'danger' : 'success'}">${helpers.escapeHTML(q.status)}</span></td>
         </tr>
     `).join('') || '<tr><td colspan="3">No recent activity</td></tr>';
@@ -316,11 +316,11 @@ export function renderProtectionResult(res, domain) {
     if (res.blocked) {
         const lists = (res.lists || []).join(', ') || 'Custom Blocklist';
         el.innerHTML = `
-            <div class="result-card blocked" style="animation: slideUp 0.3s ease-out;">
+            <div class="result-card blocked u-937b15">
                 <i class="fas fa-shield-alt icon-blocked"></i>
                 <div class="result-details">
                     <span class="url-text">${helpers.escapeHTML(domain)}</span>
-                    <span class="status-msg" style="color: var(--danger);">is <strong>BLOCKED</strong> by ${lists}</span>
+                    <span class="status-msg u-9cb6f5">is <strong>BLOCKED</strong> by ${lists}</span>
                 </div>
                 <button class="btn btn-sm secondary" onclick="window.addCustomRule('allowed', '${helpers.escapeHTML(domain)}', event)">Whitelist</button>
             </div>
@@ -335,11 +335,11 @@ export function renderProtectionResult(res, domain) {
         }
 
         el.innerHTML = `
-            <div class="result-card allowed" style="animation: slideUp 0.3s ease-out;">
+            <div class="result-card allowed u-937b15">
                 <i class="fas fa-check-circle icon-allowed"></i>
                 <div class="result-details">
                     <span class="url-text">${helpers.escapeHTML(domain)}</span>
-                    <span class="status-msg" style="color: var(--accent);">${msg} and secure.</span>
+                    <span class="status-msg u-b68d49">${msg} and secure.</span>
                 </div>
                 <button class="btn btn-sm secondary" onclick="window.addCustomRule('blocked', '${helpers.escapeHTML(domain)}', event)">Block</button>
             </div>

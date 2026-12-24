@@ -54,7 +54,7 @@ function renderTopologySVG(nodes = [], edges = []) {
 
     return `
         <div class="topology-canvas-wrap">
-            <svg viewBox="0 0 1010 ${maxH}" width="100%" style="min-width:760px; height:auto;">
+            <svg viewBox="0 0 1010 ${maxH}" width="100%" class="u-71c718">
                 ${lines}
                 ${nodeEls}
             </svg>

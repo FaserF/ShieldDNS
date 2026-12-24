@@ -29,11 +29,11 @@
         <button type="button" id="sidebar-toggle" class="hamburger" aria-label="Toggle navigation menu" aria-expanded="false">
             <i class="fas fa-bars" aria-hidden="true"></i>
         </button>
-        <div class="mobile-logo clickable" id="mobile-logo-trigger" data-view="dashboard" role="button" tabindex="0" aria-label="ShieldDNS Dashboard" style="cursor: pointer;">
+        <div class="mobile-logo clickable u-74fa97" id="mobile-logo-trigger" data-view="dashboard" role="button" tabindex="0" aria-label="ShieldDNS Dashboard">
             <img src="../logo.png?v=2" alt="ShieldDNS">
             <span>ShieldDNS</span>
         </div>
-        <div style="width: 40px;" aria-hidden="true"></div> <!-- Spacer -->
+        <div aria-hidden="true" class="u-152e6f"></div> <!-- Spacer -->
     </div>
 
     <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
@@ -58,21 +58,21 @@
                 <a href="#" class="nav-item" data-view="about"><i class="fas fa-info-circle"></i> About</a>
                 <a href="#" id="nav-logout-btn" class="nav-item nav-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
             </nav>
-            <div style="display:flex; gap:6px; margin: 10px 0;">
-                <button type="button" id="ui-mode-toggle" class="btn secondary btn-sm" style="flex:1; justify-content:center;" title="Switch between Simple and Advanced UI Mode" aria-label="Switch between Simple and Advanced UI Mode">
+            <div class="u-9a6055">
+                <button type="button" id="ui-mode-toggle" class="btn secondary btn-sm u-0dcb5a" title="Switch between Simple and Advanced UI Mode" aria-label="Switch between Simple and Advanced UI Mode">
                     <i class="fas fa-magic" aria-hidden="true"></i> <span>Simple Mode</span>
                 </button>
                 <button type="button" id="agent-plans-btn" class="btn secondary btn-sm" onclick="openAgentPlansModal()" title="Pending AI Agent Changes" aria-label="Pending AI Agent Changes">
                     <i class="fas fa-robot" aria-hidden="true"></i>
-                    <span id="agent-plans-badge" class="badge warning hidden" style="margin-left:4px;">0</span>
+                    <span id="agent-plans-badge" class="badge warning hidden u-641307">0</span>
                 </button>
             </div>
             <div class="status-indicator" role="status" aria-live="polite">
                 <div class="pulse" aria-hidden="true"></div>
                 <span>CoreDNS Online</span>
             </div>
-            <div class="version-info" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <span>ShieldDNS <a href="#" id="app-version-link" target="_blank" style="color:inherit; text-decoration:none; cursor:pointer; font-weight:bold;"><span id="app-version">v0.0.0</span></a></span>
+            <div class="version-info u-775375">
+                <span>ShieldDNS <a href="#" id="app-version-link" target="_blank" class="u-9e3876"><span id="app-version">v0.0.0</span></a></span>
                 <faserf-theme-switch aria-label="Switch color theme"></faserf-theme-switch>
             </div>
         </aside>

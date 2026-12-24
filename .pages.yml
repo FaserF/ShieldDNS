@@ -77,4 +77,4 @@ content:
     - cloudflare_worker_failover.md
     - mobile_setup_help.md
     - changelog.md
-    - security.md
+    - SECURITY.md

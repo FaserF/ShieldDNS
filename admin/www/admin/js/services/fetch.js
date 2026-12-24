@@ -113,7 +113,7 @@ export async function fetchPresets() {
             const catHeader = document.createElement('div');
             catHeader.className = 'preset-category-group';
             catHeader.style.cssText = 'grid-column: 1 / -1; margin-top: 20px;';
-            catHeader.innerHTML = `<h2 style="font-size: 1.1rem; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; justify-content: flex-start; text-align: left; gap: 8px;">
+            catHeader.innerHTML = `<h2 class="u-f478e3">
                 <i class="fas fa-folder-open"></i> ${cat}
             </h2>`;
             container.appendChild(catHeader);
@@ -144,7 +144,7 @@ export async function fetchPresets() {
                     };
                 }
                 const ramMB = Math.round((preset.entries || 0) * 1.3 / 1024);
-                const ramBadge = preset.entries ? `<span class="badge secondary" style="margin-left: 8px; font-size: 0.75rem; font-weight: normal;">~${ramMB} MB</span>` : '';
+                const ramBadge = preset.entries ? `<span class="badge secondary u-d4667a">~${ramMB} MB</span>` : '';
                 card.innerHTML = `<div class="preset-info"><h3>${preset.name}${ramBadge}</h3></div>`;
                 card.appendChild(btn);
                 container.appendChild(card);
@@ -176,7 +176,7 @@ export async function fetchAllowlistPresets() {
             const catHeader = document.createElement('div');
             catHeader.className = 'preset-category-group';
             catHeader.style.cssText = 'grid-column: 1 / -1; margin-top: 20px;';
-            catHeader.innerHTML = `<h2 style="font-size: 1.1rem; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; justify-content: flex-start; text-align: left; gap: 8px;">
+            catHeader.innerHTML = `<h2 class="u-f478e3">
                 <i class="fas fa-folder-open"></i> ${cat}
             </h2>`;
             container.appendChild(catHeader);

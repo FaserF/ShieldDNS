@@ -170,13 +170,13 @@ export function createQueryRow(q) {
 
     let nodeBadge = '';
     if (q.node_name) {
-        nodeBadge = `<span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.35); font-size: 0.72rem; padding: 2px 6px; margin-left: 6px; border-radius: 4px; vertical-align: middle;" title="Origin Node: ${helpers.escapeHTML(q.node_name)}"><i class="fas fa-server" style="font-size: 0.65rem; margin-right: 3px;"></i>${helpers.escapeHTML(q.node_name)}</span>`;
+        nodeBadge = `<span class="badge u-e7cabd" title="Origin Node: ${helpers.escapeHTML(q.node_name)}"><i class="fas fa-server u-b9bde1"></i>${helpers.escapeHTML(q.node_name)}</span>`;
     }
 
     let aiBadge = '';
     const aiRule = state.currentConfig && state.currentConfig.ai_rules && state.currentConfig.ai_rules[q.domain];
     if (aiRule) {
-        aiBadge = `<span class="badge" style="background: rgba(147, 51, 234, 0.15); color: #c084fc; border: 1px solid rgba(147, 51, 234, 0.35); font-size: 0.72rem; padding: 2px 6px; margin-left: 6px; border-radius: 4px; vertical-align: middle;" title="AI Guardian: ${helpers.escapeHTML(aiRule.reason || '')} (${Math.round((aiRule.confidence || 0) * 100)}%)"><i class="fas fa-robot"></i> AI ${helpers.escapeHTML(aiRule.threat_type || 'Guard')}</span>`;
+        aiBadge = `<span class="badge u-ec4971" title="AI Guardian: ${helpers.escapeHTML(aiRule.reason || '')} (${Math.round((aiRule.confidence || 0) * 100)}%)"><i class="fas fa-robot"></i> AI ${helpers.escapeHTML(aiRule.threat_type || 'Guard')}</span>`;
     }
 
     row.innerHTML = `
@@ -185,7 +185,7 @@ export function createQueryRow(q) {
         <td>${renderClientChipHTML(q.client_ip, q.client_alias)}</td>
         <td class="hide-mobile">${helpers.escapeHTML(q.type) || 'A'}</td>
         <td><span class="badge ${statusClass}">${helpers.escapeHTML(q.status)}</span></td>
-        <td class="hide-mobile"><div style="display:flex; gap:4px;">${actionBtn}<button class="btn btn-sm secondary" onclick="explainDomainFromLog('${helpers.escapeHTML(q.domain)}', '${helpers.escapeHTML(q.client_ip)}', '${helpers.escapeHTML(q.type || 'A')}', event)" title="Explain why this query was allowed or blocked">Why?</button></div></td>
+        <td class="hide-mobile"><div class="u-cf5a83">${actionBtn}<button class="btn btn-sm secondary" onclick="explainDomainFromLog('${helpers.escapeHTML(q.domain)}', '${helpers.escapeHTML(q.client_ip)}', '${helpers.escapeHTML(q.type || 'A')}', event)" title="Explain why this query was allowed or blocked">Why?</button></div></td>
     `;
     return row;
 }
@@ -207,12 +207,12 @@ export function renderAnalytics(blocked, clients) {
             .filter(c => c.client_ip !== 'DoH Proxy')
             .map(c => {
                 const display = c.client_alias ? `${helpers.escapeHTML(c.client_alias)} (${helpers.escapeHTML(c.client_ip)})` : helpers.escapeHTML(c.client_ip);
-                let countryCell = '<span style="color:var(--text-secondary)">🏠 Local</span>';
+                let countryCell = '<span class="u-9cfc36">🏠 Local</span>';
                 if (c.country_code && c.country_code.length === 2 && c.country_code.toLowerCase() !== 'ge') {
                     const flag = getFlagHTML(c.country_code);
-                    countryCell = `${flag} <span style="margin-left: 4px;">${helpers.escapeHTML(c.country_code.toUpperCase())}</span>`;
+                    countryCell = `${flag} <span class="u-641307">${helpers.escapeHTML(c.country_code.toUpperCase())}</span>`;
                 } else if (c.country_code === '') {
-                    countryCell = '<span style="color:var(--text-secondary)">—</span>';
+                    countryCell = '<span class="u-9cfc36">—</span>';
                 }
                 return `<tr>
                     <td>${renderClientChipHTML(c.client_ip, c.client_alias)}</td>

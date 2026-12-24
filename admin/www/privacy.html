@@ -70,58 +70,58 @@
 
         .btn-test:hover {
             transform: scale(1.02);
-            background-color: #7986cb;
+            background-color: var(--faserf-accent-hover);
         }
     </style>
 </head>
 
 <body>
     <div class="container privacy-container">
-        <div class="logo" style="text-align:center;">
-            <a href="/" style="display:inline-block;">
-                <img src="/logo.png?v={{.CacheVersion}}" alt="ShieldDNS" style="width:72px;height:72px;">
+        <div class="logo u-65f9d5">
+            <a href="/" class="u-0201a2">
+                <img src="/logo.png?v={{.CacheVersion}}" alt="ShieldDNS" class="u-b903ee">
             </a>
         </div>
-        <h1 style="text-align:center;">Privacy &amp; Transparency</h1>
-        <p style="text-align:center; margin-bottom: 28px;">
+        <h1 class="u-65f9d5">Privacy &amp; Transparency</h1>
+        <p class="u-f8ec37">
             ShieldDNS complies with strict European Union General Data Protection Regulation (GDPR / DSGVO) principles.
             Below is a transparent overview of how data is processed on this server.
         </p>
 
         <!-- Current Live Server Privacy Configuration -->
         <div class="setup-section">
-            <h2 style="color: var(--accent); display: flex; align-items: center; justify-content: space-between;">
+            <h2 class="u-89370a">
                 <span>Active Protection &amp; Data Handling</span>
-                <span style="font-size: 0.75rem; background: rgba(92, 107, 192, 0.25); color: #c7d2fe; padding: 3px 8px; border-radius: 9999px; font-weight: 500;">Live Status</span>
+                <span class="u-730702">Live Status</span>
             </h2>
             <div class="grid-status">
                 <div class="grid-row">
-                    <span style="color: var(--text-secondary);">Client IP Storage</span>
-                    <span style="font-weight: 600; color: {{if .AnonymizeIPs}}#34d399{{else}}#fbbf24{{end}};">
+                    <span class="u-9cfc36">Client IP Storage</span>
+                    <span class="u-privacy-status {{if .AnonymizeIPs}}u-ok{{else}}u-warn{{end}}">
                         {{if .AnonymizeIPs}}Anonymized (/24 IPv4, /64 IPv6){{else}}Full IP (for abuse defense){{end}}
                     </span>
                 </div>
                 <div class="grid-row">
-                    <span style="color: var(--text-secondary);">Log Retention</span>
-                    <span style="font-weight: 600; color: #93c5fd;">
+                    <span class="u-9cfc36">Log Retention</span>
+                    <span class="u-aa88ec">
                         {{if eq .RetentionDays 0}}No Storage (0 days){{else}}{{.RetentionDays}} Days (Automatic deletion){{end}}
                     </span>
                 </div>
                 <div class="grid-row">
-                    <span style="color: var(--text-secondary);">Upstream Encryption</span>
-                    <span style="font-weight: 600; color: {{if .PreferEncrypted}}#34d399{{else}}#94a3b8{{end}};">
+                    <span class="u-9cfc36">Upstream Encryption</span>
+                    <span class="u-privacy-status {{if .PreferEncrypted}}u-ok{{else}}u-muted{{end}}">
                         {{if .PreferEncrypted}}DNS-over-TLS (DoT) Enabled{{else}}Standard DNS (Port 53){{end}}
                     </span>
                 </div>
                 <div class="grid-row">
-                    <span style="color: var(--text-secondary);">EDNS Client Subnet (ECS)</span>
-                    <span style="font-weight: 600; color: {{if .StripECS}}#34d399{{else}}#94a3b8{{end}};">
+                    <span class="u-9cfc36">EDNS Client Subnet (ECS)</span>
+                    <span class="u-privacy-status {{if .StripECS}}u-ok{{else}}u-muted{{end}}">
                         {{if .StripECS}}Stripped (No client subnet passed to upstreams){{else}}Standard{{end}}
                     </span>
                 </div>
                 <div class="grid-row">
-                    <span style="color: var(--text-secondary);">DNS Filtering &amp; Security</span>
-                    <span style="font-weight: 600; color: {{if .FilteringEnabled}}#34d399{{else}}#ef4444{{end}};">
+                    <span class="u-9cfc36">DNS Filtering &amp; Security</span>
+                    <span class="u-privacy-status {{if .FilteringEnabled}}u-ok{{else}}u-err{{end}}">
                         {{if .FilteringEnabled}}Active (Malware &amp; tracking blocked){{else}}Inactive{{end}}
                     </span>
                 </div>
@@ -162,14 +162,14 @@
         </div>
 
         <!-- Connection Test Link -->
-        <div style="text-align: center; margin: 32px 0 16px;">
+        <div class="u-13a018">
             <a href="/test" class="btn-test">
-                <svg style="width:18px;height:18px;fill:currentColor;" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                <svg viewBox="0 0 24 24" class="u-d0c663"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
                 Verify My Connection on Test Page &rarr;
             </a>
         </div>
 
-        <div class="footer" style="text-align:center;">
+        <div class="footer u-65f9d5">
             <a href="/" class="btn-admin">&larr; Back to Setup Overview</a>
             &nbsp;·&nbsp;
             <a href="/test" class="btn-admin">DNS Test Page</a>

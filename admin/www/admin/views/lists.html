@@ -1,7 +1,7 @@
 ﻿{{define "lists"}}
             <section id="lists" class="view hidden">
                 <header>
-                    <h1>Filtering Lists <span class="badge secondary" id="stat-blocked-domains-list-badge" style="margin-left: 12px; font-size: 0.85rem; vertical-align: middle; opacity: 0.8;">- domains</span></h1>
+                    <h1>Filtering Lists <span class="badge secondary u-a983d6" id="stat-blocked-domains-list-badge">- domains</span></h1>
                     <div class="header-actions">
                         <button id="add-allowlist-btn" class="btn secondary">Add Allowlist</button>
                         <button id="apply-recommended-btn" class="btn secondary">Apply All Recommended</button>
@@ -25,42 +25,42 @@
                 </div>
 
                 <!-- Emergency Shedding Alert Banner -->
-                <div id="ram-emergency-banner" class="hidden" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <i class="fas fa-exclamation-triangle" style="color: #ef4444; font-size: 1.4rem;"></i>
+                <div id="ram-emergency-banner" class="hidden u-364935">
+                    <div class="u-b95f65">
+                        <i class="fas fa-exclamation-triangle u-45c23a"></i>
                         <div>
-                            <strong style="color: #ef4444; font-size: 0.95rem;">Emergency RAM Shedding Active</strong>
-                            <p id="ram-emergency-desc" style="margin: 2px 0 0; font-size: 0.85rem; opacity: 0.9;">One or more heavy blocklists were temporarily paused to protect host from freezing / OOM.</p>
+                            <strong class="u-c32d97">Emergency RAM Shedding Active</strong>
+                            <p id="ram-emergency-desc" class="u-e1a4b5">One or more heavy blocklists were temporarily paused to protect host from freezing / OOM.</p>
                         </div>
                     </div>
                     <button class="btn btn-sm primary" id="restore-shed-lists-btn" onclick="restoreShedLists()">Restore All Lists</button>
                 </div>
 
                 <!-- RAM Capacity & Freeze Prevention Meter -->
-                <div class="card mb-4" id="ram-capacity-widget" style="padding: 16px 20px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 20px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <i class="fas fa-memory" style="color: var(--accent);"></i>
-                            <strong style="font-size: 0.95rem;">RAM Capacity & Freeze Prevention</strong>
-                            <span id="ram-status-badge" class="badge success" style="font-size: 0.75rem;">Optimal</span>
+                <div class="card mb-4 u-67bf9b" id="ram-capacity-widget">
+                    <div class="u-0ce417">
+                        <div class="u-775e9f">
+                            <i class="fas fa-memory u-b68d49"></i>
+                            <strong class="u-000a35">RAM Capacity & Freeze Prevention</strong>
+                            <span id="ram-status-badge" class="badge success u-de0c80">Optimal</span>
                         </div>
-                        <div id="ram-metrics-text" style="font-size: 0.82rem; font-family: monospace; opacity: 0.85;">
+                        <div id="ram-metrics-text" class="u-9e6f06">
                             ShieldDNS: <span id="ram-shielddns-val">~0 MB</span> | Safe Budget: <span id="ram-budget-val">0 MB</span> | Free: <span id="ram-free-val">0 MB</span>
                         </div>
                     </div>
                     
-                    <div style="height: 12px; background: var(--bg-secondary, rgba(255,255,255,0.08)); border-radius: 6px; overflow: hidden; position: relative; display: flex;">
-                        <div id="ram-bar-used" style="height: 100%; width: 0%; background: #3b82f6; transition: width 0.3s ease;" title="Current ShieldDNS RAM"></div>
-                        <div id="ram-bar-projected" style="height: 100%; width: 0%; background: repeating-linear-gradient(45deg, #f59e0b, #f59e0b 8px, #d97706 8px, #d97706 16px); transition: width 0.3s ease;" title="Projected Change"></div>
-                        <div id="ram-bar-safety" style="position: absolute; right: 0; top: 0; bottom: 0; width: 20%; background: rgba(239, 68, 68, 0.25); border-left: 2px dashed #ef4444;" title="Host Safety Buffer (Reserved)"></div>
+                    <div class="u-721405">
+                        <div id="ram-bar-used" title="Current ShieldDNS RAM" class="u-f77853"></div>
+                        <div id="ram-bar-projected" title="Projected Change" class="u-e0711b"></div>
+                        <div id="ram-bar-safety" title="Host Safety Buffer (Reserved)" class="u-9d0581"></div>
                     </div>
 
-                    <div id="ram-projected-callout" class="hidden" style="margin-top: 10px; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; display: flex; align-items: center; justify-content: space-between;">
+                    <div id="ram-projected-callout" class="hidden u-abc07b">
                         <span id="ram-projected-text"></span>
                         <span id="ram-projected-status" class="badge"></span>
                     </div>
 
-                    <div id="ram-warning-banner" class="hidden" style="margin-top: 10px; padding: 10px 14px; background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 6px; color: #ef4444; font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
+                    <div id="ram-warning-banner" class="hidden u-56aff8">
                         <i class="fas fa-exclamation-triangle"></i>
                         <span id="ram-warning-text"></span>
                     </div>
@@ -68,10 +68,10 @@
 
                 <div class="list-section">
                     <div
-                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <h2 style="margin-bottom: 0;">Your Active Blocklists</h2>
-                        <button id="deselect-all-blocklists" class="btn btn-sm secondary"
-                            style="font-size: 0.7rem; padding: 4px 10px;">Deselect All</button>
+                        class="u-3c05ba">
+                        <h2 class="u-50435f">Your Active Blocklists</h2>
+                        <button id="deselect-all-blocklists" class="btn btn-sm secondary u-219d66"
+                           >Deselect All</button>
                     </div>
                     <div class="list-container" id="active-blocklists-list">
                         <!-- Lists will be injected here -->
@@ -80,10 +80,10 @@
 
                 <div class="list-section">
                     <div
-                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <h2 style="margin-bottom: 0;">Your Active Allowlists</h2>
-                        <button id="deselect-all-allowlists" class="btn btn-sm secondary"
-                            style="font-size: 0.7rem; padding: 4px 10px;">Deselect All</button>
+                        class="u-3c05ba">
+                        <h2 class="u-50435f">Your Active Allowlists</h2>
+                        <button id="deselect-all-allowlists" class="btn btn-sm secondary u-219d66"
+                           >Deselect All</button>
                     </div>
                     <p class="help">Domains in these lists will always be allowed, even if they appear in a blocklist.
                     </p>

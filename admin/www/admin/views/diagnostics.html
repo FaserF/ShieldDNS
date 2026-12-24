@@ -6,13 +6,13 @@
                 <div class="analytics-grid analytics-grid-forced-3">
                     <div class="stat-card card">
                         <h3>SSL Certificate</h3>
-                        <div id="cert-info-content" class="list-info" style="margin-top:15px">
+                        <div id="cert-info-content" class="list-info u-c0e2fd">
                             <p class="help">Loading certificate data...</p>
                         </div>
                     </div>
                     <div class="stat-card card">
                         <h3>System Status</h3>
-                        <div class="list-info" style="margin-top:15px">
+                        <div class="list-info u-c0e2fd">
                             <div class="diag-item">
                                 <span>API Reachability</span>
                                 <span class="badge success">Online</span>
@@ -30,36 +30,36 @@
                     <!-- New Resource Usage Card -->
                     <div class="stat-card card">
                         <h3>Resource Usage</h3>
-                        <div class="list-info" style="margin-top:10px">
+                        <div class="list-info u-e5a6d3">
                             <div class="diag-item diag-stack">
-                                <div style="display:flex; justify-content:space-between; width:100%">
+                                <div class="u-bfe7d9">
                                     <span>CPU Load (1/5/15m)</span>
                                     <span id="diag-cpu-load" class="badge">0.00, 0.00, 0.00</span>
                                 </div>
-                                <div id="diag-cpu-model" class="help" style="font-size: 0.75rem; margin-top: 2px;">
+                                <div id="diag-cpu-model" class="help u-b741f6">
                                     Detecting...</div>
                             </div>
                             <div class="diag-item diag-stack">
-                                <div style="display:flex; justify-content:space-between; width:100%">
+                                <div class="u-bfe7d9">
                                     <span>RAM Usage</span>
                                     <span id="diag-ram-usage" class="badge">0 / 0 MB</span>
                                 </div>
-                                <div class="progress-bar-bg"
-                                    style="width:100%; height:8px; background:var(--border); border-radius:4px; overflow:hidden; margin-top:4px;">
+                                <div class="progress-bar-bg u-948676"
+                                   >
                                     <div id="diag-ram-bar"
-                                        style="height:100%; width:0%; background:var(--accent); transition: width 0.5s;">
+                                        class="u-3fc0ee">
                                     </div>
                                 </div>
                             </div>
                             <div class="diag-item diag-stack">
-                                <div style="display:flex; justify-content:space-between; width:100%">
+                                <div class="u-bfe7d9">
                                     <span>Disk Space</span>
                                     <span id="diag-disk-usage" class="badge">0 / 0 GB</span>
                                 </div>
-                                <div class="progress-bar-bg"
-                                    style="width:100%; height:8px; background:var(--border); border-radius:4px; overflow:hidden; margin-top:4px;">
+                                <div class="progress-bar-bg u-948676"
+                                   >
                                     <div id="diag-disk-bar"
-                                        style="height:100%; width:0%; background:var(--success); transition: width 0.5s;">
+                                        class="u-a6ce81">
                                     </div>
                                 </div>
                             </div>
@@ -69,17 +69,17 @@
                             </div>
                         </div>
                     </div>
-                    <div class="stat-card card" style="grid-column: 1 / -1">
-                        <h3>Upstream Performance <span id="upstream-selection-method" class="help"
-                                style="font-size: 0.8rem; font-weight: 400; margin-left: 8px; opacity: 0.7;"></span>
+                    <div class="stat-card card u-a66f41">
+                        <h3>Upstream Performance <span id="upstream-selection-method" class="help u-0f40fb"
+                               ></span>
                         </h3>
-                        <div class="card-body overflow-x" style="margin-top:15px">
+                        <div class="card-body overflow-x u-c0e2fd">
                             <table class="query-table">
                                 <thead>
                                     <tr>
                                         <th>Upstream Server</th>
                                         <th class="hide-mobile">Status</th>
-                                        <th style="text-align:right">Response Time</th>
+                                        <th class="u-30489c">Response Time</th>
                                     </tr>
                                 </thead>
                                 <tbody id="upstream-latency-list">
@@ -89,29 +89,29 @@
                                 </tbody>
                             </table>
                         </div>
-                        <div style="margin-top: 16px; height: 200px;">
+                        <div class="u-b8410e">
                             <canvas id="latency-chart"></canvas>
                         </div>
                     </div>
 
                     <!-- Behavioral Anomalies & Periodic Beaconing -->
-                    <div class="stat-card card" style="grid-column: 1 / -1" id="anomalies-card">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <div class="stat-card card u-a66f41" id="anomalies-card">
+                        <div class="u-eaedcc">
                             <h3><i class="fas fa-radar"></i> Behavioral Anomalies & Beaconing <button type="button" class="help-topic-btn" data-help-topic="beaconing" title="Learn about Beaconing & DGA Detection">?</button></h3>
                             <button type="button" class="btn btn-sm secondary" onclick="window.refreshAnomalies && window.refreshAnomalies()"><i class="fas fa-sync-alt"></i> Scan</button>
                         </div>
                         <p class="help">Deterministic detection of periodic heartbeats, chatty loops, high-entropy DGA domains, and block storms (last 3 hours).</p>
-                        <div id="anomalies-list-container" style="margin-top:12px;">
+                        <div id="anomalies-list-container" class="u-4bb900">
                             <p class="help">Run scan or open Diagnostics to view detected behavioral anomalies.</p>
                         </div>
                     </div>
 
                     <!-- Sanitized Diagnostic Support Package -->
-                    <div class="stat-card card" style="grid-column: 1 / -1">
+                    <div class="stat-card card u-a66f41">
                         <h3><i class="fas fa-file-archive"></i> Diagnostic Support Package</h3>
                         <p class="help">Export a privacy-safe .zip bundle containing redacted config, system metrics, upstream health, annotations, and anomalies for troubleshooting.</p>
-                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
-                            <select id="support-pkg-level" class="select-filter" style="width:240px;">
+                        <div class="u-6bb17e">
+                            <select id="support-pkg-level" class="select-filter u-84691b">
                                 <option value="strict">Strict (Secrets & IPs/Domains Pseudonymized)</option>
                                 <option value="standard">Standard (Secrets Redacted, IPs Readable)</option>
                             </select>

@@ -379,12 +379,12 @@ export const base64FromBuffer = (buffer) => {
  */
 export const getFlagHTML = (code, size = 'w20') => {
     if (!code) {
-        return `<i class="fas fa-globe" style="color: var(--accent); opacity: 0.6;"></i>`;
+        return `<i class="fas fa-globe u-6910b1"></i>`;
     }
     const cleanCode = code.toLowerCase();
     const invalidFlags = new Set(['ap', 'a1', 'a2', 'o1', 'xx', 'geo', 'unknown']);
     if (invalidFlags.has(cleanCode) || cleanCode.length !== 2) {
-        return `<i class="fas fa-globe" style="color: var(--accent); opacity: 0.6;"></i>`;
+        return `<i class="fas fa-globe u-6910b1"></i>`;
     }
     const override = cleanCode === 'an' ? 'nl' : cleanCode;
     const width = size === 'w40' ? '18px' : '15px';

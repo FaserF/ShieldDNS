@@ -62,7 +62,7 @@ export function renderDiagnostics(d) {
                  <div class="diag-item"><span>Subject</span><span title="${helpers.escapeHTML(cert.subject || '')}">${helpers.escapeHTML(cert.subject || '-')}</span></div>
                  <div class="diag-item"><span>Issuer</span><span title="${helpers.escapeHTML(cert.issuer || '')}">${helpers.escapeHTML(cert.issuer || '-')}</span></div>
                  <div class="diag-item"><span>Expires</span><span>${new Date(cert.not_after).toLocaleString()} (${daysLeft} days left)</span></div>
-                 <div class="diag-item"><span>SANs</span><span style="white-space: normal; word-break: break-all;">${(cert.dns_names || []).map(n => helpers.escapeHTML(n)).join(', ') || '-'}</span></div>
+                 <div class="diag-item"><span>SANs</span><span class="u-08e1a8">${(cert.dns_names || []).map(n => helpers.escapeHTML(n)).join(', ') || '-'}</span></div>
              `;
         }
     }
@@ -82,9 +82,9 @@ export function renderDiagnostics(d) {
             const isPreferred = h.is_preferred || false;
             return `<tr class="${isPreferred ? 'preferred-row' : ''}">
                  <td>
-                    <div style="display:flex; align-items:center; gap:8px;">
+                    <div class="u-775e9f">
                         ${helpers.escapeHTML(h.server)}
-                        ${isPreferred ? '<span class="badge" style="background:var(--accent); font-size:0.65rem; padding:3px 8px; color:white; border-radius:12px; display:inline-flex; align-items:center; gap:4px;"><i class="fas fa-bolt" style="font-size:0.6rem"></i> Currently Active</span>' : ''}
+                        ${isPreferred ? '<span class="badge u-cf0ffb"><i class="fas fa-bolt u-5aecb4"></i> Currently Active</span>' : ''}
                     </div>
                  </td>
                  <td><span class="badge ${isUp ? 'success' : 'danger'}">${isUp ? 'Healthy' : 'Down'}</span></td>
@@ -117,23 +117,23 @@ export function renderAboutData(stats, contributors) {
         codeBody.innerHTML = `
             <tr>
                 <td><strong>Backend (Go)</strong></td>
-                <td style="text-align: right;">${(c.backend.files || 0).toLocaleString()}</td>
-                <td style="text-align: right;">${(c.backend.lines || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(c.backend.files || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(c.backend.lines || 0).toLocaleString()}</td>
             </tr>
             <tr>
                 <td><strong>Frontend (Admin UI)</strong></td>
-                <td style="text-align: right;">${(c.frontend.files || 0).toLocaleString()}</td>
-                <td style="text-align: right;">${(c.frontend.lines || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(c.frontend.files || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(c.frontend.lines || 0).toLocaleString()}</td>
             </tr>
             <tr>
                 <td><strong>Other</strong></td>
-                <td style="text-align: right;">${(c.other.files || 0).toLocaleString()}</td>
-                <td style="text-align: right;">${(c.other.lines || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(c.other.files || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(c.other.lines || 0).toLocaleString()}</td>
             </tr>
-            <tr style="border-top: 1px solid rgba(255,255,255,0.1); font-weight: bold; color: var(--color-primary);">
+            <tr class="u-04a86e">
                 <td>Total</td>
-                <td style="text-align: right;">${(c.total.files || 0).toLocaleString()}</td>
-                <td style="text-align: right;">${(c.total.lines || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(c.total.files || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(c.total.lines || 0).toLocaleString()}</td>
             </tr>
         `;
     }
@@ -144,18 +144,18 @@ export function renderAboutData(stats, contributors) {
         testsBody.innerHTML = `
             <tr>
                 <td><strong>Backend (Go Tests)</strong></td>
-                <td style="text-align: right;">${(t.backend.files || 0).toLocaleString()}</td>
-                <td style="text-align: right;">${(t.backend.tests || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(t.backend.files || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(t.backend.tests || 0).toLocaleString()}</td>
             </tr>
             <tr>
                 <td><strong>Frontend (UI Tests)</strong></td>
-                <td style="text-align: right;">${(t.frontend.files || 0).toLocaleString()}</td>
-                <td style="text-align: right;">${(t.frontend.tests || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(t.frontend.files || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(t.frontend.tests || 0).toLocaleString()}</td>
             </tr>
-            <tr style="border-top: 1px solid rgba(255,255,255,0.1); font-weight: bold; color: var(--color-primary);">
+            <tr class="u-04a86e">
                 <td>Total</td>
-                <td style="text-align: right;">${(t.total.files || 0).toLocaleString()}</td>
-                <td style="text-align: right;">${(t.total.tests || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(t.total.files || 0).toLocaleString()}</td>
+                <td class="u-30489c">${(t.total.tests || 0).toLocaleString()}</td>
             </tr>
         `;
     }
@@ -167,7 +167,7 @@ export function renderAboutData(stats, contributors) {
     }
     const commitEl = getEl('about-stats-commit');
     if (commitEl && stats && stats.commit_id && stats.commit_id !== 'unknown') {
-        commitEl.innerHTML = `Commit: <a href="https://github.com/FaserF/ShieldDNS/commit/${stats.commit_id}" target="_blank" style="color: var(--color-primary); font-family: monospace;">${stats.commit_id}</a>`;
+        commitEl.innerHTML = `Commit: <a href="https://github.com/FaserF/ShieldDNS/commit/${stats.commit_id}" target="_blank" class="u-d81fae">${stats.commit_id}</a>`;
     }
 
     const contribBody = getEl('about-contributors-body');
@@ -177,24 +177,24 @@ export function renderAboutData(stats, contributors) {
                 <tr>
                     <td>
                         ${c.profile_url ? `
-                            <a href="${c.profile_url}" target="_blank" style="color: var(--color-primary); display: inline-flex; align-items: center; gap: 6px;">
+                            <a href="${c.profile_url}" target="_blank" class="u-8a24a5">
                                 <strong>${helpers.escapeHTML(c.username)}</strong>
-                                ${c.is_bot ? `<span style="font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,0.05); color: var(--text-muted);">Bot</span>` : ''}
-                                <i class="fas fa-external-link-alt" style="font-size: 0.65rem; opacity: 0.7;"></i>
+                                ${c.is_bot ? `<span class="u-a21bf2">Bot</span>` : ''}
+                                <i class="fas fa-external-link-alt u-865faa"></i>
                             </a>
                         ` : `
-                            <span style="display: inline-flex; align-items: center; gap: 6px;">
+                            <span class="u-3a31cd">
                                 <strong>${helpers.escapeHTML(c.username)}</strong>
-                                ${c.is_bot ? `<span style="font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,0.05); color: var(--text-muted);">Bot</span>` : ''}
+                                ${c.is_bot ? `<span class="u-a21bf2">Bot</span>` : ''}
                             </span>
                         `}
                     </td>
-                    <td style="font-family: monospace; color: var(--text-muted);">${c.last_commit_date || 'N/A'}</td>
-                    <td style="text-align: right; font-family: monospace;">${(c.commit_count || 0).toLocaleString()}</td>
+                    <td class="u-3e1379">${c.last_commit_date || 'N/A'}</td>
+                    <td class="u-9db8fe">${(c.commit_count || 0).toLocaleString()}</td>
                 </tr>
             `).join('');
         } else {
-            contribBody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">No contributor data available.</td></tr>';
+            contribBody.innerHTML = '<tr><td colspan="3" class="u-ae3218">No contributor data available.</td></tr>';
         }
     }
 }
@@ -313,14 +313,14 @@ export function renderClusterStatus(cluster) {
                     const lastSeen = rep.last_seen ? new Date(rep.last_seen).toLocaleString() : 'Never';
                     const isOnline = rep.last_seen && (Date.now() - new Date(rep.last_seen).getTime() < 10 * 60 * 1000);
                     return `
-                        <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:var(--card-bg); border:1px solid var(--border); border-radius:6px; margin-bottom:8px;">
+                        <div class="u-777d05">
                             <div>
-                                <div style="font-weight:600; display:flex; align-items:center; gap:8px;">
-                                    <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${isOnline ? '#22c55e' : '#eab308'};"></span>
+                                <div class="u-f5697d">
+                                    <span class="u-status-dot ${isOnline ? 'is-online' : 'is-warn'}"></span>
                                     ${helpers.escapeHTML(rep.name)}
-                                    <span style="font-size:0.75rem; padding:2px 6px; border-radius:4px; background:rgba(255,255,255,0.06); text-transform:uppercase;">${rep.instance_type}</span>
+                                    <span class="u-e7e0b8">${rep.instance_type}</span>
                                 </div>
-                                <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:2px;">
+                                <div class="u-94d751">
                                     ${helpers.escapeHTML(rep.url || 'No URL')} &bull; Last seen: ${lastSeen}
                                 </div>
                             </div>

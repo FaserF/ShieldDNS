@@ -9,27 +9,27 @@
 
                     <!-- Active Privacy Protections -->
                     <div class="stat-card card full-width">
-                        <h3><i class="fas fa-shield-alt" style="color: var(--accent); margin-right: 8px;"></i>Active Privacy Protections</h3>
-                        <p class="help" style="margin-bottom: 16px;">Current server-side privacy settings. Change these under <a href="#" onclick="event.preventDefault(); document.querySelector('[data-view=settings]')?.click();" style="color: var(--accent);">Settings → Privacy &amp; Anonymization</a>.</p>
+                        <h3><i class="fas fa-shield-alt u-b7ebd1"></i>Active Privacy Protections</h3>
+                        <p class="help u-29b798">Current server-side privacy settings. Change these under <a href="#" onclick="event.preventDefault(); document.querySelector('[data-view=settings]')?.click();" class="u-b68d49">Settings → Privacy &amp; Anonymization</a>.</p>
                         <div class="diag-list" id="privacy-status-list">
                             <div class="diag-item">
-                                <span><i class="fas fa-user-shield" style="width:18px; margin-right:6px;"></i> Client IP Anonymization (GDPR)</span>
+                                <span><i class="fas fa-user-shield u-bf7dba"></i> Client IP Anonymization (GDPR)</span>
                                 <span id="privacy-anon-badge" class="badge">Loading…</span>
                             </div>
                             <div class="diag-item">
-                                <span><i class="fas fa-mask" style="width:18px; margin-right:6px;"></i> Strip EDNS Client Subnet (ECS)</span>
+                                <span><i class="fas fa-mask u-bf7dba"></i> Strip EDNS Client Subnet (ECS)</span>
                                 <span id="privacy-ecs-badge" class="badge">Loading…</span>
                             </div>
                             <div class="diag-item">
-                                <span><i class="fas fa-lock" style="width:18px; margin-right:6px;"></i> Encrypted Upstream Transport (DoT / DoH)</span>
+                                <span><i class="fas fa-lock u-bf7dba"></i> Encrypted Upstream Transport (DoT / DoH)</span>
                                 <span id="privacy-encrypt-badge" class="badge">N/A</span>
                             </div>
                             <div class="diag-item">
-                                <span><i class="fas fa-history" style="width:18px; margin-right:6px;"></i> Query Log Retention</span>
+                                <span><i class="fas fa-history u-bf7dba"></i> Query Log Retention</span>
                                 <span id="privacy-retention-badge" class="badge">Loading…</span>
                             </div>
                             <div class="diag-item">
-                                <span><i class="fas fa-ban" style="width:18px; margin-right:6px;"></i> DNS Filtering (Malware &amp; Tracking)</span>
+                                <span><i class="fas fa-ban u-bf7dba"></i> DNS Filtering (Malware &amp; Tracking)</span>
                                 <span id="privacy-filter-badge" class="badge">Loading…</span>
                             </div>
                         </div>
@@ -37,7 +37,7 @@
 
                     <!-- Data Processing Overview -->
                     <div class="stat-card card">
-                        <h3><i class="fas fa-database" style="color: var(--accent); margin-right: 8px;"></i>Data Processed</h3>
+                        <h3><i class="fas fa-database u-b7ebd1"></i>Data Processed</h3>
                         <div class="diag-list">
                             <div class="diag-item">
                                 <span>Queried Domains</span>
@@ -72,7 +72,7 @@
 
                     <!-- Data Minimization -->
                     <div class="stat-card card">
-                        <h3><i class="fas fa-compress-arrows-alt" style="color: var(--accent); margin-right: 8px;"></i>Data Minimization &amp; Retention</h3>
+                        <h3><i class="fas fa-compress-arrows-alt u-b7ebd1"></i>Data Minimization &amp; Retention</h3>
                         <div class="diag-list">
                             <div class="diag-item">
                                 <span>Storage Location</span>
@@ -99,7 +99,7 @@
 
                     <!-- Your Rights (GDPR Art. 12–22) -->
                     <div class="stat-card card">
-                        <h3><i class="fas fa-balance-scale" style="color: var(--accent); margin-right: 8px;"></i>Data Subject Rights (GDPR Art. 12–22)</h3>
+                        <h3><i class="fas fa-balance-scale u-b7ebd1"></i>Data Subject Rights (GDPR Art. 12–22)</h3>
                         <div class="diag-list">
                             <div class="diag-item">
                                 <span>Right of Access (Art. 15)</span>
@@ -126,7 +126,7 @@
 
                     <!-- Technical Privacy Features -->
                     <div class="stat-card card">
-                        <h3><i class="fas fa-cogs" style="color: var(--accent); margin-right: 8px;"></i>Technical Privacy Features</h3>
+                        <h3><i class="fas fa-cogs u-b7ebd1"></i>Technical Privacy Features</h3>
                         <div class="diag-list">
                             <div class="diag-item">
                                 <span>DNS-over-TLS (DoT)</span>
@@ -153,18 +153,18 @@
 
                     <!-- Legal Basis -->
                     <div class="stat-card card">
-                        <h3><i class="fas fa-file-contract" style="color: var(--accent); margin-right: 8px;"></i>Legal Basis &amp; Controller</h3>
-                        <div class="diag-list" style="gap: 12px;">
-                            <div class="diag-item" style="flex-direction: column; align-items: flex-start; gap: 4px;">
-                                <span style="font-weight: 600;">Legal Basis</span>
+                        <h3><i class="fas fa-file-contract u-b7ebd1"></i>Legal Basis &amp; Controller</h3>
+                        <div class="diag-list u-ce68bf">
+                            <div class="diag-item u-ace7b6">
+                                <span class="u-21a1be">Legal Basis</span>
                                 <span class="help">Legitimate interest (Art. 6(1)(f) GDPR) — operating a private DNS resolver for abuse protection, security filtering, and network diagnostics.</span>
                             </div>
-                            <div class="diag-item" style="flex-direction: column; align-items: flex-start; gap: 4px;">
-                                <span style="font-weight: 600;">Data Controller</span>
+                            <div class="diag-item u-ace7b6">
+                                <span class="u-21a1be">Data Controller</span>
                                 <span class="help">The operator of this ShieldDNS instance. This is a self-hosted application — the controller is the person who deployed it, not ShieldDNS developers.</span>
                             </div>
-                            <div class="diag-item" style="flex-direction: column; align-items: flex-start; gap: 4px;">
-                                <span style="font-weight: 600;">Third-Party Processors</span>
+                            <div class="diag-item u-ace7b6">
+                                <span class="u-21a1be">Third-Party Processors</span>
                                 <span class="help">None. All data remains on this server. Upstream DNS resolvers receive only the queried domain — never client IPs (when ECS stripping is enabled).</span>
                             </div>
                         </div>
@@ -172,9 +172,9 @@
 
                     <!-- Quick Actions -->
                     <div class="stat-card card full-width">
-                        <h3><i class="fas fa-tools" style="color: var(--accent); margin-right: 8px;"></i>Privacy Quick Actions</h3>
-                        <p class="help" style="margin-bottom: 16px;">Exercise your rights or review data directly from here.</p>
-                        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        <h3><i class="fas fa-tools u-b7ebd1"></i>Privacy Quick Actions</h3>
+                        <p class="help u-29b798">Exercise your rights or review data directly from here.</p>
+                        <div class="u-fa70ad">
                             <button type="button" class="btn secondary" onclick="document.querySelector('[data-view=queries]')?.click()">
                                 <i class="fas fa-list"></i> View Query Log
                             </button>
@@ -195,10 +195,10 @@
 
                     <!-- Granular Privacy Level -->
                     <div class="stat-card card full-width">
-                        <h3><i class="fas fa-user-secret" style="color: var(--accent); margin-right: 8px;"></i>Granular Query Logging Privacy Level</h3>
-                        <p class="help" style="margin-bottom: 12px;">Control how much detail is persisted in the query database.</p>
-                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                            <select id="privacy-level-select" style="flex:1;min-width:240px;padding:8px;background:var(--card-bg);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;">
+                        <h3><i class="fas fa-user-secret u-b7ebd1"></i>Granular Query Logging Privacy Level</h3>
+                        <p class="help u-5beb8f">Control how much detail is persisted in the query database.</p>
+                        <div class="u-7fee45">
+                            <select id="privacy-level-select" class="u-639721">
                                 <option value="0">Level 0 — Full logging (Domains + Client IPs)</option>
                                 <option value="1">Level 1 — Keyed-hash domains (HMAC) + Anonymized IPs</option>
                                 <option value="2">Level 2 — Redact domains &amp; Client IPs (keep metadata)</option>
@@ -210,9 +210,9 @@
 
                     <!-- Tamper-Evident Security Audit Log -->
                     <div class="stat-card card full-width">
-                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-                            <h3 style="margin:0;"><i class="fas fa-link" style="color: var(--accent); margin-right: 8px;"></i>Tamper-Evident Security Audit Log</h3>
-                            <div style="display:flex;gap:8px;align-items:center;">
+                        <div class="u-351075">
+                            <h3 class="u-2a0ca8"><i class="fas fa-link u-b7ebd1"></i>Tamper-Evident Security Audit Log</h3>
+                            <div class="u-775e9f">
                                 <span id="audit-verify-badge" class="badge">Unverified</span>
                                 <button type="button" class="btn btn-sm secondary" onclick="verifyAuditChainUI()">Verify Hash Chain</button>
                             </div>

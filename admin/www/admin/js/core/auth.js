@@ -95,7 +95,7 @@ function renderActiveSessionUser(data) {
     }
     const label = data.username || (data.auth_method === 'oidc' ? 'SSO User' : data.auth_method === 'ingress' ? 'HA Ingress' : 'Admin');
     const methodLabel = data.auth_method ? data.auth_method.toUpperCase() : 'LOCAL';
-    badge.innerHTML = `<i class="fas fa-user-circle"></i> <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${helpers.escapeHTML(label)}</span> <span class="badge secondary" style="font-size:0.65rem;padding:2px 6px;">${helpers.escapeHTML(methodLabel)}</span>`;
+    badge.innerHTML = `<i class="fas fa-user-circle"></i> <span class="u-60573e">${helpers.escapeHTML(label)}</span> <span class="badge secondary u-fecebf">${helpers.escapeHTML(methodLabel)}</span>`;
 }
 
 export async function loadOIDCConfig() {

@@ -13,15 +13,15 @@
 <body>
     <div class="container test-container">
         <div class="logo">
-            <a href="/" style="display:inline-block;">
-                <img src="/logo.png" alt="ShieldDNS" style="width:72px;height:72px;">
+            <a href="/" class="u-0201a2">
+                <img src="/logo.png" alt="ShieldDNS" class="u-b903ee">
             </a>
         </div>
         <h1>DNS Connection Test</h1>
         <p>Check whether your device is protected by ShieldDNS, which protocol is active, and how fast your DNS resolution is.</p>
 
         <!-- Status badge -->
-        <div style="text-align:center;">
+        <div class="u-65f9d5">
             <div class="status-badge loading" id="status-badge">
                 <span class="dot"></span>
                 <span id="status-text">Running tests…</span>
@@ -29,14 +29,14 @@
         </div>
 
         <!-- Protocol + metrics -->
-        <div class="setup-section" style="margin-top:0;">
+        <div class="setup-section u-ec0f7f">
             <h2>
-                <svg style="width:18px;height:18px;fill:currentColor;" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+                <svg viewBox="0 0 24 24" class="u-d0c663"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
                 Active Protocol
             </h2>
-            <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <div class="u-bfbc4c">
                 <span class="protocol-pill protocol-unknown" id="protocol-pill">Detecting…</span>
-                <span id="protocol-desc" style="font-size:0.85rem;color:var(--text-secondary);"></span>
+                <span id="protocol-desc" class="u-941e18"></span>
             </div>
 
             <div class="metrics-row">
@@ -56,7 +56,7 @@
         <!-- Diagnostics -->
         <div class="setup-section">
             <h2>
-                <svg style="width:18px;height:18px;fill:currentColor;" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                <svg viewBox="0 0 24 24" class="u-d0c663"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
                 Diagnostics
             </h2>
             <ul class="check-list">
@@ -118,16 +118,16 @@
         </div>
 
         <!-- Node info -->
-        <div class="setup-section" id="node-section" style="display:none;">
+        <div class="setup-section u-5790ff" id="node-section">
             <h2>Server Info</h2>
-            <div style="font-size:0.85rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;" id="node-info"></div>
+            <div id="node-info" class="u-b27c80"></div>
         </div>
 
-        <div style="text-align:center;">
+        <div class="u-65f9d5">
             <button class="btn-retry" onclick="runTests()">↺ Re-run Tests</button>
         </div>
 
-        <div class="footer" style="margin-top:24px;">
+        <div class="footer u-784e59">
             <a href="/admin/" class="btn-admin">Admin Dashboard</a>
             &nbsp;·&nbsp;
             <a href="/" class="btn-admin">Setup Guide</a>

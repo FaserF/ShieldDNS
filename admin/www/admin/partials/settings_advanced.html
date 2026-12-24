@@ -2,7 +2,7 @@
                 <div class="settings-section" data-category="security">
                     <h2>Threat Intelligence 🛡️</h2>
                     <p class="help">Automatically block high-risk IP addresses from public threat feeds (blocklist.de).</p>
-                    <div class="form-group checkbox-group" style="margin-bottom: 15px;">
+                    <div class="form-group checkbox-group u-47e3b7">
                         <div class="checkbox-text">
                             <div class="label-with-info">
                                 <label>Malicious IP Blocking</label>
@@ -28,7 +28,7 @@
                 <div class="settings-section" data-category="security">
                     <h2>Geo-Blocking 🌍</h2>
                     <p class="help">Block entire countries from accessing or resolving through this DNS server.</p>
-                    <div class="form-group" style="position: relative;">
+                    <div class="form-group u-a8a903">
                         <div class="label-with-info">
                             <label>Select Countries to Block</label>
                             <i class="fas fa-info-circle info-icon" data-tooltip="Resolutions from these countries will be instantly dropped. High-risk regions are automatically suggested based on current threat intelligence."></i>
@@ -40,7 +40,7 @@
                         </div>
                         <div id="blocked-countries-tags" class="tag-container"></div>
                     </div>
-                    <div class="form-group checkbox-group" style="margin-top: 15px;">
+                    <div class="form-group checkbox-group u-c0e2fd">
                         <div class="checkbox-text">
                             <div class="label-with-info">
                                 <label>Fast-Allow Private LAN &amp; Tailnet IPs in Geo-ACL</label>
@@ -53,8 +53,8 @@
                             <span class="slider"></span>
                         </label>
                     </div>
-                    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 15px;">
-                        <button type="button" id="block-high-risk-countries-btn" class="btn btn-sm danger-outline" style="width: fit-content;">
+                    <div class="u-690ef4">
+                        <button type="button" id="block-high-risk-countries-btn" class="btn btn-sm danger-outline u-addc7f">
                             <i class="fas fa-shield-virus"></i> Block High-Risk Countries (Threat Intelligence)
                         </button>
                         <div id="server-location-card" class="info-card mt-3 hidden">
@@ -89,14 +89,14 @@
                     <h2>Client IP Blocking 🚫</h2>
                     <p class="help">Manually block specific client IP addresses or view automatically blocked clients.
                     </p>
-                    <div class="form-group" style="position: relative;">
+                    <div class="form-group u-a8a903">
                         <div class="label-with-info">
                             <label>Block New Client IP</label>
                             <i class="fas fa-info-circle info-icon" data-tooltip="Enter a single IP address to permanently ban it from using this DNS server. Local and public IPs are supported."></i>
                         </div>
-                        <div style="display:flex; gap:10px;">
+                        <div class="u-d1956d">
                             <input type="text" id="manual-client-block-input" placeholder="e.g. 192.168.1.50"
-                                style="flex:1;">
+                                class="u-634a28">
                             <button type="button" class="btn primary" id="manual-client-block-btn">Block IP</button>
                         </div>
                     </div>
@@ -106,8 +106,8 @@
                             <i class="fas fa-info-circle info-icon" data-tooltip="List of manually or automatically blocked clients."></i>
                         </div>
                         <div class="blocked-clients-summary mt-2">
-                            <div id="blocked-clients-count-badge" class="badge danger" style="padding: 8px 15px; font-weight: 600;">0 Clients Blocked</div>
-                            <button type="button" class="btn btn-sm secondary" id="view-blocked-clients-btn" style="margin-left: 10px;">
+                            <div id="blocked-clients-count-badge" class="badge danger u-e5f431">0 Clients Blocked</div>
+                            <button type="button" class="btn btn-sm secondary u-d6e1f9" id="view-blocked-clients-btn">
                                 <i class="fas fa-list"></i> View & Manage List
                             </button>
                         </div>
@@ -119,12 +119,12 @@
                             <i class="fas fa-info-circle info-icon" data-tooltip="IP addresses in this list will NEVER be automatically blocked by the Abuse Detection engine. The server's public IP is automatically added."></i>
                         </div>
                         <p class="help">Prevent specific IPs from being banned by the automated security system.</p>
-                        <div style="display:flex; gap:10px; margin-top: 10px;">
-                            <input type="text" id="autoblock-whitelist-input" placeholder="e.g. 1.2.3.4 or 61.8.128.0/19" style="flex:1;">
+                        <div class="u-bc127a">
+                            <input type="text" id="autoblock-whitelist-input" placeholder="e.g. 1.2.3.4 or 61.8.128.0/19" class="u-634a28">
                             <button type="button" class="btn secondary" id="add-whitelist-ip-btn">Add to Whitelist</button>
                         </div>
-                        <div class="mt-2" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                            <span style="font-size:0.8rem; opacity:0.75;">Mobile Provider Presets:</span>
+                        <div class="mt-2 u-b4c0a2">
+                            <span class="u-321e2f">Mobile Provider Presets:</span>
                             <button type="button" class="btn btn-sm secondary" onclick="window.addAutoblockPreset && window.addAutoblockPreset('61.8.128.0/19', '1&amp;1 Mobilfunk')">+ 1&amp;1 Mobilfunk</button>
                             <button type="button" class="btn btn-sm secondary" onclick="window.addAutoblockPreset && window.addAutoblockPreset('109.40.0.0/14', 'Vodafone')">+ Vodafone</button>
                             <button type="button" class="btn btn-sm secondary" onclick="window.addAutoblockPreset && window.addAutoblockPreset('94.31.0.0/16', 'Vodafone')">+ Vodafone (94.31)</button>
@@ -147,13 +147,13 @@
                             <button type="button" class="modal-close-btn" id="blocked-clients-close-btn">&times;</button>
                         </div>
 
-                        <div class="table-header-actions" style="margin-top: 20px;">
+                        <div class="table-header-actions u-4f7f1a">
                             <div class="search-box">
                                 <i class="fas fa-search"></i>
                                 <input type="text" id="blocked-clients-search" placeholder="Search IP or Reason...">
                             </div>
                             <div class="filter-box">
-                                <input type="date" id="blocked-clients-date-filter" class="form-control sm" style="max-width: 150px;">
+                                <input type="date" id="blocked-clients-date-filter" class="form-control sm u-634031">
                             </div>
                             <div class="filter-box">
                                 <select id="blocked-clients-country-filter" class="select-premium sm">
@@ -162,7 +162,7 @@
                             </div>
                         </div>
 
-                        <div class="card overflow-x mt-3" style="max-height: 50vh; overflow-y: auto;">
+                        <div class="card overflow-x mt-3 u-3403fe">
                             <table class="query-table">
                                 <thead>
                                     <tr>
@@ -180,7 +180,7 @@
                         </div>
 
                         <div class="modal-footer-actions mt-4">
-                            <button type="button" class="btn primary" id="blocked-clients-done-btn" style="min-width: 120px;">Close</button>
+                            <button type="button" class="btn primary u-5db274" id="blocked-clients-done-btn">Close</button>
                         </div>
                     </div>
                 </div>
@@ -190,8 +190,8 @@
                     <p class="help">Perform a total refresh of all system components. This will re-download all enabled
                         filter lists, reload all custom rules (IP/Geo), and restart the CoreDNS server to apply changes
                         and flush its cache.</p>
-                    <div class="alert warning"
-                        style="background: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b; padding: 12px; border-radius: 4px; margin-bottom: 20px; font-size: 0.85rem;">
+                    <div class="alert warning u-955930"
+                       >
                         <strong>Note:</strong> This process usually takes a few seconds. DNS resolution will be briefly
                         interrupted during the restart.
                     </div>

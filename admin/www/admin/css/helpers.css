@@ -1,0 +1,30 @@
+@import url('helpers_1.css');
+@import url('helpers_2.css');
+
+/* ═══════════════════════════════════════════════════════════
+   ShieldDNS — Token-Backed Semantic Utility Helpers
+   All inline styles migrated to @faserf/tokens v10 classes.
+   ═══════════════════════════════════════════════════════════ */
+
+/* Semantic dynamic status classes */
+.u-privacy-status { font-weight: 600; }
+.u-backup-cell { padding: 10px; border-bottom: 1px solid var(--faserf-border); font-weight: 700; }
+.u-status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.u-status-dot.is-online { background: var(--faserf-ok); }
+.u-status-dot.is-warn { background: var(--faserf-warn); }
+.u-ok { color: var(--faserf-ok); }
+.u-warn { color: var(--faserf-warn); }
+.u-err { color: var(--faserf-err); }
+.u-muted { color: var(--faserf-text-muted); }
+
+/* Sidebar footer theme switcher alignment */
+.version-info {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+}
+
+.version-info faserf-theme-switch {
+    width: 100%;
+    max-width: 100%;
+}

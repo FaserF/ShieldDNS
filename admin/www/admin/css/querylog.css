@@ -1,0 +1,269 @@
+/* ═══════════════════════════════════════════════════════════
+   ShieldDNS — Query Log, Filters & Activity Stream (token-backed)
+   ═══════════════════════════════════════════════════════════ */
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.select-filter {
+    padding: 10px 14px;
+    background: var(--faserf-surface-2);
+    border: 1px solid var(--faserf-border);
+    color: var(--faserf-text);
+    border-radius: var(--faserf-radius-sm);
+    font-size: 0.875rem;
+    min-width: 130px;
+    cursor: pointer;
+}
+
+#queries .query-log-container {
+    max-height: 75vh;
+    overflow-y: auto;
+    overflow-x: auto;
+    position: relative;
+    padding-top: 0;
+}
+
+#queries .query-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--faserf-surface);
+}
+
+#queries .query-table thead th {
+    border-bottom: 2px solid var(--faserf-border-strong);
+}
+
+.query-table td i {
+    opacity: 0.7;
+    margin-right: 4px;
+}
+
+.ip-link {
+    cursor: pointer;
+    color: var(--faserf-accent-text);
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px dashed color-mix(in srgb, var(--faserf-accent) 40%, transparent);
+    transition: all 0.2s ease;
+}
+
+.ip-link:hover {
+    border-bottom-style: solid;
+    border-bottom-color: var(--faserf-accent);
+}
+
+.diag-item-interactive {
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border-radius: var(--faserf-radius-sm);
+    padding: 12px 10px;
+    margin: 0 -10px;
+}
+
+.diag-item-interactive:hover {
+    background: var(--faserf-accent-soft);
+    transform: translateX(4px);
+    border-bottom-color: transparent;
+}
+
+.diag-item-interactive:hover span:first-child {
+    color: var(--faserf-accent-text);
+}
+
+.blocked-clients-summary {
+    display: flex;
+    align-items: center;
+    background: var(--faserf-err-soft);
+    border: 1px solid color-mix(in srgb, var(--faserf-err) 30%, transparent);
+    padding: 12px 16px;
+    border-radius: var(--faserf-radius-md);
+    transition: all 0.25s ease;
+}
+
+.blocked-clients-summary:hover {
+    border-color: color-mix(in srgb, var(--faserf-err) 55%, transparent);
+}
+
+.search-bar-integrated {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+    background: var(--faserf-surface-2);
+    padding: 16px 20px;
+    border-radius: var(--faserf-radius-md);
+    border: 1px solid var(--faserf-border);
+    transition: all 0.25s ease;
+}
+
+.search-bar-integrated:focus-within {
+    background: var(--faserf-surface-3);
+    border-color: var(--faserf-accent);
+    box-shadow: var(--faserf-shadow-soft);
+}
+
+.search-bar-integrated input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 10px;
+    color: var(--faserf-text);
+}
+
+.search-bar-integrated input:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.search-loading-container {
+    text-align: center;
+    padding: 32px;
+}
+
+.search-loading-text {
+    margin-top: 12px;
+    color: var(--faserf-text-muted);
+    font-size: 0.9rem;
+}
+
+#activity-log-stream {
+    scrollbar-width: thin;
+    scrollbar-color: var(--faserf-border-strong) transparent;
+}
+
+#activity-log-stream::-webkit-scrollbar { width: 6px; }
+#activity-log-stream::-webkit-scrollbar-thumb {
+    background-color: var(--faserf-border-strong);
+    border-radius: 10px;
+}
+
+.log-line {
+    padding: 2px 0;
+    border-bottom: 1px solid var(--faserf-hairline, var(--faserf-border));
+    animation: fadeIn 0.3s ease-out;
+}
+
+/* ── Filter Bar ───────────────────────────────────────────── */
+.log-filters-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    width: 100%;
+    background: var(--faserf-surface-2);
+    padding: 12px;
+    border-radius: var(--faserf-radius-md);
+    border: 1px solid var(--faserf-border);
+    margin-top: 10px;
+}
+
+.query-log-search {
+    flex: 2;
+    min-width: 220px;
+    max-width: 400px;
+}
+
+.query-log-search input { width: 100%; }
+
+.filter-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 3;
+    min-width: 280px;
+    flex-wrap: wrap;
+}
+
+.filter-group .select-filter {
+    flex: 0 0 150px;
+    width: auto;
+}
+
+.date-range-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 260px;
+}
+
+.date-range-picker input {
+    flex: 1;
+    min-width: 130px;
+}
+
+.date-range-picker span {
+    color: var(--faserf-text-subtle);
+    font-weight: 700;
+}
+
+.action-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.export-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.export-buttons .btn-sm {
+    padding: 8px 14px;
+    height: 38px;
+}
+
+@media (max-width: 1400px) {
+    .action-group {
+        margin-left: 0;
+        width: 100%;
+        justify-content: flex-end;
+        padding-top: 8px;
+        border-top: 1px solid var(--faserf-border);
+    }
+}
+
+@media (max-width: 992px) {
+    .filter-group {
+        flex: 1 0 100%;
+        min-width: 0;
+        padding: 8px;
+        background: var(--faserf-surface);
+        border-radius: var(--faserf-radius-sm);
+    }
+    .query-log-search {
+        max-width: none;
+        flex: 1 0 100%;
+    }
+}
+
+@media (max-width: 600px) {
+    .blocked-clients-summary {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    .blocked-clients-summary #view-blocked-clients-btn {
+        margin-left: 0;
+        width: 100%;
+    }
+    .date-range-picker {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        min-width: 0;
+    }
+    .date-range-picker span { display: none; }
+    .filter-group { flex-direction: column; align-items: stretch; }
+    .filter-group .select-filter { flex: none; width: 100%; }
+    .action-group { flex-direction: column; align-items: stretch; }
+    .export-buttons { justify-content: space-between; }
+    .export-buttons button { flex: 1; }
+}

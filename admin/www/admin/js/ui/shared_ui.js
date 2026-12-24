@@ -26,7 +26,7 @@ export function renderKpiGrid(cards = []) {
                 <div class="shared-kpi-card">
                     <div class="shared-kpi-label">${escapeHtml(c.label)}</div>
                     <div class="shared-kpi-value">${escapeHtml(c.value)}</div>
-                    ${c.sub ? `<div class="help" style="margin-top:4px;">${escapeHtml(c.sub)}</div>` : ''}
+                    ${c.sub ? `<div class="help u-6b1f0d">${escapeHtml(c.sub)}</div>` : ''}
                 </div>
             `).join('')}
         </div>
@@ -35,8 +35,8 @@ export function renderKpiGrid(cards = []) {
 
 export function renderDataTable({ columns = [], rows = [], emptyText = 'No entries found.', searchId = '' } = {}) {
     const searchHtml = searchId ? `
-        <div style="margin-bottom: 10px;">
-            <input type="text" id="${escapeHtml(searchId)}" class="shared-table-search" placeholder="Filter..." style="max-width:300px;">
+        <div class="u-39ae4d">
+            <input type="text" id="${escapeHtml(searchId)}" class="shared-table-search u-c26114" placeholder="Filter...">
         </div>` : '';
 
     const headerHtml = columns.map(c => `<th>${escapeHtml(c.label)}</th>`).join('');
@@ -85,13 +85,13 @@ export function renderResourcePage(container, { title, subtitle = '', tabs = [],
     ` : '';
 
     container.innerHTML = `
-        <div class="card" style="margin-bottom: 18px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+        <div class="card u-2f23af">
+            <div class="u-613d5a">
                 <div>
-                    <h2 style="margin:0;">${escapeHtml(title)}</h2>
-                    ${subtitle ? `<p class="help" style="margin:4px 0 0;">${escapeHtml(subtitle)}</p>` : ''}
+                    <h2 class="u-2a0ca8">${escapeHtml(title)}</h2>
+                    ${subtitle ? `<p class="help u-d59d30">${escapeHtml(subtitle)}</p>` : ''}
                 </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">${actionsHtml}</div>
+                <div class="u-192902">${actionsHtml}</div>
             </div>
             ${tabsHtml}
             <div class="shared-page-body">${bodyHtml}</div>
@@ -117,7 +117,7 @@ export function renderRollbackBanner(pendingTx, onConfirm, onRevert) {
                 <i class="fas fa-shield-alt"></i>
                 <strong>NetUI Safety Rollback Active:</strong> "${escapeHtml(pendingTx.summary)}" — auto-reverting in <strong>${sec}s</strong> unless confirmed.
             </div>
-            <div style="display:flex; gap:8px;">
+            <div class="u-b9b7b5">
                 <button type="button" class="btn primary btn-sm" data-action="confirm">Keep Changes</button>
                 <button type="button" class="btn secondary btn-sm" data-action="revert">Revert Now</button>
             </div>
@@ -133,14 +133,14 @@ export function renderRollbackBanner(pendingTx, onConfirm, onRevert) {
 
 export function renderAuditPanel(findings = [], onFixAttr = 'data-audit-fix') {
     if (!findings.length) {
-        return `<div class="help"><i class="fas fa-check-circle" style="color:#10b981;"></i> All NetUI security & performance checks passed.</div>`;
+        return `<div class="help"><i class="fas fa-check-circle u-7cbc82"></i> All NetUI security & performance checks passed.</div>`;
     }
     return findings.map(f => `
         <div class="audit-finding-card">
             <div>
                 <span class="badge ${f.severity === 'high' ? 'danger' : 'warning'}">${escapeHtml(f.severity.toUpperCase())}</span>
-                <strong style="margin-left:8px;">${escapeHtml(f.title)}</strong>
-                <div class="help" style="margin-top:4px;">${escapeHtml(f.description)}</div>
+                <strong class="u-8ce609">${escapeHtml(f.title)}</strong>
+                <div class="help u-6b1f0d">${escapeHtml(f.description)}</div>
             </div>
             ${f.remediable && !f.fixed
                 ? `<button type="button" class="btn primary btn-sm" ${onFixAttr}="${escapeHtml(f.id)}">One-Click Fix</button>`
@@ -151,17 +151,17 @@ export function renderAuditPanel(findings = [], onFixAttr = 'data-audit-fix') {
 
 export function renderRouterLoginPrompt(container, { appName, fields = [], onSubmit }) {
     container.innerHTML = `
-        <div class="card" style="max-width:460px; margin:24px auto;">
-            <h3 style="margin-top:0;"><i class="fas fa-lock"></i> Connect to ${escapeHtml(appName)}</h3>
+        <div class="card u-bdb099">
+            <h3 class="u-ec0f7f"><i class="fas fa-lock"></i> Connect to ${escapeHtml(appName)}</h3>
             <p class="help">Enter credentials to open ${escapeHtml(appName)}. Optionally save them encrypted in ShieldDNS Vault for 1-click launch.</p>
-            <form id="router-login-form" style="display:flex; flex-direction:column; gap:12px;">
+            <form id="router-login-form" class="u-a4aea4">
                 ${fields.map(f => `
-                    <label style="display:flex; flex-direction:column; gap:4px;">
+                    <label class="u-bc0172">
                         <span>${escapeHtml(f.label)}</span>
                         <input type="${escapeHtml(f.type || 'text')}" name="${escapeHtml(f.name)}" value="${escapeHtml(f.value || '')}" placeholder="${escapeHtml(f.placeholder || '')}" ${f.required ? 'required' : ''}>
                     </label>
                 `).join('')}
-                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <label class="u-a9ad03">
                     <input type="checkbox" name="save" checked>
                     <span>Opt-in: Save encrypted credentials for 1-click auto-login</span>
                 </label>

@@ -168,7 +168,7 @@ export async function renderOpenWrtApp(mount, cfg = {}) {
     } else if (activeTab === 'audit') {
         bodyHtml = `<h3>NetUI Security & Performance Audit</h3>` +
             renderAuditPanel(findings, 'data-ow-fix') +
-            `<h3 style="margin-top:18px;">Transactional Change History</h3>` +
+            `<h3 class="u-6840f0">Transactional Change History</h3>` +
             renderDataTable({
                 columns: [
                     { label: 'Tx ID', key: 'tx_id' },

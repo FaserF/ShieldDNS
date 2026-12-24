@@ -182,7 +182,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: #fff;
+    background: var(--faserf-surface);
     padding: 12px;
     border-radius: 12px;
     height: 180px;
@@ -198,7 +198,7 @@
 
 .apple-setup-qr span {
     font-size: 0.65rem;
-    color: #000;
+    color: var(--faserf-text);
     font-weight: 700;
     margin-top: 4px;
 }
@@ -374,8 +374,8 @@
     bottom: 140%;
     left: 50%;
     transform: translateX(-50%) translateY(10px);
-    background: #0f172a; /* Solid background to prevent bleed-through */
-    color: #f8fafc;
+    background: var(--faserf-surface); /* Solid background to prevent bleed-through */
+    color: var(--faserf-text);
     padding: 14px 18px;
     border-radius: 14px;
     font-size: 0.8rem;
@@ -400,7 +400,7 @@
     transform: translateX(-50%) translateY(10px);
     border-width: 8px 8px 0 8px;
     border-style: solid;
-    border-color: #0f172a transparent transparent transparent;
+    border-color: var(--faserf-surface) transparent transparent transparent;
     opacity: 0;
     visibility: hidden;
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
@@ -428,8 +428,8 @@
 
 /* ──────────────── LOG TERMINAL ──────────────── */
 .log-terminal {
-    background: #000;
-    color: #0f0;
+    background: var(--faserf-bg);
+    color: var(--faserf-ok);
     padding: 15px;
     border-radius: 8px;
     font-family: 'Courier New', Courier, monospace;

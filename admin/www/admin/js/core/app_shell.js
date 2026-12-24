@@ -109,19 +109,19 @@ function renderLauncher(mount) {
         return `
             <div class="app-launcher-card" data-launch-app="${escapeHtml(id)}">
                 <div class="app-launcher-header">
-                    <div style="display:flex; align-items:center; gap:12px;">
+                    <div class="u-b95f65">
                         <div class="app-launcher-icon"><i class="${escapeHtml(meta.icon)}"></i></div>
                         <div>
-                            <h3 style="margin:0;">${escapeHtml(meta.title)}</h3>
+                            <h3 class="u-2a0ca8">${escapeHtml(meta.title)}</h3>
                             <div class="help">${escapeHtml(cfg?.base_url || 'Built-in Service')}</div>
                         </div>
                     </div>
                     ${badge}
                 </div>
-                <p class="help" style="margin:0;">${escapeHtml(meta.desc)}</p>
+                <p class="help u-2a0ca8">${escapeHtml(meta.desc)}</p>
                 <div class="app-launcher-metrics">
                     <div><span class="help">Mode</span><div><strong>${id === 'openwrt' ? 'uapi + NetUI' : id === 'fritzbox' ? 'Fritz!OS' : 'Native'}</strong></div></div>
-                    <div><span class="help">Action</span><div><strong style="color:var(--accent,#60a5fa);">Open App &rarr;</strong></div></div>
+                    <div><span class="help">Action</span><div><strong class="u-f792cf">Open App &rarr;</strong></div></div>
                 </div>
             </div>
         `;
@@ -129,7 +129,7 @@ function renderLauncher(mount) {
 
     mount.innerHTML = `
         <div class="card">
-            <h2 style="margin-top:0;"><i class="fas fa-th-large"></i> Network Control Center</h2>
+            <h2 class="u-ec0f7f"><i class="fas fa-th-large"></i> Network Control Center</h2>
             <p class="help">Select a service to open its full management interface. Enabled services share enriched device identities and live topology.</p>
             ${renderKpiGrid([
                 { label: 'Enabled Services', value: appShellState.enabledApps.length },

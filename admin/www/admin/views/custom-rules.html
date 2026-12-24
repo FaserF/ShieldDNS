@@ -7,30 +7,30 @@
                 <div class="analytics-grid">
                     <!-- Explain / Test a Name -->
                     <div class="stat-card card full-width" id="explain-card">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <div class="u-eaedcc">
                             <h3><i class="fas fa-search-location"></i> Test a Name / Explain Decision</h3>
                             <button type="button" class="help-topic-btn" data-help-topic="explain" title="How Decision Attribution works">?</button>
                         </div>
                         <p class="help">See exactly why a domain is allowed, blocked, rewritten, or routed for any device.</p>
-                        <div class="mapping-input-group" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-                            <input type="text" id="explain-domain-input" placeholder="Domain (e.g. api.tiktok.com or www.google.com)" style="flex:2; min-width:200px;">
-                            <input type="text" id="explain-client-input" placeholder="Optional Client IP (e.g. 192.168.1.50)" style="flex:1; min-width:160px;">
-                            <select id="explain-qtype-select" class="select-filter" style="width:100px;">
+                        <div class="mapping-input-group u-1399b3">
+                            <input type="text" id="explain-domain-input" placeholder="Domain (e.g. api.tiktok.com or www.google.com)" class="u-befb11">
+                            <input type="text" id="explain-client-input" placeholder="Optional Client IP (e.g. 192.168.1.50)" class="u-f9002e">
+                            <select id="explain-qtype-select" class="select-filter u-da190a">
                                 <option value="A">A</option>
                                 <option value="AAAA">AAAA</option>
                                 <option value="HTTPS">HTTPS</option>
                                 <option value="TXT">TXT</option>
                             </select>
-                            <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; cursor:pointer;" title="Also ask Omniroute AI Guardian">
+                            <label title="Also ask Omniroute AI Guardian" class="u-8f489c">
                                 <input type="checkbox" id="explain-ask-ai-check"> Ask AI
                             </label>
                             <button type="button" id="explain-run-btn" class="btn primary" onclick="runExplainQuery()">Explain</button>
                         </div>
-                        <div id="explain-result-box" class="explain-result-box hidden" style="margin-top:14px;"></div>
+                        <div id="explain-result-box" class="explain-result-box hidden u-dffc4d"></div>
                     </div>
 
                     <div class="stat-card card">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div class="u-63a3b1">
                             <h3>Custom Blocklist</h3>
                             <button type="button" class="help-topic-btn" data-help-topic="simulate" title="What-If 24h Simulation">?</button>
                         </div>
@@ -55,28 +55,28 @@
 
                     <!-- Parental Controls: SafeSearch & Blocked Services -->
                     <div class="stat-card card full-width" id="services-catalog-card">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <div class="u-eaedcc">
                             <h3><i class="fas fa-child"></i> Parental Controls: SafeSearch & Blocked Services</h3>
-                            <div style="display:flex; gap:8px; align-items:center;">
+                            <div class="u-775e9f">
                                 <button type="button" class="help-topic-btn" data-help-topic="safesearch" title="SafeSearch Help">?</button>
                                 <button type="button" class="help-topic-btn" data-help-topic="blocked-services" title="Blocked Services Help">?</button>
                             </div>
                         </div>
                         <p class="help">Enforce SafeSearch across search engines & YouTube, or block entire apps in one click.</p>
-                        <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:center; margin:12px 0; padding:12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
-                            <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                        <div class="u-c4297f">
+                            <label class="u-1621d2">
                                 <input type="checkbox" id="safesearch-enabled-check">
                                 <span><strong>SafeSearch Enforcement</strong> (Google, Bing, DuckDuckGo, Yandex, Pixabay)</span>
                             </label>
-                            <div style="display:flex; align-items:center; gap:8px;">
+                            <div class="u-775e9f">
                                 <label for="youtube-restriction-select"><strong>YouTube Restricted:</strong></label>
-                                <select id="youtube-restriction-select" class="select-filter" style="width:140px;">
+                                <select id="youtube-restriction-select" class="select-filter u-21b277">
                                     <option value="none">Off</option>
                                     <option value="moderate">Moderate</option>
                                     <option value="strict">Strict</option>
                                 </select>
                             </div>
-                            <button type="button" class="btn primary btn-sm" style="margin-left:auto;" onclick="saveServicesSelection(this)">Apply Parental Controls</button>
+                            <button type="button" class="btn primary btn-sm u-7fd7ef" onclick="saveServicesSelection(this)">Apply Parental Controls</button>
                         </div>
                         <div id="services-catalog-grid" class="services-catalog-grid">
                             <p class="help">Loading service catalog...</p>
@@ -96,30 +96,30 @@
                     <div class="stat-card card full-width advanced-only">
                         <h3>DNS Routing Rules 🔀</h3>
                         <p class="help">Configure selective routing rules for specific domains or client IPs across upstream targets: <strong>A) Normal upstream</strong>, <strong>B) Specific host (Master/Slave)</strong>, <strong>C) WireGuard VPN exit</strong>, or <strong>D) VPN / Country Geo-Proxy (SmartDNS)</strong>.</p>
-                        <div class="mapping-input-group" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
-                            <input type="text" id="routing-match-input" placeholder="Domain or IP (e.g. youtube.com, netflix.com, or 192.168.1.50)" style="flex: 2; min-width: 200px;">
-                            <select id="routing-target-select" style="flex: 1; min-width: 170px; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px;">
+                        <div class="mapping-input-group u-8d4003">
+                            <input type="text" id="routing-match-input" placeholder="Domain or IP (e.g. youtube.com, netflix.com, or 192.168.1.50)" class="u-befb11">
+                            <select id="routing-target-select" class="u-65d110">
                                 <option value="default">A) Normal Default Routing</option>
                                 <option value="host">B) Specific Host (Master/Slave)</option>
                                 <option value="wireguard">C) WireGuard VPN Exit</option>
                                 <option value="vpn">D) VPN / Country Geo-Proxy (SmartDNS)</option>
                                 <option value="nextdns">E) NextDNS (Dedicated Adblock Profile)</option>
                             </select>
-                            <input type="text" id="routing-target-param" placeholder="Host (10.0.0.1:53), WG DNS, or Country/Proxy (e.g. AL)" style="flex: 2; min-width: 180px;">
+                            <input type="text" id="routing-target-param" placeholder="Host (10.0.0.1:53), WG DNS, or Country/Proxy (e.g. AL)" class="u-d35e51">
                             <button class="btn primary mapping-btn" onclick="addRoutingRule(event)">Add Route</button>
                         </div>
                         <div id="routing-rules-list" class="minimal-list"></div>
                     </div>
                 </div>
 
-                <div class="rules-grid" style="margin-top: 20px;">
+                <div class="rules-grid u-4f7f1a">
                     <div class="rule-card card">
                         <h3>Client Groups &amp; VLANs</h3>
                         <p class="help">Group clients by IP, CIDR/VLAN, or MAC for scoped rules, SafeSearch, and schedules.</p>
-                        <div class="input-group" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                            <input type="text" id="group-name-input" placeholder="Group Name (e.g. Kids VLAN)" style="flex:1;min-width:140px;">
-                            <input type="text" id="group-members-input" placeholder="IPs/CIDRs (e.g. 192.168.50.0/24)" style="flex:2;min-width:180px;">
-                            <input type="text" id="group-schedules-input" placeholder="Schedule IDs (optional)" style="flex:1;min-width:120px;">
+                        <div class="input-group u-b00151">
+                            <input type="text" id="group-name-input" placeholder="Group Name (e.g. Kids VLAN)" class="u-9f3d74">
+                            <input type="text" id="group-members-input" placeholder="IPs/CIDRs (e.g. 192.168.50.0/24)" class="u-d35e51">
+                            <input type="text" id="group-schedules-input" placeholder="Schedule IDs (optional)" class="u-7179d6">
                             <button class="btn primary" onclick="addClientGroup()">Add Group</button>
                         </div>
                         <div id="groups-list" class="minimal-list"></div>
@@ -128,11 +128,11 @@
                     <div class="rule-card card">
                         <h3>Time-Based Schedules</h3>
                         <p class="help">Enforce bedtime or focus windows (supports overnight e.g. 22:00 to 07:00).</p>
-                        <div class="input-group" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                            <input type="text" id="sched-name-input" placeholder="Name (e.g. Bedtime)" style="flex:1;min-width:120px;">
-                            <input type="text" id="sched-start-input" placeholder="Start (22:00)" style="width:95px;">
-                            <input type="text" id="sched-end-input" placeholder="End (07:00)" style="width:95px;">
-                            <select id="sched-action-select" style="padding:6px;">
+                        <div class="input-group u-b00151">
+                            <input type="text" id="sched-name-input" placeholder="Name (e.g. Bedtime)" class="u-7179d6">
+                            <input type="text" id="sched-start-input" placeholder="Start (22:00)" class="u-8e7d1c">
+                            <input type="text" id="sched-end-input" placeholder="End (07:00)" class="u-8e7d1c">
+                            <select id="sched-action-select" class="u-7d02b4">
                                 <option value="block_all">Block All</option>
                                 <option value="blocked_services">Blocked Services</option>
                             </select>
@@ -144,8 +144,8 @@
                     <div class="rule-card card">
                         <h3>Typed Local DNS Records</h3>
                         <p class="help">Authoritative local A, AAAA, CNAME, TXT, MX, SRV, and PTR records.</p>
-                        <div class="input-group" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                            <select id="local-rec-type" style="width:90px;padding:6px;">
+                        <div class="input-group u-b00151">
+                            <select id="local-rec-type" class="u-c76234">
                                 <option value="A">A</option>
                                 <option value="AAAA">AAAA</option>
                                 <option value="CNAME">CNAME</option>
@@ -154,8 +154,8 @@
                                 <option value="SRV">SRV</option>
                                 <option value="PTR">PTR</option>
                             </select>
-                            <input type="text" id="local-rec-domain" placeholder="Domain (e.g. nas.home.arpa)" style="flex:1;min-width:150px;">
-                            <input type="text" id="local-rec-value" placeholder="Value / Target" style="flex:1;min-width:150px;">
+                            <input type="text" id="local-rec-domain" placeholder="Domain (e.g. nas.home.arpa)" class="u-37d906">
+                            <input type="text" id="local-rec-value" placeholder="Value / Target" class="u-37d906">
                             <button class="btn primary" onclick="addLocalRecord()">Add Record</button>
                         </div>
                         <div id="local-records-list" class="minimal-list"></div>
@@ -164,10 +164,10 @@
                     <div class="rule-card card">
                         <h3>Client-Aware Split-DNS Mappings</h3>
                         <p class="help">Resolve domains to internal/Tailnet IPs for local/Tailnet clients while keeping public DNS for external clients.</p>
-                        <div class="input-group" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                            <input type="text" id="split-map-domain" placeholder="Domain (e.g. jellyfin.example.com)" style="flex:2;min-width:150px;">
-                            <input type="text" id="split-map-ip" placeholder="Target IP (e.g. 100.64.0.1)" style="flex:1;min-width:120px;">
-                            <select id="split-map-scope" style="padding:6px;">
+                        <div class="input-group u-b00151">
+                            <input type="text" id="split-map-domain" placeholder="Domain (e.g. jellyfin.example.com)" class="u-3b2d36">
+                            <input type="text" id="split-map-ip" placeholder="Target IP (e.g. 100.64.0.1)" class="u-7179d6">
+                            <select id="split-map-scope" class="u-7d02b4">
                                 <option value="private_or_tailnet">Private LAN / Tailnet</option>
                                 <option value="tailnet_only">Tailnet Only</option>
                                 <option value="replica_only">Replica Only</option>
@@ -180,13 +180,13 @@
                     <div class="rule-card card">
                         <h3>Expiring &amp; Regex Quick Rules</h3>
                         <p class="help">Temporary rules with TTL or <code>/regex/</code> patterns (evaluated in 0 ms).</p>
-                        <div class="input-group" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                            <input type="text" id="quick-rule-domain" placeholder="domain.com, *.sub.com, or /^ad.*\./" style="flex:2;min-width:180px;">
-                            <select id="quick-rule-allow" style="padding:6px;">
+                        <div class="input-group u-b00151">
+                            <input type="text" id="quick-rule-domain" placeholder="domain.com, *.sub.com, or /^ad.*\./" class="u-d35e51">
+                            <select id="quick-rule-allow" class="u-7d02b4">
                                 <option value="false">Block</option>
                                 <option value="true">Allow</option>
                             </select>
-                            <input type="number" id="quick-rule-ttl" placeholder="TTL min (0=perm)" style="width:120px;">
+                            <input type="number" id="quick-rule-ttl" placeholder="TTL min (0=perm)" class="u-5187b6">
                             <button class="btn primary" onclick="addQuickRule()">Add Quick Rule</button>
                         </div>
                         <div id="quick-rules-list" class="minimal-list"></div>
