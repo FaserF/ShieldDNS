@@ -226,3 +226,27 @@ func TestRestoreShedListsInternal(t *testing.T) {
 		t.Errorf("Expected List 1 EmergencySuspended to be false")
 	}
 }
+
+func TestIsMemoryUnderCriticalPressure_SmartEngineAware(t *testing.T) {
+	// Smart BlockEngine (~82 MB incl. overhead) on a 7.7 GB host with 350 MB free: must NOT shed
+	if isMemoryUnderCriticalPressure(350.0, 7717.0, 82.0, 7205.0, 0, true) {
+		t.Errorf("Expected Smart BlockEngine (<100 MB) NOT to trigger shedding at 350 MB available RAM")
+	}
+	// Smart BlockEngine at truly critical <150 MB available RAM: MUST shed
+	if !isMemoryUnderCriticalPressure(120.0, 7717.0, 82.0, 7205.0, 0, true) {
+		t.Errorf("Expected Smart BlockEngine to trigger shedding when availMB < 150 MB")
+	}
+	// Smart BlockEngine exceeding explicit MaxRAMBudgetMB: MUST shed
+	if !isMemoryUnderCriticalPressure(2000.0, 7717.0, 120.0, 100.0, 100, true) {
+		t.Errorf("Expected shedding when explicit MaxRAMBudgetMB is exceeded")
+	}
+	// Legacy engine (>6% threshold on 7.7 GB host = ~463 MB): MUST shed at 350 MB free
+	if !isMemoryUnderCriticalPressure(350.0, 7717.0, 500.0, 7205.0, 0, false) {
+		t.Errorf("Expected legacy engine to trigger shedding when availMB < 6%% of host RAM")
+	}
+	// Proportional freedMB estimation using actual Smart BlockEngine bytes
+	got := estimateShedFreedMB(250000, 500000, 42*1024*1024)
+	if got < 20.5 || got > 21.5 {
+		t.Errorf("Expected proportional freedMB ~21.0 MB, got %.2f MB", got)
+	}
+}

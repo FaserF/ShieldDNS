@@ -239,3 +239,116 @@ func TestPolicyProxy_GroupsSchedulesLocalRecordsAndCNAMECloaking(t *testing.T) {
 		}
 	}
 }
+
+type captureDNSResponseWriter struct {
+	msg *dns.Msg
+}
+
+func (c *captureDNSResponseWriter) LocalAddr() net.Addr  { return &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 5354} }
+func (c *captureDNSResponseWriter) RemoteAddr() net.Addr { return &net.UDPAddr{IP: net.IPv4(192, 168, 1, 45), Port: 53000} }
+func (c *captureDNSResponseWriter) WriteMsg(m *dns.Msg) error {
+	c.msg = m
+	return nil
+}
+func (c *captureDNSResponseWriter) Write(b []byte) (int, error) { return len(b), nil }
+func (c *captureDNSResponseWriter) Close() error                { return nil }
+func (c *captureDNSResponseWriter) TsigStatus() error           { return nil }
+func (c *captureDNSResponseWriter) TsigTimersOnly(bool)         {}
+func (c *captureDNSResponseWriter) Hijack()                     {}
+
+func TestPolicyProxy_CompressesLargeMultiRecordResponses(t *testing.T) {
+	cases := []struct {
+		name  string
+		count int
+	}{
+		{"antigravity-cli-auto-updater-974169037036.us-central1.run.app.", 8},
+		{"android.clients.google.com.", 16},
+	}
+
+	// Start a mock upstream UDP DNS server
+	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("failed to listen on mock upstream: %v", err)
+	}
+	defer pc.Close()
+
+	mockSrv := &dns.Server{
+		PacketConn: pc,
+		Handler: dns.HandlerFunc(func(w dns.ResponseWriter, r *dns.Msg) {
+			resp := new(dns.Msg)
+			resp.SetReply(r)
+			resp.Compress = true
+			if len(r.Question) > 0 {
+				q := r.Question[0]
+				cnt := 8
+				for _, tc := range cases {
+					if q.Name == tc.name {
+						cnt = tc.count
+						break
+					}
+				}
+				for i := 0; i < cnt; i++ {
+					resp.Answer = append(resp.Answer, &dns.A{
+						Hdr: dns.RR_Header{Name: q.Name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 300},
+						A:   net.IPv4(142, 250, 10, byte(100+i)),
+					})
+				}
+			}
+			_ = w.WriteMsg(resp)
+		}),
+	}
+	go func() { _ = mockSrv.ActivateAndServe() }()
+	defer func() { _ = mockSrv.Shutdown() }()
+
+	// Point policy snapshot at the mock upstream for our test client IP
+	configLock.Lock()
+	orig := config
+	config = Config{
+		FilteringEnabled: false,
+		Groups: []ClientGroup{
+			{
+				ID:        "compress-test",
+				Name:      "Compress Test",
+				Members:   []string{"192.168.1.45"},
+				Upstreams: []string{pc.LocalAddr().String()},
+			},
+		},
+	}
+	configLock.Unlock()
+	origSnap := policySnapshotPtr.Load()
+	configLock.RLock()
+	snap := compilePolicySnapshot(config.Clone(), time.Now())
+	configLock.RUnlock()
+	policySnapshotPtr.Store(snap)
+	defer func() {
+		configLock.Lock()
+		config = orig
+		configLock.Unlock()
+		policySnapshotPtr.Store(origSnap)
+	}()
+
+	for _, tc := range cases {
+		req := new(dns.Msg)
+		req.SetQuestion(tc.name, dns.TypeA)
+		req.RecursionDesired = true
+
+		w := &captureDNSResponseWriter{}
+		handlePolicyDNSWithClientIP(w, req, "192.168.1.45")
+		if w.msg == nil {
+			t.Fatalf("%s: expected response, got nil", tc.name)
+		}
+		if !w.msg.Compress {
+			t.Fatalf("%s: expected resp.Compress to be true", tc.name)
+		}
+		if len(w.msg.Answer) != tc.count {
+			t.Fatalf("%s: expected %d answers, got %d", tc.name, tc.count, len(w.msg.Answer))
+		}
+		wire, err := w.msg.Pack()
+		if err != nil {
+			t.Fatalf("%s: failed to pack compressed response: %v", tc.name, err)
+		}
+		if len(wire) >= 512 {
+			t.Fatalf("%s: expected compressed wire size < 512 bytes, got %d", tc.name, len(wire))
+		}
+	}
+}

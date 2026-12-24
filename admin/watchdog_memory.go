@@ -92,6 +92,28 @@ func startMemoryWatchdog(ctx context.Context) {
 	}
 }
 
+// isMemoryUnderCriticalPressure decides whether emergency load shedding should activate.
+// When the Smart BlockEngine is active and its footprint is small (< 100 MB), mild host RAM
+// dips (e.g. 6% of a 7.7 GB host) do not justify shedding because list removal barely frees RAM
+// and triggers CoreDNS reload storms.
+func isMemoryUnderCriticalPressure(availMB, totalMB, estimatedShieldMB, effectiveBudget float64, maxBudget int, smartEngineActive bool) bool {
+	if maxBudget > 0 && estimatedShieldMB > effectiveBudget {
+		return true
+	}
+	if smartEngineActive && estimatedShieldMB < 100.0 {
+		return availMB < 150.0
+	}
+	return availMB < 250.0 || (totalMB > 0 && availMB < totalMB*0.06)
+}
+
+func estimateShedFreedMB(entries int, totalDomains int64, engineRAMBytes int64) float64 {
+	if engineRAMBytes > 0 && totalDomains > 0 {
+		bytesPerDomain := float64(engineRAMBytes) / float64(totalDomains)
+		return (float64(entries) * bytesPerDomain) / (1024.0 * 1024.0)
+	}
+	return float64(entries) * 1.3 / 1024.0
+}
+
 func evaluateMemoryHealth() {
 	memoryWatchdogMu.Lock()
 	defer memoryWatchdogMu.Unlock()
@@ -150,18 +172,17 @@ func evaluateMemoryHealth() {
 
 	// Calculate estimated ShieldDNS memory
 	domainCount := EngineBlockedDomainCount()
+	engBytes := EngineRAMBytes()
+	smartEngineActive := engBytes > 0
 	var estimatedShieldMB float64
-	if engBytes := EngineRAMBytes(); engBytes > 0 {
+	if smartEngineActive {
 		estimatedShieldMB = float64(engBytes)/(1024*1024) + 40.0
 	} else {
 		estimatedShieldMB = float64(domainCount) * 1.3 / 1024.0
 	}
 
-	// Check Critical Memory Conditions:
-	// 1. Available RAM less than 250 MB, OR
-	// 2. Available RAM less than 6% of total, OR
-	// 3. ShieldDNS memory significantly exceeds the configured max budget
-	isUnderCriticalPressure := availMB < 250.0 || (totalMB > 0 && availMB < totalMB*0.06) || (maxBudget > 0 && estimatedShieldMB > effectiveBudget)
+	// Check Critical Memory Conditions (Smart BlockEngine aware)
+	isUnderCriticalPressure := isMemoryUnderCriticalPressure(availMB, totalMB, estimatedShieldMB, effectiveBudget, maxBudget, smartEngineActive)
 
 	if isUnderCriticalPressure {
 		consecutiveStableRAM = 0
@@ -193,7 +214,7 @@ func evaluateMemoryHealth() {
 					"available_mb", fmt.Sprintf("%.1f", availMB),
 					"used_mb", fmt.Sprintf("%.1f", usedMB),
 					"total_mb", fmt.Sprintf("%.1f", totalMB))
-			} else if consecutiveStableRAM >= 8 { // Automatically restore shed lists after 2 min (8 * 15s) of sustained healthy RAM
+			} else if consecutiveStableRAM >= 20 { // Automatically restore shed lists after 5 min (20 * 15s) of sustained healthy RAM
 				consecutiveStableRAM = 0
 				restoreShedListsInternal("automatic_watchdog")
 			}
@@ -280,7 +301,7 @@ func triggerEmergencyLoadShedding(availMB, totalMB, estimatedShieldMB, budgetMB 
 		config.EmergencyShedLists = append(config.EmergencyShedLists, topCandidate.URL)
 	}
 
-	freedMB := float64(topCandidate.Entries) * 1.3 / 1024.0
+	freedMB := estimateShedFreedMB(topCandidate.Entries, EngineBlockedDomainCount(), EngineRAMBytes())
 	slog.Info("EMERGENCY LOAD SHEDDING ACTIVATED: List temporarily suspended to prevent system freeze",
 		"list", topCandidate.Name,
 		"priority", topCandidate.Priority,

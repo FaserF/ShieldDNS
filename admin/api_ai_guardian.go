@@ -191,7 +191,7 @@ func isTrustedInfrastructureDomainLocked(domain string, adminDom string) bool {
 		return false
 	}
 	// Exclude known ad/tracking subdomains from being protected
-	adPrefixes := []string{"adservice.", "googleads.", "pagead", "doubleclick.", "ads."}
+	adPrefixes := []string{"adservice.", "googleads.", "pagead", "doubleclick.", "ads.", "analytics."}
 	for _, p := range adPrefixes {
 		if strings.HasPrefix(d, p) {
 			return false
@@ -199,7 +199,8 @@ func isTrustedInfrastructureDomainLocked(domain string, adminDom string) bool {
 	}
 	trustedRoots := []string{
 		"fabiseitz.de",
-		"googleapis.com", "gstatic.com", "google.com", "googleusercontent.com", "gvt1.com", "gvt2.com",
+		"googleapis.com", "gstatic.com", "google.com", "googleusercontent.com", "gvt1.com", "gvt2.com", "gvt3.com",
+		"chromecast.com", "nest.com", "antigravity.google", "run.app", "connectivitycheck.android.com",
 		"googlevideo.com", "ytimg.com", "ggpht.com", "youtube.com", "youtu.be", "yt.be", "youtubekids.com", "youtube-nocookie.com",
 		"ajay.app", "returnyoutubedislikeapi.com",
 		"microsoft.com", "windowsupdate.com", "live.com", "office.com", "azure.com",

@@ -210,6 +210,7 @@ func handlePolicyDNSWithClientIP(w dns.ResponseWriter, r *dns.Msg, clientIP stri
 				refused := new(dns.Msg)
 				refused.SetRcode(r, dns.RcodeRefused)
 				refused.RecursionAvailable = false
+				refused.Compress = true
 				_ = w.WriteMsg(refused)
 			}
 			return
@@ -222,6 +223,7 @@ func handlePolicyDNSWithClientIP(w dns.ResponseWriter, r *dns.Msg, clientIP stri
 			refused := new(dns.Msg)
 			refused.SetRcode(r, dns.RcodeRefused)
 			refused.RecursionAvailable = r.RecursionDesired
+			refused.Compress = true
 			_ = w.WriteMsg(refused)
 			RecordFlowAndSLO("", "client_blocked", "local", "REFUSED", 0.05)
 			return
@@ -229,6 +231,7 @@ func handlePolicyDNSWithClientIP(w dns.ResponseWriter, r *dns.Msg, clientIP stri
 	}
 
 	if directResp, dec := EvaluateDNSQuery(r, clientIP); directResp != nil {
+		directResp.Compress = true
 		_ = w.WriteMsg(directResp)
 		if len(r.Question) > 0 {
 			RecordFlowAndSLO(dec.GroupID, dec.Action, "local", dns.RcodeToString[directResp.Rcode], 0.1)
@@ -266,6 +269,7 @@ func handlePolicyDNSWithClientIP(w dns.ResponseWriter, r *dns.Msg, clientIP stri
 		fail := new(dns.Msg)
 		fail.SetRcode(r, dns.RcodeServerFailure)
 		fail.RecursionAvailable = r.RecursionDesired
+		fail.Compress = true
 		_ = w.WriteMsg(fail)
 		RecordFlowAndSLO("", "error", upstream, "SERVFAIL", durMs)
 		return
@@ -278,11 +282,13 @@ func handlePolicyDNSWithClientIP(w dns.ResponseWriter, r *dns.Msg, clientIP stri
 		if snap != nil {
 			blockedMsg = buildBlockedReply(r, snap.blockPageIP)
 		}
+		blockedMsg.Compress = true
 		_ = w.WriteMsg(blockedMsg)
 		RecordFlowAndSLO("", "cname_block", upstream, "NOERROR", durMs)
 		return
 	}
 
+	resp.Compress = true
 	_ = w.WriteMsg(resp)
 	RecordFlowAndSLO("", "forward", upstream, dns.RcodeToString[resp.Rcode], durMs)
 }

@@ -73,6 +73,39 @@
 @@||gvt3.com^$important
 @@||mtalk.google.com^$important
 @@||android.clients.google.com^$important
+@@||embeddedassistant.googleapis.com^$important
+@@||assistant-s3-pa.googleapis.com^$important
+@@||homegraph.googleapis.com^$important
+@@||smarthome.googleapis.com^$important
+@@||device-provisioning.googleapis.com^$important
+@@||cryptauthenrollment.googleapis.com^$important
+@@||fcm.googleapis.com^$important
+@@||firebaseinstallations.googleapis.com^$important
+@@||firebaselogging-pa.googleapis.com^$important
+@@||home.nest.com^$important
+@@||frontdoor.nest.com^$important
+@@||weather.nest.com^$important
+@@||time.google.com^$important
+@@||time1.google.com^$important
+@@||time2.google.com^$important
+@@||time3.google.com^$important
+@@||time4.google.com^$important
+@@||clients5.google.com^$important
+@@||clients6.google.com^$important
+@@||android.l.google.com^$important
+@@||clients.l.google.com^$important
+@@||connectivitycheck.android.com^$important
+@@||play.googleapis.com^$important
+@@||oauth2.googleapis.com^$important
+# Antigravity / Google Cloud Code
+@@||daily-cloudcode-pa.googleapis.com^$important
+@@||cloudcode-pa.googleapis.com^$important
+@@||autopush-cloudcode-pa.googleapis.com^$important
+@@||aicode.googleapis.com^$important
+@@||antigravity.google^$important
+@@||generativelanguage.googleapis.com^$important
+@@||antigravity-cli-auto-updater-974169037036.us-central1.run.app^$important
+@@||antigravity-hub-auto-updater-974169037036.us-central1.run.app^$important
 # Spotify Connect & Cast Streaming
 # Reason: Required for Spotify Connect discovery, Cast playback, and CDN audio/metadata endpoints without blocklist interference.
 @@||spotify.com^$important
@@ -97,9 +130,16 @@
 @@||pixeldrain.net^
 @@||pixeldrain.com^
 
-# Verified Global False Positives (Xiaomi IoT, Netflix, Amazon Prime Video)
+# Verified Global False Positives (Xiaomi IoT, Netflix, Amazon Prime Video, ZDF, Sky/Xcal, Feature Flags, Anti-Bot)
 @@||de.ot.io.mi.com^
 @@||de.ots.io.mi.com^
 @@||logs.netflix.com^
 @@||unagi-eu.amazon.com^
+@@||unagi-na.amazon.com^
 @@||global.wetfs.insights.video.a2z.com^
+@@||mefo1.zdf.de^
+@@||mefo1.zdf.de.sky.as.apps_de.sky.zdf^
+@@||prod-eu-1-linchpin.lp.xcal.tv^
+@@||reverselookup.quicksetcloud.com^
+@@||mobile.launchdarkly.com^
+@@||api-sdk.datadome.co^
