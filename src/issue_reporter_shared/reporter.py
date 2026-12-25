@@ -68,6 +68,29 @@ class IssueResult:
     reason: str | None = None
 
 
+_LEAK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("private_key", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")),
+    ("github_token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{20,255}\b|\bgithub_pat_[A-Za-z0-9_]{20,255}\b")),
+    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")),
+    ("api_token", re.compile(r"\b(?:sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b")),
+    ("private_domain", re.compile(r"\b[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9-]+)*\.(?:tailnet\.[a-zA-Z0-9.-]+|ts\.net|local|lan|home\.arpa|internal|fritz\.box)\b", re.IGNORECASE)),
+    ("tailscale_ip", re.compile(r"\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b")),
+    ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
+)
+
+
+def _http_error_detail(exc: urllib.error.HTTPError) -> str:
+    raw = ""
+    try:
+        raw = exc.read().decode("utf-8", errors="replace") if exc.fp else ""
+        parsed = json.loads(raw) if raw.strip() else {}
+        if isinstance(parsed, dict) and parsed.get("message"):
+            return f"HTTP {exc.code}: {parsed['message']}"
+    except (OSError, json.JSONDecodeError):
+        raw = raw[:180]
+    return f"HTTP {exc.code}: {raw.strip()[:180] or exc.reason}"
+
+
 class SharedSpecBundle:
     """Compiled regex rules loaded from ``shared/issue-reporter/*.json``."""
 
@@ -135,6 +158,100 @@ class GitHubIssueReporter:
         for pat, repl in self._specs.scrubbers:
             out = pat.sub(repl, out)
         return out
+
+    def verify_no_leaks(self, title: str, body: str) -> tuple[bool, list[str]]:
+        """Post-redaction leak guard matching ha-sentinel invariants."""
+        blob = f"{title}\n{body}"
+        reasons = [name for name, pat in _LEAK_PATTERNS if pat.search(blob)]
+        return (len(reasons) == 0), reasons
+
+    def search_open_duplicate(
+        self,
+        repo: str,
+        token: str,
+        fingerprint: str,
+    ) -> dict[str, Any] | None:
+        """Look up an existing open issue carrying the same fingerprint marker."""
+        if not repo or not token or not fingerprint:
+            return None
+        from urllib.parse import quote
+
+        query = quote(f'repo:{repo} is:issue is:open "fingerprint: {fingerprint}"')
+        url = f"https://api.github.com/search/issues?q={query}&per_page=1"
+        req = urllib.request.Request(
+            url,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {token}",
+                "User-Agent": f"faserf-issue-reporter/{self.config.app_name}",
+            },
+            method="GET",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            items = data.get("items") or []
+            return items[0] if items and isinstance(items[0], dict) else None
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
+            return None
+
+    def post_duplicate_comment(
+        self,
+        repo: str,
+        token: str,
+        issue_number: int,
+        comment: str,
+        fingerprint: str,
+    ) -> IssueResult:
+        """Post a redacted occurrence comment onto an existing open duplicate issue."""
+        safe_comment = self.redact_text(comment)[:2000]
+        ok, reasons = self.verify_no_leaks("", safe_comment)
+        if not ok:
+            return IssueResult(
+                status="error",
+                fingerprint=fingerprint,
+                title=f"Issue #{issue_number}",
+                body=safe_comment,
+                reason=f"leak_guard_blocked:{','.join(reasons)}",
+            )
+        url = f"https://api.github.com/repos/{repo}/issues/{issue_number}/comments"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps({"body": safe_comment}).encode("utf-8"),
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+                "User-Agent": f"faserf-issue-reporter/{self.config.app_name}",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            return IssueResult(
+                status="submitted",
+                fingerprint=fingerprint,
+                title=f"Comment on #{issue_number}",
+                body=safe_comment,
+                issue_url=str(data.get("html_url") or ""),
+            )
+        except urllib.error.HTTPError as exc:
+            return IssueResult(
+                status="error",
+                fingerprint=fingerprint,
+                title=f"Comment on #{issue_number}",
+                body=safe_comment,
+                reason=self.redact_text(_http_error_detail(exc)),
+            )
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            return IssueResult(
+                status="error",
+                fingerprint=fingerprint,
+                title=f"Comment on #{issue_number}",
+                body=safe_comment,
+                reason=self.redact_text(str(exc)),
+            )
 
     def match_noise_filter(self, error_type: str, message: str) -> str | None:
         """Return matching noise category from ``error-filters.json``, or None."""
@@ -259,6 +376,16 @@ class GitHubIssueReporter:
             self._seen[fp] = ts
             self._sent_timestamps.append(ts)
 
+        safe, reasons = self.verify_no_leaks(title, body)
+        if not safe:
+            return IssueResult(
+                status="error",
+                fingerprint=fp,
+                title=title,
+                body=body,
+                reason=f"leak_guard_blocked:{','.join(reasons)}",
+            )
+
         if self.config.dry_run or not self.config.repo or not self.config.token:
             return IssueResult(
                 status="preview",
@@ -293,6 +420,14 @@ class GitHubIssueReporter:
                     body=body,
                     issue_url=str(resp_data.get("html_url") or ""),
                 )
+        except urllib.error.HTTPError as exc:
+            return IssueResult(
+                status="error",
+                fingerprint=fp,
+                title=title,
+                body=body,
+                reason=self.redact_text(_http_error_detail(exc)),
+            )
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             return IssueResult(
                 status="error",

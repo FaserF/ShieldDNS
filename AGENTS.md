@@ -1,7 +1,7 @@
 # AGENTS.md — `FaserF/ShieldDNS`
 
 > Generic engineering, Git safety, exception hygiene, UTF-8, `<= 500` line limits, Late-2026 toolchain standards,
-> and bot identity (`faserf-hermes-agent[bot]`) live centrally in **[`faserf-agy-suite`](https://faserf.github.io/repo-template/docs/agy-suite/)**
+> and bot identity (`faserf-hermes-agent[bot]`) live centrally in **[`faserf-agy-suite`](https://github.com/FaserF/repo-template/tree/main/packages/faserf-agy-suite)**
 > (installed from `FaserF/repo-template/packages/faserf-agy-suite`). Do not duplicate them here.
 
 ## 1. Use `faserf-agy-suite` Features
