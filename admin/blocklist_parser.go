@@ -179,6 +179,11 @@ func writeMappingsFile(mappings map[string]string) {
 }
 
 func writeCombinedHostsStreaming(targetPath string, mappings map[string]string, attribution map[string][]string, blockIP string, isIPv4 bool) error {
+	if dir := filepath.Dir(targetPath); dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+	}
 	tmpFile, err := os.CreateTemp(filepath.Dir(targetPath), ".shielddns_hosts_*.tmp")
 	if err != nil {
 		return err
