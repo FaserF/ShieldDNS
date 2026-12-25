@@ -1,17 +1,16 @@
 <!-- readme:header-start -->
 <!-- ha-marketplace:exclude-start -->
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=00add8&height=200&section=header&text=ShieldDNS&fontSize=44&fontColor=ffffff&fontAlignY=40&desc=ShieldDNS%20is%20a%20lightweight%2C%20efficient%2C%20and%20privacy-focused%20DNS%20over%20HTTPS%20%28DoH%29%20and%20DNS...&descAlignY=68&descSize=18" alt="ShieldDNS Banner" width="100%">
+  <img src="https://opengraph.githubassets.com/1/FaserF/ShieldDNS" alt="ShieldDNS Banner" width="100%">
 </p>
 <!-- ha-marketplace:exclude-end -->
 
 # ShieldDNS
 
 <!-- ha-marketplace:exclude-start -->
-[![CI](https://github.com/FaserF/ShieldDNS/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/ShieldDNS/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/FaserF/ShieldDNS/ci.yml?label=CI&style=flat-square)](https://github.com/FaserF/ShieldDNS/actions/workflows/ci.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/ShieldDNS?style=flat-square)](https://github.com/FaserF/ShieldDNS/releases)
 [![License](https://img.shields.io/github/license/FaserF/ShieldDNS.svg?style=flat-square)](LICENSE)
-[![Hermes Agent](https://img.shields.io/badge/managed_by-Hermes_Fleet_AI-blue.svg)](https://github.com/apps/faserf-hermes-agent)
 [![Documentation](https://img.shields.io/badge/docs-Astro_Starlight-blue.svg?style=flat-square)](https://faserf.github.io/ShieldDNS/)
 <!-- ha-marketplace:exclude-end -->
 
@@ -19,10 +18,7 @@ ShieldDNS is a lightweight, efficient, and privacy-focused DNS over HTTPS (DoH) 
 
 ## 🧭 Quick Links
 
-| | | | |
-| :--- | :--- | :--- | :--- |
-| [📖 Docs](https://faserf.github.io/ShieldDNS/) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ShieldDNS/issues) |
-| [🛡️ Security](SECURITY.md) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+[📖 Docs](https://faserf.github.io/ShieldDNS/) · [✨ Features](#-features) · [📦 Installation](#-installation) · [🐛 Issues](https://github.com/FaserF/ShieldDNS/issues) · [🛡️ Security](SECURITY.md) · [🤝 Contributing](#-contributing) · [❤️ Support](#-support-this-project) · [📄 License](#-license)
 <!-- readme:header-end -->
 
 <!-- readme:docs-start -->
