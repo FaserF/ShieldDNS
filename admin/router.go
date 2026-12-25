@@ -59,6 +59,7 @@ func setupRouter() *http.ServeMux {
 	mux.Handle("/api/annotations", authMiddleware(http.HandlerFunc(handleAnnotations)))
 	mux.Handle("/api/history", authMiddleware(http.HandlerFunc(handleHistory)))
 	mux.Handle("/api/search", authMiddleware(http.HandlerFunc(handleSearch)))
+	mux.Handle("/api/ad-audit", authMiddleware(http.HandlerFunc(handleAdAudit)))
 	mux.Handle("/api/top-blocked", authMiddleware(http.HandlerFunc(handleTopBlocked)))
 	mux.Handle("/api/top-clients", authMiddleware(http.HandlerFunc(handleTopClients)))
 	mux.Handle("/api/client/top-domains", authMiddleware(http.HandlerFunc(handleTopDomainsForClient)))

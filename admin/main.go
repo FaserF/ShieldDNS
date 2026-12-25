@@ -3,6 +3,9 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"encoding/json"
+	"flag"
+	"fmt"
 	"log"
 	"log/slog"
 	"net"
@@ -52,6 +55,29 @@ func init() {
 }
 
 func main() {
+	auditURL := flag.String("audit-url", "", "Analyze a webpage URL for leaked ad/popunder/redirect domains and exit")
+	auditJSON := flag.Bool("audit-json", false, "Output -audit-url results as JSON")
+	flag.Parse()
+
+	if *auditURL != "" {
+		res, err := AuditAdPage(context.Background(), *auditURL, true)
+		if err != nil {
+			log.Fatalf("ad-audit failed: %v", err)
+		}
+		if *auditJSON {
+			data, _ := json.MarshalIndent(res, "", "  ")
+			fmt.Println(string(data))
+		} else {
+			fmt.Printf("Target: %s (HTTP %d)\n", res.TargetURL, res.HTTPStatus)
+			fmt.Printf("Blocked: %d | Leaked: %d | Redirect chains: %d | First-party scripts: %d\n",
+				len(res.BlockedDomains), len(res.LeakedDomains), len(res.RedirectChains), len(res.FirstPartyScripts))
+			for _, r := range res.SuggestedRules {
+				fmt.Printf("Suggested rule: %s\n", r)
+			}
+		}
+		return
+	}
+
 	initLogging()
 	slog.Info("ShieldDNS Backend starting", "version", FullVersion)
 

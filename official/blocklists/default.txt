@@ -147,3 +147,27 @@
 ||doublepimp.com^$important
 ||popmyads.com^$important
 ||bidgear.com^$important
+
+# Rotating Redirect, Popunder & Affiliate Ad Networks (Verified via ShieldDNS Ad-Audit)
+||qigenu.my^$important
+||yequka.my^$important
+||twinrdengine.com^$important
+||riverhit.com^$important
+||xliiirdr.com^$important
+||advnet.xyz^$important
+||cnt.nuvid.com^$important
+||adplsr.com^$important
+||trafokit.com^$important
+||wmcdpt.com^$important
+||labadena.com^$important
+||kiki18.com^$important
+||api.around.xxx^$important
+||cammodels.site^$important
+||landing.brazzersnetwork.com^$important
+||sexytalk.tv^$important
+||lelylakybyhawu.com^$important
+||pytabujofobubi.com^$important
+||vivodysejifavo.com^$important
+||fido.xhamster46.desi^$important
+||xhamsterlive.com^$important
+||xhamsterchat.ai^$important

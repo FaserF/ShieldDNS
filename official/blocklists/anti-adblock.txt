@@ -1,8 +1,11 @@
 # ShieldDNS Official Anti-Adblock & Nag Banner Blocklist
 # Format: AdBlock/AdGuard-style domain rules
 # Blocks third-party anti-adblock, ad-recovery, and "disable your adblocker" script domains.
-# Note: First-party inline anti-adblock checks (rendered directly by the site's own domain)
-# require a browser-level content blocker (e.g. uBlock Origin) for cosmetic/scriptlet filtering.
+# Note: First-party inline anti-adblock & ad-recovery scripts (e.g. ExoClick NeverBlock
+# served from random first-party paths like /NBcIw/*.js or first-party popunder loaders
+# like ppndr.*.js) cannot be removed by DNS alone and require a browser-level content
+# blocker (e.g. uBlock Origin) for cosmetic/scriptlet filtering. Upstream ad/redirect
+# domains resolved by those scripts belong in official/blocklists/default.txt.
 
 # Admiral (Ad-recovery & anti-adblock walls)
 ||getadmiral.com^$important
