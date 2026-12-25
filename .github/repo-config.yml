@@ -1,6 +1,4 @@
-# FaserF Fleet Repository Configuration
-# Schema version: 1.3
-
+# Repository Configuration
 type: go
 profile: full
 keep_local_workflows:
@@ -39,7 +37,7 @@ readme:
     (DoH) and DNS-over-TLS (DoT) proxy
   docs_url: https://faserf.github.io/ShieldDNS/
   banner:
-    mode: capsule
+    mode: github
   quick_links: true
   show_support: true
   show_agent_commands: true
