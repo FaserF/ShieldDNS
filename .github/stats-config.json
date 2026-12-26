@@ -1,0 +1,11 @@
+{
+  "out": "admin/www/admin/assets/project_stats.json",
+  "frontend_dirs": [
+    "admin/www"
+  ],
+  "backend_dirs": [
+    "admin",
+    "core",
+    "plugins"
+  ]
+}

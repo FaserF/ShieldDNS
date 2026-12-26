@@ -26,7 +26,6 @@
     "ci_matrix_detect.py": "11.1.0",
     "ci_matrix_paths.py": "11.1.0",
     "ci_test_db.py": "11.1.0",
-    "collect_stats.py": "11.1.0",
     "fast_fleet_rollout.py": "11.1.0",
     "fleet_sweep.py": "11.1.0",
     "generate_app_icons.py": "11.1.0",

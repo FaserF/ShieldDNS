@@ -33,6 +33,13 @@ jobs:
           repository: 'FaserF/ha-shielddns'
           path: 'ha-shielddns'
 
+      - name: Generate Project Stats
+        shell: bash
+        run: |
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/FaserF/repo-template/main/scripts/collect_stats.py" -o /tmp/collect_stats.py
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/FaserF/repo-template/main/scripts/stats_meta.py" -o /tmp/stats_meta.py
+          python3 /tmp/collect_stats.py --json --no-churn
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
