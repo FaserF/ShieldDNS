@@ -16,11 +16,18 @@ RUN --mount=type=secret,id=NODE_AUTH_TOKEN \
 # Stage 2: Build Admin UI Backend
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS admin-build
 ARG TARGETARCH
+ARG VERSION=""
+ARG COMMIT_ID=""
 WORKDIR /app
+COPY VERSION /tmp/VERSION
 COPY admin/ .
 COPY --from=ui-assets /out/vendor/faserf/ ./www/vendor/faserf/
 RUN go mod download && go mod tidy
-RUN GOOS=linux GOARCH=$TARGETARCH go build -o shielddns-admin .
+RUN VER="${VERSION:-v$(tr -d '[:space:]' < /tmp/VERSION)}" && \
+    case "$VER" in v*) ;; *) VER="v$VER" ;; esac && \
+    GOOS=linux GOARCH=$TARGETARCH go build \
+      -ldflags "-s -w -X main.Version=${VER} -X main.CommitID=${COMMIT_ID}" \
+      -o shielddns-admin .
 
 # Stage 3: Runtime Image
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e

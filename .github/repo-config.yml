@@ -12,6 +12,8 @@ code_review:
   enabled: true
 releases:
   enabled: true
+  extra_version_files:
+  - admin/main.go
 permissions:
   allow_collaborators: true
   public_actions:
