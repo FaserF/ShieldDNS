@@ -114,3 +114,16 @@ jobs:
       skip_gates: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_gates || false }}
       template_ref: "v11"
     secrets: inherit
+
+  docker-build:
+    needs: [release]
+    if: needs.release.result == 'success' && !inputs.draft
+    uses: FaserF/repo-template/.github/workflows/reusable-docker-build.yml@v11
+    with:
+      images: "ghcr.io/faserf/shielddns"
+      version: ${{ needs.release.outputs.version }}
+      release_type: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'stable' }}
+      is_latest: ${{ needs.release.outputs.is_latest == 'true' }}
+      platforms: "linux/amd64,linux/arm64"
+      ref: ${{ needs.release.outputs.tag }}
+    secrets: inherit

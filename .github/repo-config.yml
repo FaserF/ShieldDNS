@@ -4,6 +4,7 @@ profile: full
 keep_local_workflows:
 - ha-integration-test.yml
 - pages-demo.yml
+- release.yml
 openhands:
   enabled: true
   auto_triage: true
