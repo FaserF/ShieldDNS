@@ -110,6 +110,7 @@ jobs:
       custom_message: ${{ github.event_name == 'workflow_dispatch' && inputs.custom_message || '' }}
       post_dev_bump: ${{ github.event_name == 'workflow_dispatch' && inputs.post_dev_bump || 'auto' }}
       verify_mode: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_mode || 'auto' }}
+      min_coverage: 45
       skip_gates: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_gates || false }}
       template_ref: "v11"
     secrets: inherit
