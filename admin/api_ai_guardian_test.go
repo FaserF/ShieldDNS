@@ -137,12 +137,15 @@ func TestAIRuleMetadataInConfig(t *testing.T) {
 func TestTrustedInfrastructureDomain(t *testing.T) {
 	configLock.Lock()
 	oldDom := config.AdminDomain
-	config.AdminDomain = "tailnet.fabiseitz.de"
+	oldTrusted := config.TrustedHostDomains
+	config.AdminDomain = "mesh.example.test"
+	config.TrustedHostDomains = []string{"example.test"}
 	setAtomicAdminDomain(config.AdminDomain)
 	configLock.Unlock()
 	defer func() {
 		configLock.Lock()
 		config.AdminDomain = oldDom
+		config.TrustedHostDomains = oldTrusted
 		setAtomicAdminDomain(oldDom)
 		configLock.Unlock()
 	}()
@@ -165,12 +168,12 @@ func TestTrustedInfrastructureDomain(t *testing.T) {
 		{"one.one.one.one.cloudflare-dns.com", true},
 		{"s3.amazonaws.com", true},
 		{"tailscale.com", true},
-		{"fabiseitz.de", true},
-		{"sub.fabiseitz.de", true},
+		{"example.test", true},
+		{"sub.example.test", true},
 		{"proxy.golang.org", true},
 		{"pypi.org", true},
 		{"mit.edu", true},
-		{"login.tailnet.fabiseitz.de", true},
+		{"login.mesh.example.test", true},
 		{"home.nest.com", true},
 		{"antigravity.google", true},
 		{"antigravity-cli-auto-updater-974169037036.us-central1.run.app", true},

@@ -8,7 +8,7 @@ import (
 
 func TestBuildNegativeCacheSOA(t *testing.T) {
 	req := new(dns.Msg)
-	req.SetQuestion("hermes.tailnet.fabiseitz.de.", dns.TypeAAAA)
+	req.SetQuestion("app.mesh.example.test.", dns.TypeAAAA)
 
 	resp := buildNODATAReply(req, 300)
 	if resp == nil {

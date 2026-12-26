@@ -110,7 +110,7 @@ export function applySetupPreset(presetName) {
     } else if (presetName === 'faserf') {
         getEl('setup-upstreams').value = "86.54.11.100, 9.9.9.9, 1.1.1.1, 8.8.8.8, 1.0.0.1";
         getEl('setup-dot-upstreams').value = "unfiltered.joindns4.eu, dns.quad9.net, one.one.one.one, dns.google";
-        getEl('setup-admin-domain').value = "dns.fabiseitz.de";
+        getEl('setup-admin-domain').value = "";
         if (getEl('setup-prefer-encrypted')) getEl('setup-prefer-encrypted').checked = true;
         if (getEl('setup-abuse-detection')) getEl('setup-abuse-detection').checked = true;
         if (getEl('setup-malicious-blocking')) getEl('setup-malicious-blocking').checked = true;
@@ -207,8 +207,8 @@ export async function finishSetup() {
         };
         if (state.selectedSetupPreset === 'faserf') {
             Object.assign(extraParams, {
-                block_page_ip: "89.168.74.120",
-                trusted_host_domains: [".ts.net", ".fabiseitz.de", "fabiseitz.de"],
+                block_page_ip: "",
+                trusted_host_domains: [".ts.net"],
                 dnssec_enabled: false,
                 use_fastest_upstream: true,
                 smart_selection_policy: "fastest",

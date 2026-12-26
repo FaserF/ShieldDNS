@@ -238,25 +238,25 @@ func TestClusterInstanceSpecificMappings(t *testing.T) {
 	// 1. Primary export should strip private/Tailnet IPs for "public" replicas, keep for "private"/"hybrid"
 	configLock.Lock()
 	config.CustomMappings = map[string]string{
-		"internal.tailnet.fabiseitz.de": "100.64.0.1",
+		"internal.mesh.example.test": "100.64.10.1",
 		"router.lan":                    "192.168.1.1",
-		"public.fabiseitz.de":           "89.168.74.120",
+		"public.example.test":           "198.51.100.20",
 	}
 	configLock.Unlock()
 
 	pubExport := buildClusterConfigExport("public", "https://primary.example.com", false)
-	if _, exists := pubExport.CustomMappings["internal.tailnet.fabiseitz.de"]; exists {
-		t.Errorf("Expected public replica export to strip Tailnet CGNAT IP 100.64.0.1")
+	if _, exists := pubExport.CustomMappings["internal.mesh.example.test"]; exists {
+		t.Errorf("Expected public replica export to strip Tailnet CGNAT IP 100.64.10.1")
 	}
 	if _, exists := pubExport.CustomMappings["router.lan"]; exists {
 		t.Errorf("Expected public replica export to strip private LAN IP 192.168.1.1")
 	}
-	if pubExport.CustomMappings["public.fabiseitz.de"] != "89.168.74.120" {
-		t.Errorf("Expected public replica export to preserve public IP, got %q", pubExport.CustomMappings["public.fabiseitz.de"])
+	if pubExport.CustomMappings["public.example.test"] != "198.51.100.20" {
+		t.Errorf("Expected public replica export to preserve public IP, got %q", pubExport.CustomMappings["public.example.test"])
 	}
 
 	privExport := buildClusterConfigExport("private", "https://primary.example.com", false)
-	if privExport.CustomMappings["internal.tailnet.fabiseitz.de"] != "100.64.0.1" {
+	if privExport.CustomMappings["internal.mesh.example.test"] != "100.64.10.1" {
 		t.Errorf("Expected private replica export to preserve Tailnet IP")
 	}
 
@@ -273,32 +273,32 @@ func TestClusterInstanceSpecificMappings(t *testing.T) {
 
 	configLock.Lock()
 	config.ClusterLocalMappings = map[string]string{
-		"ha.fabiseitz.de": "192.168.1.2",
+		"home.example.test": "192.168.1.2",
 	}
-	config.ClusterExcludedMappings = []string{"stream.fabiseitz.de"}
+	config.ClusterExcludedMappings = []string{"stream.example.test"}
 	configLock.Unlock()
 
 	exp := ClusterConfigExport{
 		CustomMappings: map[string]string{
-			"ha.fabiseitz.de":     "100.64.0.2",
-			"stream.fabiseitz.de": "100.64.0.1",
-			"jarvis.fabiseitz.de": "100.64.0.1",
+			"home.example.test":     "100.64.10.2",
+			"stream.example.test": "100.64.10.1",
+			"assistant.example.test": "100.64.10.1",
 		},
 	}
-	if err := applyClusterExport(exp, "https://dns.fabiseitz.de", "tok", "private", false); err != nil {
+	if err := applyClusterExport(exp, "https://dns.example.test", "tok", "private", false); err != nil {
 		t.Fatalf("applyClusterExport failed: %v", err)
 	}
 
 	configLock.RLock()
 	defer configLock.RUnlock()
-	if _, excluded := config.CustomMappings["stream.fabiseitz.de"]; excluded {
-		t.Errorf("Expected stream.fabiseitz.de to remain excluded on replica after sync")
+	if _, excluded := config.CustomMappings["stream.example.test"]; excluded {
+		t.Errorf("Expected stream.example.test to remain excluded on replica after sync")
 	}
-	if config.CustomMappings["ha.fabiseitz.de"] != "192.168.1.2" {
-		t.Errorf("Expected local override 192.168.1.2 for ha.fabiseitz.de, got %q", config.CustomMappings["ha.fabiseitz.de"])
+	if config.CustomMappings["home.example.test"] != "192.168.1.2" {
+		t.Errorf("Expected local override 192.168.1.2 for home.example.test, got %q", config.CustomMappings["home.example.test"])
 	}
-	if config.CustomMappings["jarvis.fabiseitz.de"] != "100.64.0.1" {
-		t.Errorf("Expected non-overridden mapping jarvis.fabiseitz.de to sync from primary")
+	if config.CustomMappings["assistant.example.test"] != "100.64.10.1" {
+		t.Errorf("Expected non-overridden mapping assistant.example.test to sync from primary")
 	}
 }
 
@@ -320,9 +320,9 @@ func TestRewriteLoopbackAIURL(t *testing.T) {
 		primary string
 		want    string
 	}{
-		{"http://127.0.0.1:20128/v1", "http://oracle-vm.tailnet.fabiseitz.de:9443", "http://oracle-vm.tailnet.fabiseitz.de:20128/v1"},
-		{"http://localhost:20128/v1", "https://dns.fabiseitz.de", "http://dns.fabiseitz.de:20128/v1"},
-		{"http://100.64.0.1:20128/v1", "http://oracle-vm.tailnet.fabiseitz.de:9443", "http://100.64.0.1:20128/v1"},
+		{"http://127.0.0.1:20128/v1", "http://primary.internal.example.test:9443", "http://primary.internal.example.test:20128/v1"},
+		{"http://localhost:20128/v1", "https://dns.example.test", "http://dns.example.test:20128/v1"},
+		{"http://100.64.10.1:20128/v1", "http://primary.internal.example.test:9443", "http://100.64.10.1:20128/v1"},
 		{"http://127.0.0.1:20128/v1", "http://127.0.0.1:9443", "http://127.0.0.1:20128/v1"},
 	}
 	for _, tc := range cases {

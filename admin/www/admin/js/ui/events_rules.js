@@ -78,8 +78,8 @@ export function initRuleEvents(fetchConfig) {
             state.currentConfig.upstreams = ["86.54.11.100", "9.9.9.9", "1.1.1.1", "8.8.8.8", "1.0.0.1"];
             state.currentConfig.upstream_dot = ["unfiltered.joindns4.eu", "dns.quad9.net", "one.one.one.one", "dns.google"];
             state.currentConfig.prefer_encrypted = true;
-            state.currentConfig.admin_domain = "dns.fabiseitz.de";
-            state.currentConfig.block_page_ip = "89.168.74.120";
+            state.currentConfig.admin_domain = "";
+            state.currentConfig.block_page_ip = "";
             state.currentConfig.sign_mobileconfig = true;
             state.currentConfig.abuse_detection_enabled = true;
             state.currentConfig.dnssec_enabled = false;
@@ -93,7 +93,7 @@ export function initRuleEvents(fetchConfig) {
             state.currentConfig.malicious_ip_interval = 12;
             state.currentConfig.verify_upstream_tls = true;
             state.currentConfig.blocked_countries = ["CN", "RU", "IR", "KP", "VN", "BR", "BY", "IQ", "UA"];
-            state.currentConfig.trusted_host_domains = [".ts.net", ".fabiseitz.de", "fabiseitz.de"];
+            state.currentConfig.trusted_host_domains = [".ts.net"];
             state.currentConfig.youtube_adblock_enabled = true;
             state.currentConfig.vpn_provider = "privado";
             state.currentConfig.vpn_default_country = "AL";

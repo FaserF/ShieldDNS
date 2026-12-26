@@ -140,16 +140,16 @@ func TestPeerOffloadSelection(t *testing.T) {
 	// 1. Replica in shedding -> offloads to healthy Primary
 	replicaCfg := &Config{
 		ClusterRole:               "replica",
-		ClusterPrimaryURL:         "https://dns.fabiseitz.de",
+		ClusterPrimaryURL:         "https://dns.example.test",
 		ClusterPeerOffloadEnabled: true,
 		EmergencySheddingActive:   true,
 	}
-	if got := selectPeerOffloadCandidate(replicaCfg, false, "oracle-vm.tailnet.fabiseitz.de:53"); got != "oracle-vm.tailnet.fabiseitz.de:53" {
-		t.Errorf("Expected replica offload to primary 'oracle-vm.tailnet.fabiseitz.de:53', got '%s'", got)
+	if got := selectPeerOffloadCandidate(replicaCfg, false, "primary.internal.example.test:53"); got != "primary.internal.example.test:53" {
+		t.Errorf("Expected replica offload to primary 'primary.internal.example.test:53', got '%s'", got)
 	}
 
 	// 2. Replica in shedding + Primary ALSO in shedding -> must NOT offload (loop prevention)
-	if got := selectPeerOffloadCandidate(replicaCfg, true, "oracle-vm.tailnet.fabiseitz.de:53"); got != "" {
+	if got := selectPeerOffloadCandidate(replicaCfg, true, "primary.internal.example.test:53"); got != "" {
 		t.Errorf("Expected no offload when primary is also shedding, got '%s'", got)
 	}
 
@@ -162,13 +162,13 @@ func TestPeerOffloadSelection(t *testing.T) {
 			{
 				ID:                "ha-slave",
 				Name:              "Home Assistant",
-				URL:               "https://ha.tailnet.fabiseitz.de:8443",
+				URL:               "https://home.mesh.example.test:8443",
 				EmergencyShedding: false,
 			},
 		},
 	}
-	if got := selectPeerOffloadCandidate(primaryCfg, false, ""); got != "ha.tailnet.fabiseitz.de:53" {
-		t.Errorf("Expected primary offload to replica 'ha.tailnet.fabiseitz.de:53', got '%s'", got)
+	if got := selectPeerOffloadCandidate(primaryCfg, false, ""); got != "home.mesh.example.test:53" {
+		t.Errorf("Expected primary offload to replica 'home.mesh.example.test:53', got '%s'", got)
 	}
 
 	// 4. Primary in shedding + Replica ALSO in shedding -> must NOT offload (loop prevention)
@@ -179,7 +179,7 @@ func TestPeerOffloadSelection(t *testing.T) {
 
 	// 5. Node NOT in shedding -> no offload
 	replicaCfg.EmergencySheddingActive = false
-	if got := selectPeerOffloadCandidate(replicaCfg, false, "oracle-vm.tailnet.fabiseitz.de:53"); got != "" {
+	if got := selectPeerOffloadCandidate(replicaCfg, false, "primary.internal.example.test:53"); got != "" {
 		t.Errorf("Expected no offload when node is healthy, got '%s'", got)
 	}
 }

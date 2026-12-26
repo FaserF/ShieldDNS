@@ -191,7 +191,7 @@ var mcpFilteringToolsExtra = []mcpToolDefinition{
 				"type": "object",
 				"properties": map[string]interface{}{
 					"domain":    map[string]interface{}{"type": "string", "description": "Domain or *.wildcard (e.g. 'jellyfin.example.com')"},
-					"target_ip": map[string]interface{}{"type": "string", "description": "Target IPv4/IPv6 address (e.g. '100.64.0.1')"},
+					"target_ip": map[string]interface{}{"type": "string", "description": "Target IPv4/IPv6 address (e.g. '192.0.2.10')"},
 					"scope":     map[string]interface{}{"type": "string", "description": "Scope: private_or_tailnet (default), tailnet_only, or replica_only"},
 				},
 				"required": []string{"domain", "target_ip"},

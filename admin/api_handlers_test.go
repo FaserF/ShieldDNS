@@ -281,12 +281,12 @@ func TestClusterWorkerScriptHandler(t *testing.T) {
 	config.ClusterRole = "primary"
 	config.ClusterNodeName = "Oracle Cloud DE"
 	config.ClusterPrimaryURL = ""
-	config.AdminDomain = "oracle.dns.fabiseitz.de"
+	config.AdminDomain = "primary.dns.example.test"
 	config.ClusterReplicas = []ClusterReplica{
 		{
 			ID:   "rep-home",
 			Name: "Munich Home Node",
-			URL:  "https://home.dns.fabiseitz.de",
+			URL:  "https://replica.dns.example.test",
 		},
 	}
 	configLock.Unlock()
@@ -305,14 +305,14 @@ func TestClusterWorkerScriptHandler(t *testing.T) {
 	if strings.Contains(body, "__NODES_CONFIG_JSON__") {
 		t.Error("placeholder __NODES_CONFIG_JSON__ was not replaced")
 	}
-	if !strings.Contains(body, "oracle.dns.fabiseitz.de") {
-		t.Error("expected script to contain primary node URL oracle.dns.fabiseitz.de")
+	if !strings.Contains(body, "primary.dns.example.test") {
+		t.Error("expected script to contain primary node URL primary.dns.example.test")
 	}
 	if !strings.Contains(body, "Munich Home Node") {
 		t.Error("expected script to contain replica node Munich Home Node")
 	}
-	if !strings.Contains(body, "home.dns.fabiseitz.de") {
-		t.Error("expected script to contain replica URL home.dns.fabiseitz.de")
+	if !strings.Contains(body, "replica.dns.example.test") {
+		t.Error("expected script to contain replica URL replica.dns.example.test")
 	}
 
 	// Verify that a dedicated API key with proxy:worker permission was created

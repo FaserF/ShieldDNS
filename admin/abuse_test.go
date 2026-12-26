@@ -224,8 +224,8 @@ func TestIsCriticalIP_CellularSubnets(t *testing.T) {
 		t.Errorf("Expected 109.42.5.10 (Vodafone) to be protected by whitelist")
 	}
 	// Vodafone Mobile IP in 94.31.0.0/16
-	if !IsCriticalIP("94.31.75.77", "0.0.0.0", whitelist) {
-		t.Errorf("Expected 94.31.75.77 (Vodafone) to be protected by whitelist")
+	if !IsCriticalIP("94.31.0.77", "0.0.0.0", whitelist) {
+		t.Errorf("Expected 94.31.0.77 (Vodafone) to be protected by whitelist")
 	}
 	// Random unwhitelisted IP should NOT be critical
 	if IsCriticalIP("203.0.113.195", "0.0.0.0", whitelist) {
@@ -240,7 +240,7 @@ func TestCheckPublicQueryFlood(t *testing.T) {
 		t.Errorf("Expected private client to be allowed without drop/refuse, got drop=%v, refuse=%v", drop, refuse)
 	}
 
-	drop, refuse = CheckPublicQueryFlood("100.64.0.5", "united.com", dns.TypeANY)
+	drop, refuse = CheckPublicQueryFlood("100.64.10.5", "united.com", dns.TypeANY)
 	if drop || refuse {
 		t.Errorf("Expected Tailnet client to be allowed without drop/refuse, got drop=%v, refuse=%v", drop, refuse)
 	}

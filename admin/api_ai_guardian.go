@@ -198,7 +198,6 @@ func isTrustedInfrastructureDomainLocked(domain string, adminDom string) bool {
 		}
 	}
 	trustedRoots := []string{
-		"fabiseitz.de",
 		"googleapis.com", "gstatic.com", "google.com", "googleusercontent.com", "gvt1.com", "gvt2.com", "gvt3.com",
 		"chromecast.com", "nest.com", "antigravity.google", "run.app", "connectivitycheck.android.com",
 		"googlevideo.com", "ytimg.com", "ggpht.com", "youtube.com", "youtu.be", "yt.be", "youtubekids.com", "youtube-nocookie.com",

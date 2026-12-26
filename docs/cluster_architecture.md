@@ -61,7 +61,7 @@ ShieldDNS includes an embedded MCP server endpoint (`/api/mcp`) supporting JSON-
 
 ## 🔀 Client-Aware Split-DNS (`split_mappings`)
 
-ShieldDNS supports **Client-Aware Split-DNS** so internal services (e.g. `jellyfin.fabiseitz.de`, `stream.fabiseitz.de`) resolve to internal/Tailnet IPs for local or Tailnet clients while external mobile clients without Tailnet continue resolving via public DNS/Cloudflare:
+ShieldDNS supports **Client-Aware Split-DNS** so internal services (e.g. `media.example.com`, `stream.example.com`) resolve to internal/Tailnet IPs for local or Tailnet clients while external mobile clients without Tailnet continue resolving via public DNS/Cloudflare:
 
 - **`private_or_tailnet`** (default): Active for RFC1918 LAN clients (`192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`), Tailnet clients (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`), and `private`/`hybrid` cluster replicas.
 - **`tailnet_only`**: Active exclusively for Tailscale/Headscale CGNAT (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`).

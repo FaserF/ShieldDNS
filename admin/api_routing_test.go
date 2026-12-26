@@ -236,7 +236,7 @@ func TestRoutingRules_EdgeCases(t *testing.T) {
 func TestYouTubeAdblockAndSNIGeoRouting(t *testing.T) {
 	cfg := &Config{
 		AdminDomain:           "dns.example.com",
-		BlockPageIP:           "89.168.74.120",
+		BlockPageIP:           "198.51.100.20",
 		YouTubeAdblockEnabled: false,
 		VPNProvider:           "privado",
 		VPNDefaultCountry:     "AL",
@@ -275,8 +275,8 @@ func TestYouTubeAdblockAndSNIGeoRouting(t *testing.T) {
 
 	// 3. Verify Corefile template blocks redirect A to GeoProxyIP and suppress AAAA / HTTPS (type 65 QUIC)
 	tmpl := getTemplateBlocks(cfg)
-	if !strings.Contains(tmpl, "template IN A googlevideo.com") || !strings.Contains(tmpl, "89.168.74.120") {
-		t.Errorf("expected Corefile template IN A googlevideo.com -> 89.168.74.120, got:\n%s", tmpl)
+	if !strings.Contains(tmpl, "template IN A googlevideo.com") || !strings.Contains(tmpl, "198.51.100.20") {
+		t.Errorf("expected Corefile template IN A googlevideo.com -> 198.51.100.20, got:\n%s", tmpl)
 	}
 	if !strings.Contains(tmpl, "template IN HTTPS googlevideo.com") || !strings.Contains(tmpl, "template IN AAAA googlevideo.com") {
 		t.Errorf("expected AAAA and HTTPS suppression templates for googlevideo.com, got:\n%s", tmpl)

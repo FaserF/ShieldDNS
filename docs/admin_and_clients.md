@@ -135,7 +135,7 @@ If you host ShieldDNS publicly and want to route your entire home network throug
 
 Navigate to **Network > DHCP and DNS** in LuCI:
 
-- **DNS forwardings**: Enter the IP of your ShieldDNS server (e.g., `94.31.75.54`).
+- **DNS forwardings**: Enter the IP of your ShieldDNS server (e.g., `203.0.113.10`).
 - **Fallback**: Add a secondary DNS server (e.g., `1.1.1.1`) as a second entry.
 - **Strict Order**: (Optional) In the **Advanced Settings** tab, check `Strict Order` to ensure ShieldDNS is always tried first.
 

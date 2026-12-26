@@ -228,18 +228,6 @@ func loadConfig() {
 			}
 		}
 
-		// Ensure trusted domain fabiseitz.de is included
-		hasFabi := false
-		for _, td := range config.TrustedHostDomains {
-			if strings.EqualFold(strings.TrimSpace(td), "fabiseitz.de") {
-				hasFabi = true
-				break
-			}
-		}
-		if !hasFabi {
-			config.TrustedHostDomains = append(config.TrustedHostDomains, "fabiseitz.de")
-		}
-
 		// Ensure default FilterAAAADomains include Google APIs, OAuth, and Reddit CDN domains to prevent IPv6 PMTU stalls
 		defaultAAAADomains := []string{
 			"*.google.com", "*.gstatic.com", "*.google", "*.googleapis.com", "*.googleusercontent.com",

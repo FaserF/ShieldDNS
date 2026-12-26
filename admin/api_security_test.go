@@ -21,7 +21,7 @@ func TestIsValidRedirectUrl(t *testing.T) {
 		{"https://example.com", true},
 		{"http://example.com/webhook", true},
 		{"http://192.168.1.10:8080/sync", true},
-		{"https://node2.tailnet.fabiseitz.de:8443/api/cluster/sync", true},
+		{"https://node2.internal.example.test:8443/api/cluster/sync", true},
 		{"http://127.0.0.1:8080", true},
 		{"http://localhost:3000", true},
 
@@ -46,7 +46,7 @@ func TestIsValidRedirectUrl(t *testing.T) {
 }
 
 func TestIsSafeClusterTarget(t *testing.T) {
-	u1, _ := url.Parse("https://primary.tailnet.fabiseitz.de:8443")
+	u1, _ := url.Parse("https://primary.internal.example.test:8443")
 	if err := isSafeClusterTarget(u1); err != nil {
 		t.Errorf("expected valid target, got error: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestSanitizeRedirect(t *testing.T) {
 	}{
 		{"/admin/", "/admin/"},
 		{"/admin/#/settings", "/admin/#/settings"},
-		{"https://primary.tailnet.fabiseitz.de:8443/admin/", "https://primary.tailnet.fabiseitz.de:8443/admin/"},
+		{"https://primary.internal.example.test:8443/admin/", "https://primary.internal.example.test:8443/admin/"},
 		{"http://192.168.1.100:8080/admin/", "http://192.168.1.100:8080/admin/"},
 
 		// Evasion and Open Redirect vectors

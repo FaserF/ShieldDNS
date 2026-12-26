@@ -151,7 +151,7 @@ func TestApplyCurrentRules_NoIPv6BlackholeForCustomMappings(t *testing.T) {
 	}()
 
 	mappings := map[string]string{
-		"jellyfin.tailnet.fabiseitz.de": "100.64.0.1",
+		"media.mesh.example.test": "100.64.10.1",
 		"ipv6.local":                    "2001:db8::1",
 	}
 
@@ -163,10 +163,10 @@ func TestApplyCurrentRules_NoIPv6BlackholeForCustomMappings(t *testing.T) {
 	}
 	content := string(combinedData)
 
-	if !strings.Contains(content, "100.64.0.1 jellyfin.tailnet.fabiseitz.de") {
+	if !strings.Contains(content, "100.64.10.1 media.mesh.example.test") {
 		t.Errorf("Expected IPv4 mapping for jellyfin, got:\n%s", content)
 	}
-	if strings.Contains(content, ":: jellyfin.tailnet.fabiseitz.de") {
+	if strings.Contains(content, ":: media.mesh.example.test") {
 		t.Errorf("Did not expect synthesized :: mapping for IPv4 custom mapping, got:\n%s", content)
 	}
 	if strings.Contains(content, ":: ipv6.local") {

@@ -16,7 +16,7 @@ func TestValidateAuditURLBlocksPrivateAndNonHTTP(t *testing.T) {
 		"http://10.0.0.1/",
 		"http://192.168.1.1/",
 		"http://169.254.169.254/latest/meta-data/",
-		"http://100.64.0.1/",
+		"http://100.64.10.1/",
 	}
 	for _, raw := range blocked {
 		if _, err := validateAuditURL(raw, false); err == nil {

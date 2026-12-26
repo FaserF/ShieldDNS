@@ -13,7 +13,7 @@ import (
 func TestIsLocalOrTailnetHost(t *testing.T) {
 	configLock.Lock()
 	origTrusted := config.TrustedHostDomains
-	config.TrustedHostDomains = []string{".ts.net", "fabiseitz.de"}
+	config.TrustedHostDomains = []string{".ts.net", "example.test"}
 	configLock.Unlock()
 	defer func() {
 		configLock.Lock()
@@ -33,17 +33,17 @@ func TestIsLocalOrTailnetHost(t *testing.T) {
 		{"shielddns.local", true},
 		{"router.local", true},
 		{"my-node.ts.net", true},
-		{"ha.tailnet.fabiseitz.de", true},
-		{"oracle-vm.tailnet.fabiseitz.de:9443", true},
-		{"100.64.0.1:9443", true},
-		{"100.64.0.2", true},
+		{"home.mesh.example.test", true},
+		{"primary.internal.example.test:9443", true},
+		{"100.64.10.1:9443", true},
+		{"100.64.10.2", true},
 		{"100.127.255.254", true},
 		{"192.168.1.100:443", true},
 		{"10.0.0.5", true},
 		{"172.16.0.1", true},
 		{"google.com", false},
 		{"attacker.com:9443", false},
-		{"evil-fabiseitz.de", false},
+		{"evil-example.test", false},
 		{"100.128.0.1", false},
 	}
 
@@ -62,8 +62,8 @@ func TestIsLocalOrTailnetHost(t *testing.T) {
 	if !isLocalOrTailnetHost("app.custom-company.net") {
 		t.Errorf("expected app.custom-company.net to be allowed after adding to TrustedHostDomains")
 	}
-	if isLocalOrTailnetHost("ha.tailnet.fabiseitz.de") {
-		t.Errorf("expected ha.tailnet.fabiseitz.de to be rejected after removing from TrustedHostDomains")
+	if isLocalOrTailnetHost("home.mesh.example.test") {
+		t.Errorf("expected home.mesh.example.test to be rejected after removing from TrustedHostDomains")
 	}
 }
 

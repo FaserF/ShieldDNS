@@ -11,13 +11,13 @@ func TestFastCustomMappingsMatchAndAAAA(t *testing.T) {
 		FilteringEnabled:        true,
 		PolicyProxyFastMappings: true,
 		NegativeCacheTTLSeconds: 300,
-		GeoProxyIP: "94.31.75.52",
+		GeoProxyIP: "203.0.113.52",
 		RoutingRules: []RoutingRule{
 			{ID: "yt", Enabled: true, Match: "youtube.com", Target: "geoproxy"},
 		},
 		CustomMappings: map[string]string{
-			"*.tailnet.fabiseitz.de":  "100.64.0.1",
-			"ha.tailnet.fabiseitz.de": "100.64.0.2",
+			"*.mesh.example.test":  "100.64.10.1",
+			"home.mesh.example.test": "100.64.10.2",
 			"youtube.com":             "1.2.3.4", // must be skipped because GeoProxy owns youtube.com
 		},
 	}
@@ -35,28 +35,28 @@ func TestFastCustomMappingsMatchAndAAAA(t *testing.T) {
 	}
 
 	reqExact := new(dns.Msg)
-	reqExact.SetQuestion("ha.tailnet.fabiseitz.de.", dns.TypeA)
-	resp := snap.matchCustomMapping(reqExact, "ha.tailnet.fabiseitz.de", dns.TypeA)
+	reqExact.SetQuestion("home.mesh.example.test.", dns.TypeA)
+	resp := snap.matchCustomMapping(reqExact, "home.mesh.example.test", dns.TypeA)
 	if resp == nil || len(resp.Answer) != 1 {
-		t.Fatalf("expected exact A answer for ha.tailnet.fabiseitz.de, got %+v", resp)
+		t.Fatalf("expected exact A answer for home.mesh.example.test, got %+v", resp)
 	}
-	if a, ok := resp.Answer[0].(*dns.A); !ok || a.A.String() != "100.64.0.2" {
-		t.Fatalf("expected 100.64.0.2, got %+v", resp.Answer[0])
+	if a, ok := resp.Answer[0].(*dns.A); !ok || a.A.String() != "100.64.10.2" {
+		t.Fatalf("expected 100.64.10.2, got %+v", resp.Answer[0])
 	}
 
 	reqWild := new(dns.Msg)
-	reqWild.SetQuestion("hermes.tailnet.fabiseitz.de.", dns.TypeA)
-	respWild := snap.matchCustomMapping(reqWild, "hermes.tailnet.fabiseitz.de", dns.TypeA)
+	reqWild.SetQuestion("app.mesh.example.test.", dns.TypeA)
+	respWild := snap.matchCustomMapping(reqWild, "app.mesh.example.test", dns.TypeA)
 	if respWild == nil || len(respWild.Answer) != 1 {
-		t.Fatalf("expected wildcard A answer for hermes.tailnet.fabiseitz.de")
+		t.Fatalf("expected wildcard A answer for app.mesh.example.test")
 	}
-	if a, ok := respWild.Answer[0].(*dns.A); !ok || a.A.String() != "100.64.0.1" {
-		t.Fatalf("expected 100.64.0.1, got %+v", respWild.Answer[0])
+	if a, ok := respWild.Answer[0].(*dns.A); !ok || a.A.String() != "100.64.10.1" {
+		t.Fatalf("expected 100.64.10.1, got %+v", respWild.Answer[0])
 	}
 
 	reqAAAA := new(dns.Msg)
-	reqAAAA.SetQuestion("hermes.tailnet.fabiseitz.de.", dns.TypeAAAA)
-	respAAAA := snap.matchCustomMapping(reqAAAA, "hermes.tailnet.fabiseitz.de", dns.TypeAAAA)
+	reqAAAA.SetQuestion("app.mesh.example.test.", dns.TypeAAAA)
+	respAAAA := snap.matchCustomMapping(reqAAAA, "app.mesh.example.test", dns.TypeAAAA)
 	if respAAAA == nil || respAAAA.Rcode != dns.RcodeSuccess || len(respAAAA.Answer) != 0 || len(respAAAA.Ns) != 1 {
 		t.Fatalf("expected NODATA + synthetic SOA for IPv4-only mapped AAAA query, got %+v", respAAAA)
 	}

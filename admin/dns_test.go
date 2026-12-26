@@ -170,7 +170,7 @@ func TestParseLogLine_WithPrefixes(t *testing.T) {
 	statsLock.Unlock()
 
 	// [INFO] prefix from docker/system logs
-	parseLogLine(`[16:23:02] [CoreDNS] [INFO] 94.31.75.54:56396 - 48996 "AAAA IN eu-office.events.data.microsoft.com. tcp 64 true 65535" NOERROR qr,rd,ra 346 0.011722143s`)
+	parseLogLine(`[16:23:02] [CoreDNS] [INFO] 203.0.113.54:56396 - 48996 "AAAA IN eu-office.events.data.microsoft.com. tcp 64 true 65535" NOERROR qr,rd,ra 346 0.011722143s`)
 
 	bufferLock.Lock()
 	length := len(logBuffer)
@@ -183,8 +183,8 @@ func TestParseLogLine_WithPrefixes(t *testing.T) {
 	if length != 1 {
 		t.Fatalf("Expected 1 query in buffer, got %d", length)
 	}
-	if q.ClientIP != "94.31.75.54" {
-		t.Errorf("Expected ClientIP 94.31.75.54, got %s", q.ClientIP)
+	if q.ClientIP != "203.0.113.54" {
+		t.Errorf("Expected ClientIP 203.0.113.54, got %s", q.ClientIP)
 	}
 	if q.Domain != "eu-office.events.data.microsoft.com" {
 		t.Errorf("Expected domain eu-office.events.data.microsoft.com, got %s", q.Domain)
@@ -416,9 +416,9 @@ func TestUpdateCorefileWildcardTemplates(t *testing.T) {
 	config.Upstreams = []string{"1.1.1.1"}
 	config.PolicyProxyFastMappings = false
 	config.CustomMappings = map[string]string{
-		"*.tailnet.fabiseitz.de":    "100.64.0.1",
-		"ha.tailnet.fabiseitz.de":   "100.64.0.2",
-		"dash.tailnet.fabiseitz.de": "100.64.0.2",
+		"*.mesh.example.test":    "100.64.10.1",
+		"home.mesh.example.test":   "100.64.10.2",
+		"dash.mesh.example.test": "100.64.10.2",
 		"fritz.box":                 "192.168.178.1",
 	}
 	configLock.Unlock()
@@ -447,10 +447,10 @@ func TestUpdateCorefileWildcardTemplates(t *testing.T) {
 	sContent := string(content)
 
 	expectedSnippets := []string{
-		"template IN A ha.tailnet.fabiseitz.de {",
-		"template IN A dash.tailnet.fabiseitz.de {",
-		"template IN A tailnet.fabiseitz.de {",
-		`answer "{{ .Name }} 60 IN A 100.64.0.1"`,
+		"template IN A home.mesh.example.test {",
+		"template IN A dash.mesh.example.test {",
+		"template IN A mesh.example.test {",
+		`answer "{{ .Name }} 60 IN A 100.64.10.1"`,
 	}
 
 	for _, snippet := range expectedSnippets {
@@ -460,7 +460,7 @@ func TestUpdateCorefileWildcardTemplates(t *testing.T) {
 	}
 
 	if !strings.Contains(sContent, `match ^ha\.tailnet\.fabiseitz\.de\.$`) {
-		t.Errorf("Expected exact mapping ha.tailnet.fabiseitz.de to contain match regex to prevent hijacking subdomains")
+		t.Errorf("Expected exact mapping home.mesh.example.test to contain match regex to prevent hijacking subdomains")
 	}
 	if !strings.Contains(sContent, "fallthrough") {
 		t.Errorf("Expected exact mapping to contain fallthrough")

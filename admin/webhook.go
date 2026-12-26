@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"strings"
 	"sync"
@@ -81,17 +82,18 @@ func deliverWebhookJob(job webhookJob) {
 	}
 
 	resp, err := webhookClient.Do(req)
-	if err != nil && strings.Contains(job.targetURL, "100.64.0.1") {
-		fallbackURL := strings.Replace(job.targetURL, "100.64.0.1", "127.0.0.1", 1)
-		if fallbackReq, fbErr := http.NewRequestWithContext(ctx, http.MethodPost, fallbackURL, bytes.NewReader(body)); fbErr == nil {
-			fallbackReq.Header.Set("Content-Type", "application/json")
-			if job.authToken != "" {
-				fallbackReq.Header.Set("Authorization", "Bearer "+job.authToken)
-			}
-			if fbResp, fbDoErr := webhookClient.Do(fallbackReq); fbDoErr == nil {
-				resp = fbResp
-				err = nil
-				job.targetURL = fallbackURL
+	if err != nil {
+		if fallbackURL := tailnetLocalFallbackURL(job.targetURL); fallbackURL != "" {
+			if fallbackReq, fbErr := http.NewRequestWithContext(ctx, http.MethodPost, fallbackURL, bytes.NewReader(body)); fbErr == nil {
+				fallbackReq.Header.Set("Content-Type", "application/json")
+				if job.authToken != "" {
+					fallbackReq.Header.Set("Authorization", "Bearer "+job.authToken)
+				}
+				if fbResp, fbDoErr := webhookClient.Do(fallbackReq); fbDoErr == nil {
+					resp = fbResp
+					err = nil
+					job.targetURL = fallbackURL
+				}
 			}
 		}
 	}
@@ -214,8 +216,7 @@ func SendSecurityWebhook(event string, title string, details map[string]interfac
 			resp, err := webhookClient.Do(req)
 			cancel()
 			if err != nil {
-				if strings.Contains(currentURL, "100.64.0.1") {
-					fallbackURL := strings.Replace(currentURL, "100.64.0.1", "127.0.0.1", 1)
+				if fallbackURL := tailnetLocalFallbackURL(currentURL); fallbackURL != "" {
 					if fallbackURL != currentURL {
 						currentURL = fallbackURL
 						continue
@@ -240,4 +241,17 @@ func SendSecurityWebhook(event string, title string, details map[string]interfac
 			break
 		}
 	}(url, token, payload)
+}
+
+func tailnetLocalFallbackURL(rawURL string) string {
+	u, err := neturl.Parse(rawURL)
+	if err != nil || !isTailnetClientIP(u.Hostname()) {
+		return ""
+	}
+	if port := u.Port(); port != "" {
+		u.Host = "127.0.0.1:" + port
+	} else {
+		u.Host = "127.0.0.1"
+	}
+	return u.String()
 }

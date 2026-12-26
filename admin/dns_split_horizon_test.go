@@ -18,7 +18,7 @@ func TestSplitHorizonLocalRecordsPrecedence(t *testing.T) {
 		LocalRecords: []LocalRecord{
 			{
 				ID:            "lan-stream",
-				Domain:        "stream-ha.tailnet.fabiseitz.de",
+				Domain:        "stream.mesh.example.test",
 				Type:          "A",
 				Value:         "192.168.1.2",
 				ClientSubnets: []string{"192.168.1.0/24"},
@@ -26,16 +26,16 @@ func TestSplitHorizonLocalRecordsPrecedence(t *testing.T) {
 			},
 			{
 				ID:            "tailnet-stream",
-				Domain:        "stream-ha.tailnet.fabiseitz.de",
+				Domain:        "stream.mesh.example.test",
 				Type:          "A",
-				Value:         "100.64.0.2",
+				Value:         "100.64.10.2",
 				ClientSubnets: []string{"100.64.0.0/10"},
 			},
 			{
 				ID:        "master-only",
-				Domain:    "master-only.fabiseitz.de",
+				Domain:    "primary-only.example.test",
 				Type:      "A",
-				Value:     "100.64.0.1",
+				Value:     "100.64.10.1",
 				NodeScope: []string{"master"},
 			},
 		},
@@ -58,16 +58,16 @@ func TestSplitHorizonLocalRecordsPrecedence(t *testing.T) {
 		return ""
 	}
 
-	if got := query("stream-ha.tailnet.fabiseitz.de", "192.168.1.55"); got != "192.168.1.2" {
+	if got := query("stream.mesh.example.test", "192.168.1.55"); got != "192.168.1.2" {
 		t.Fatalf("expected LAN split-horizon 192.168.1.2, got %q", got)
 	}
-	if got := query("stream-ha.tailnet.fabiseitz.de", "100.64.0.4"); got != "100.64.0.2" {
-		t.Fatalf("expected Tailnet split-horizon 100.64.0.2, got %q", got)
+	if got := query("stream.mesh.example.test", "100.64.10.4"); got != "100.64.10.2" {
+		t.Fatalf("expected Tailnet split-horizon 100.64.10.2, got %q", got)
 	}
-	if got := query("stream-ha.tailnet.fabiseitz.de", "94.31.75.52"); got != "" {
+	if got := query("stream.mesh.example.test", "203.0.113.52"); got != "" {
 		t.Fatalf("expected external client to fall through, got %q", got)
 	}
-	if got := query("master-only.fabiseitz.de", "192.168.1.55"); got != "" {
+	if got := query("primary-only.example.test", "192.168.1.55"); got != "" {
 		t.Fatalf("expected master-only record to be ignored on replica, got %q", got)
 	}
 }
@@ -85,8 +85,8 @@ func TestClusterExportFiltersPublicLocalRecordsAndSyncsToSlave(t *testing.T) {
 	configLock.Lock()
 	config.ClusterRole = "primary"
 	config.LocalRecords = []LocalRecord{
-		{ID: "priv-1", Domain: "stream-ha.tailnet.fabiseitz.de", Type: "A", Value: "192.168.1.2", ClientSubnets: []string{"192.168.1.0/24"}, NodeScope: []string{"HA-Hybrid-LAN"}},
-		{ID: "pub-1", Domain: "public.fabiseitz.de", Type: "A", Value: "89.168.74.120"},
+		{ID: "priv-1", Domain: "stream.mesh.example.test", Type: "A", Value: "192.168.1.2", ClientSubnets: []string{"192.168.1.0/24"}, NodeScope: []string{"HA-Hybrid-LAN"}},
+		{ID: "pub-1", Domain: "public.example.test", Type: "A", Value: "198.51.100.20"},
 	}
 	configLock.Unlock()
 
@@ -111,7 +111,7 @@ func TestClusterExportFiltersPublicLocalRecordsAndSyncsToSlave(t *testing.T) {
 	}
 
 	req := new(dns.Msg)
-	req.SetQuestion(dns.Fqdn("stream-ha.tailnet.fabiseitz.de"), dns.TypeA)
+	req.SetQuestion(dns.Fqdn("stream.mesh.example.test"), dns.TypeA)
 	resp, dec := EvaluateDNSQuery(req, "192.168.1.42")
 	if resp == nil || dec.Action != "local" || len(resp.Answer) == 0 || resp.Answer[0].(*dns.A).A.String() != "192.168.1.2" {
 		t.Fatalf("expected synced slave to answer split-horizon LAN query with 192.168.1.2, got resp=%v dec=%+v", resp, dec)

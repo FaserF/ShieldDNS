@@ -148,7 +148,7 @@ func StartPolicyProxy() {
 		}{
 			{port: policyProxyPort, defaultIP: "", scope: "default"},
 			{port: policyProxyLANPort, defaultIP: "192.168.0.1", scope: "lan"},
-			{port: policyProxyTailnetPort, defaultIP: "100.64.0.1", scope: "tailnet"},
+			{port: policyProxyTailnetPort, defaultIP: "100.64.0.10", scope: "tailnet"},
 		}
 		if p := os.Getenv("INTERNAL_POLICY_PORT"); p != "" {
 			listeners[0].port = p
