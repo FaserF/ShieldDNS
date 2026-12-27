@@ -39,3 +39,4 @@ ShieldDNS is configured through environment variables and the persistent Admin U
 - [Policy-Based Routing Rules](routing_rules.md)
 - [Cluster & High Availability Architecture](cluster_architecture.md)
 - [Cloudflare Worker Failover](cloudflare_worker_failover.md)
+- [MCP Tools](mcp_tools.md)
