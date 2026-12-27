@@ -73,13 +73,24 @@ export function initEvents(fetchConfig) {
     // Settings Tabs & Search Logic
     let activeSettingsTab = 'all';
 
+    const settingsTabCategories = {
+        dns: ['dns', 'security'],
+        connections: ['access', 'cluster', 'integrations'],
+        system: ['system'],
+    };
+
     const filterSettings = () => {
         const query = getEl('settings-search-input')?.value.toLowerCase().trim() || '';
         const sections = document.querySelectorAll('#settings-form .settings-section, #settings .settings-section');
 
         sections.forEach(section => {
             const category = section.getAttribute('data-category');
-            const matchesTab = (activeSettingsTab === 'all' || category === activeSettingsTab || query !== '');
+            const allowedCategories = settingsTabCategories[activeSettingsTab];
+            const matchesTab = (
+                activeSettingsTab === 'all'
+                || (allowedCategories ? allowedCategories.includes(category) : category === activeSettingsTab)
+                || query !== ''
+            );
             
             if (!matchesTab) {
                 section.style.display = 'none';
