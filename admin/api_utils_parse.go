@@ -1,11 +1,11 @@
 package main
 
 import (
+	"context"
 	"net"
-
 	"net/url"
-
 	"strings"
+	"time"
 )
 
 // AdblockRule contains parsed components of an Adblock/AdGuard syntax rule
@@ -82,7 +82,7 @@ func ParseAdblockRule(raw string) *AdblockRule {
 			if strings.EqualFold(mod, "important") {
 				rule.IsImportant = true
 			}
-			// Parse $client='192.168.1.108' or $client=192.168.1.108
+			// Parse $client='192.0.2.10' or $client=192.0.2.10
 			if strings.HasPrefix(lowMod, "client=") {
 				clientVal := mod[len("client="):]
 				clientVal = strings.Trim(clientVal, "'\" ")
@@ -214,7 +214,7 @@ func isValidListURL(rawURL string) bool {
 		}
 
 		// Resolve the hostname to check resolved IP addresses (prevents SSRF via DNS rebinding)
-		ips, err := net.LookupIP(host)
+		ips, err := lookupListHostIPs(host)
 		if err != nil {
 			return false // Block if host cannot be resolved
 		}
@@ -226,4 +226,34 @@ func isValidListURL(rawURL string) bool {
 	}
 
 	return true
+}
+
+var listURLBootstrapDNS = []string{"1.1.1.1:53", "9.9.9.9:53"}
+
+func lookupListHostIPs(host string) ([]net.IP, error) {
+	ips, err := net.LookupIP(host)
+	if err == nil && len(ips) > 0 {
+		return ips, nil
+	}
+	for _, server := range listURLBootstrapDNS {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		r := &net.Resolver{
+			PreferGo: true,
+			Dial: func(dCtx context.Context, network, address string) (net.Conn, error) {
+				d := net.Dialer{Timeout: 3 * time.Second}
+				return d.DialContext(dCtx, "udp", server)
+			},
+		}
+		addrs, bErr := r.LookupIPAddr(ctx, host)
+		cancel()
+		if bErr == nil && len(addrs) > 0 {
+			out := make([]net.IP, 0, len(addrs))
+			for _, a := range addrs {
+				out = append(out, a.IP)
+			}
+			return out, nil
+		}
+		err = bErr
+	}
+	return nil, err
 }

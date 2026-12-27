@@ -82,10 +82,12 @@ func updateCorefile() bool {
 		}
 	}
 
-	for _, u := range hDNS {
-		host, port := splitAddr(u, "53")
-		ip := resolveHost(host)
-		upstreams = append(upstreams, fmt.Sprintf("%s:%s", ip, port))
+	if !cfg.PreferEncrypted || len(hDoT) == 0 {
+		for _, u := range hDNS {
+			host, port := splitAddr(u, "53")
+			ip := resolveHost(host)
+			upstreams = append(upstreams, fmt.Sprintf("%s:%s", ip, port))
+		}
 	}
 
 	if len(upstreams) == 0 {
@@ -187,6 +189,7 @@ func updateCorefile() bool {
 		Policy:                    policyVal,
 		HostsPath:                 CombinedHostsPath,
 		GeoACLRules:               getGeoACLRules(cfg),
+		LANViewExpr:               buildLANViewExpr(cfg.LANExtraCIDRs),
 		CertFile:                  certFile,
 		KeyFile:                   keyFile,
 		FilteringEnabled:          cfg.FilteringEnabled,
@@ -213,6 +216,45 @@ func updateCorefile() bool {
 		return false
 	}
 	return true
+}
+
+func buildLANViewExpr(extra []string) string {
+	cidrs := []string{
+		"192.168.0.0/16",
+		"10.0.0.0/8",
+		"172.16.0.0/12",
+		"fc00::/7",
+		"fe80::/10",
+	}
+	seen := make(map[string]bool, len(cidrs))
+	for _, c := range cidrs {
+		seen[c] = true
+	}
+	candidates := append([]string{}, extra...)
+	if env := strings.TrimSpace(os.Getenv("LAN_EXTRA_CIDRS")); env != "" {
+		candidates = append(candidates, strings.Split(env, ",")...)
+	}
+	for _, raw := range candidates {
+		c := strings.TrimSpace(raw)
+		if c == "" {
+			continue
+		}
+		_, ipNet, err := net.ParseCIDR(c)
+		if err != nil {
+			slog.Warn("Ignoring invalid LAN extra CIDR", "cidr", c, "error", err)
+			continue
+		}
+		norm := ipNet.String()
+		if !seen[norm] {
+			seen[norm] = true
+			cidrs = append(cidrs, norm)
+		}
+	}
+	parts := make([]string, len(cidrs))
+	for i, c := range cidrs {
+		parts[i] = fmt.Sprintf("incidr(client_ip(), '%s')", c)
+	}
+	return strings.Join(parts, " || ")
 }
 
 // syncContainerResolvConf keeps the container's /etc/resolv.conf aligned with the UI-configured

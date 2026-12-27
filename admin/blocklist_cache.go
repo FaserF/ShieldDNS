@@ -207,10 +207,6 @@ func fetchListContent(list *List, isAllowlist bool, useCache bool, cacheOnly boo
 		return true
 	}
 
-	if !testMode && !isValidListURL(list.URL) {
-		return nil, fmt.Errorf("invalid or forbidden list URL: %s", list.URL)
-	}
-
 	key := listCacheKey(list.URL)
 	extraHeaders := map[string]string{"Accept": "text/plain, */*"}
 	var meta *cachedListMeta
@@ -243,6 +239,10 @@ func fetchListContent(list *List, isAllowlist bool, useCache bool, cacheOnly boo
 		}
 	} else if cacheOnly {
 		return nil, fmt.Errorf("cache disabled")
+	}
+
+	if !testMode && !isValidListURL(list.URL) {
+		return nil, fmt.Errorf("invalid or forbidden list URL: %s", list.URL)
 	}
 
 	ua := fmt.Sprintf("ShieldDNS/%s (https://github.com/FaserF/ShieldDNS)", FullVersion)

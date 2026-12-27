@@ -98,6 +98,7 @@ func buildClusterConfigExport(replicaType string, primaryURL string, failoverMod
 		QuickRules:                 append([]QuickRule{}, config.QuickRules...),
 		LocalRecords:               nil,
 		LocalPTRUpstreams:          append([]string{}, config.LocalPTRUpstreams...),
+		LANExtraCIDRs:              append([]string{}, config.LANExtraCIDRs...),
 		AutoPTR:                    config.AutoPTR,
 		CNAMECloakingEnabled:       config.CNAMECloakingEnabled,
 		MCPServerEnabled:           config.MCPServerEnabled,

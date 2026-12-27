@@ -288,6 +288,9 @@ func applyClusterExport(exp ClusterConfigExport, primaryURL, apiToken, instType 
 	if exp.LocalPTRUpstreams != nil {
 		config.LocalPTRUpstreams = exp.LocalPTRUpstreams
 	}
+	if exp.LANExtraCIDRs != nil {
+		config.LANExtraCIDRs = exp.LANExtraCIDRs
+	}
 	config.AutoPTR = exp.AutoPTR
 	config.CNAMECloakingEnabled = exp.CNAMECloakingEnabled
 	config.FilterAAAA = exp.FilterAAAA

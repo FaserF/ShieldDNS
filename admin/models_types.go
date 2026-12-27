@@ -94,6 +94,7 @@ type ClusterConfigExport struct {
 	QuickRules                      []QuickRule                  `json:"quick_rules,omitempty"`
 	LocalRecords                    []LocalRecord                `json:"local_records,omitempty"`
 	LocalPTRUpstreams               []string                     `json:"local_ptr_upstreams,omitempty"`
+	LANExtraCIDRs                   []string                     `json:"lan_extra_cidrs,omitempty"`
 	AutoPTR                         bool                         `json:"auto_ptr,omitempty"`
 	CNAMECloakingEnabled            bool                         `json:"cname_cloaking_enabled,omitempty"`
 	AdminDomain                     string                       `json:"admin_domain,omitempty"`

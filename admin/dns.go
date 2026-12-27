@@ -29,6 +29,7 @@ type CorefileData struct {
 	Policy                    string
 	HostsPath                 string
 	GeoACLRules               string
+	LANViewExpr               string
 	CertFile                  string
 	KeyFile                   string
 	FilteringEnabled          bool
@@ -85,7 +86,7 @@ const CorefileTemplate = `{{.RoutingBlocks}}
 
 .:{{.DNSPort}} {
     view lan {
-        expr incidr(client_ip(), '192.168.0.0/16') || incidr(client_ip(), '10.0.0.0/8') || incidr(client_ip(), '172.16.0.0/12') || incidr(client_ip(), 'fc00::/7') || incidr(client_ip(), 'fe80::/10')
+        expr {{.LANViewExpr}}
     }
     metadata
     forward . 127.0.0.1:{{.InternalPolicyLANPort}} {
@@ -96,10 +97,14 @@ const CorefileTemplate = `{{.RoutingBlocks}}
 }
 {{end}}
 
+{{if .GeoACLRules}}(geo_acl) {
+{{.GeoACLRules}}
+}
+{{end}}
 .:{{.DNSPort}} {
     metadata
     reload 10s
-    {{.GeoACLRules}}
+    {{if .GeoACLRules}}import geo_acl{{end}}
     forward . 127.0.0.1:{{.InternalPolicyPort}} {
         expire 10s
     }
@@ -111,7 +116,7 @@ const CorefileTemplate = `{{.RoutingBlocks}}
 tls://.:{{.DOTPort}} {
     tls {{.CertFile}} {{.KeyFile}}
     metadata
-    {{.GeoACLRules}}
+    {{if .GeoACLRules}}import geo_acl{{end}}
     forward . 127.0.0.1:{{.InternalPolicyPort}} {
         expire 10s
     }
@@ -122,7 +127,7 @@ tls://.:{{.DOTPort}} {
 https://.:{{.InternalDOHPort}} {
     tls {{.CertFile}} {{.KeyFile}}
     metadata
-    {{.GeoACLRules}}
+    {{if .GeoACLRules}}import geo_acl{{end}}
     forward . 127.0.0.1:{{.InternalPolicyPort}} {
         expire 10s
     }
@@ -137,7 +142,7 @@ quic://.:{{.DOTPort}} {
         worker_pool_size 256
     }
     metadata
-    {{.GeoACLRules}}
+    {{if .GeoACLRules}}import geo_acl{{end}}
     forward . 127.0.0.1:{{.InternalPolicyPort}} {
         expire 10s
     }

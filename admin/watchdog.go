@@ -4,9 +4,28 @@ import (
 	"context"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"time"
 )
+
+var coreDNSHealthURL = "http://127.0.0.1:8082/health"
+
+func checkLocalCoreDNSHealth(ctx context.Context) bool {
+	reqCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, coreDNSHealthURL, nil)
+	if err != nil {
+		return false
+	}
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
+}
 
 // startDNSWatchdog periodically checks if CoreDNS is actually responding to queries.
 func startDNSWatchdog(ctx context.Context) {
@@ -65,8 +84,13 @@ func startDNSWatchdog(ctx context.Context) {
 			}
 
 			if err != nil {
+				if checkLocalCoreDNSHealth(ctx) {
+					slog.Warn("External DNS check failed while local CoreDNS health is OK; skipping restart",
+						"target", dnsAddr, "local_health", "ok", "error", err)
+					continue
+				}
 				failureCount++
-				slog.Warn("DNS health check failed", "error", err, "failures", failureCount)
+				slog.Warn("DNS health check failed", "target", dnsAddr, "local_health", "fail", "error", err, "failures", failureCount)
 
 				// Critical failure: CoreDNS might be hung or crashed
 				if failureCount >= 3 {

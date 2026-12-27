@@ -137,6 +137,10 @@ func (c *Config) Clone() *Config {
 		newCfg.LocalPTRUpstreams = make([]string, len(c.LocalPTRUpstreams))
 		copy(newCfg.LocalPTRUpstreams, c.LocalPTRUpstreams)
 	}
+	if c.LANExtraCIDRs != nil {
+		newCfg.LANExtraCIDRs = make([]string, len(c.LANExtraCIDRs))
+		copy(newCfg.LANExtraCIDRs, c.LANExtraCIDRs)
+	}
 	if c.ClientRules != nil {
 		newCfg.ClientRules = make([]ClientRule, len(c.ClientRules))
 		copy(newCfg.ClientRules, c.ClientRules)

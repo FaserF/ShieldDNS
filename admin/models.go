@@ -113,6 +113,7 @@ type Config struct {
 	NextDNSYouTube             bool                         `json:"nextdns_youtube,omitempty"`
 	NextDNSReddit              bool                         `json:"nextdns_reddit,omitempty"`
 	LocalPTRUpstreams          []string                     `json:"local_ptr_upstreams"`
+	LANExtraCIDRs              []string                     `json:"lan_extra_cidrs,omitempty"`
 	ClientRules                []ClientRule                 `json:"client_rules"`
 	WebhookEnabled             bool                         `json:"webhook_enabled"`
 	WebhookURL                 string                       `json:"webhook_url"`
