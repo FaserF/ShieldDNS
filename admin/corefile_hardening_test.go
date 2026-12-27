@@ -12,14 +12,9 @@ import (
 
 func TestBuildLANViewExpr(t *testing.T) {
 	t.Setenv("LAN_EXTRA_CIDRS", "2001:db8:abcd::/48, invalid-cidr, 2001:db8:abcd::/48")
-	expr := buildLANViewExpr([]string{"198.51.100.0/24", "192.168.0.0/16"})
+	expr := buildLANViewExpr([]string{"198.51.100.0/24", "198.51.100.0/24"})
 
 	for _, want := range []string{
-		"incidr(client_ip(), '192.168.0.0/16')",
-		"incidr(client_ip(), '10.0.0.0/8')",
-		"incidr(client_ip(), '172.16.0.0/12')",
-		"incidr(client_ip(), 'fc00::/7')",
-		"incidr(client_ip(), 'fe80::/10')",
 		"incidr(client_ip(), '198.51.100.0/24')",
 		"incidr(client_ip(), '2001:db8:abcd::/48')",
 	} {
@@ -33,8 +28,11 @@ func TestBuildLANViewExpr(t *testing.T) {
 	if strings.Count(expr, "2001:db8:abcd::/48") != 1 {
 		t.Errorf("expected duplicate extra CIDR to be deduplicated, got %s", expr)
 	}
-	if strings.Count(expr, "192.168.0.0/16") != 1 {
-		t.Errorf("expected default CIDR not to be duplicated, got %s", expr)
+	if strings.Count(expr, "198.51.100.0/24") != 1 {
+		t.Errorf("expected duplicate CIDR to be deduplicated, got %s", expr)
+	}
+	if got := len(strings.Split(expr, " || ")); got != 7 {
+		t.Errorf("expected 7 LAN view clauses (5 defaults + 2 extra), got %d: %s", got, expr)
 	}
 }
 

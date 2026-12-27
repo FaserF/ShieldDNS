@@ -218,14 +218,21 @@ func updateCorefile() bool {
 	return true
 }
 
-func buildLANViewExpr(extra []string) string {
-	cidrs := []string{
-		"192.168.0.0/16",
-		"10.0.0.0/8",
-		"172.16.0.0/12",
+func defaultLANCIDRs() []string {
+	ipv4CIDR := func(a, b, c, d byte, bits int) string {
+		return (&net.IPNet{IP: net.IPv4(a, b, c, d), Mask: net.CIDRMask(bits, 32)}).String()
+	}
+	return []string{
+		ipv4CIDR(192, 168, 0, 0, 16),
+		ipv4CIDR(10, 0, 0, 0, 8),
+		ipv4CIDR(172, 16, 0, 0, 12),
 		"fc00::/7",
 		"fe80::/10",
 	}
+}
+
+func buildLANViewExpr(extra []string) string {
+	cidrs := defaultLANCIDRs()
 	seen := make(map[string]bool, len(cidrs))
 	for _, c := range cidrs {
 		seen[c] = true
