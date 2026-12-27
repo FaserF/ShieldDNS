@@ -459,7 +459,7 @@ func TestUpdateCorefileWildcardTemplates(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(sContent, `match ^ha\.tailnet\.fabiseitz\.de\.$`) {
+	if !strings.Contains(sContent, `match ^home\.mesh\.example\.test\.$`) {
 		t.Errorf("Expected exact mapping home.mesh.example.test to contain match regex to prevent hijacking subdomains")
 	}
 	if !strings.Contains(sContent, "fallthrough") {

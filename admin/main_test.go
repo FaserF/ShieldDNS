@@ -334,9 +334,19 @@ func TestSmartSorting(t *testing.T) {
 
 	configLock.Lock()
 	config.Upstreams = []string{"1.1.1.1", "8.8.8.8"}
+	config.PreferEncrypted = false
 	config.UseFastestUpstream = true
 	configLock.Unlock()
+	healthLock.Lock()
+	oldDoT := healthyDoT
 	healthyUpstreams = []string{"1.1.1.1", "8.8.8.8"}
+	healthyDoT = nil
+	healthLock.Unlock()
+	defer func() {
+		healthLock.Lock()
+		healthyDoT = oldDoT
+		healthLock.Unlock()
+	}()
 
 	latencyLock.Lock()
 	latencyMap["1.1.1.1"] = 50 * time.Millisecond
