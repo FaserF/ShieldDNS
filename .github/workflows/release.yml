@@ -97,7 +97,7 @@ permissions:
 
 jobs:
   release:
-    uses: FaserF/repo-template/.github/workflows/reusable-release.yml@v11
+    uses: FaserF/repo-template/.github/workflows/reusable-release.yml@v12
     with:
       tag_name: ${{ github.event_name == 'push' && github.ref_name || '' }}
       channel: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'stable' }}
@@ -118,7 +118,7 @@ jobs:
   docker-build:
     needs: [release]
     if: needs.release.result == 'success' && !inputs.draft
-    uses: FaserF/repo-template/.github/workflows/reusable-docker-build.yml@v11
+    uses: FaserF/repo-template/.github/workflows/reusable-docker-build.yml@v12
     with:
       images: "ghcr.io/faserf/shielddns"
       version: ${{ needs.release.outputs.version }}

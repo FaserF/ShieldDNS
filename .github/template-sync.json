@@ -87,6 +87,6 @@
     "workflow_run_gate.py": "11.1.0"
   },
   "sync_tool_version": "11.1.0",
-  "template_ref": "v11",
+  "template_ref": "v12.3.1",
   "template_repo": "FaserF/repo-template"
 }
