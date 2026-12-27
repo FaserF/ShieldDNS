@@ -176,7 +176,7 @@ export function createQueryRow(q) {
     let aiBadge = '';
     const aiRule = state.currentConfig && state.currentConfig.ai_rules && state.currentConfig.ai_rules[q.domain];
     if (aiRule) {
-        aiBadge = `<span class="badge u-ec4971" title="AI Guardian: ${helpers.escapeHTML(aiRule.reason || '')} (${Math.round((aiRule.confidence || 0) * 100)}%)"><i class="fas fa-robot"></i> AI ${helpers.escapeHTML(aiRule.threat_type || 'Guard')}</span>`;
+        aiBadge = `<span class="badge u-ec4971" title="Threat Protection: ${helpers.escapeHTML(aiRule.reason || '')} (${Math.round((aiRule.confidence || 0) * 100)}%)"><i class="fas fa-shield-alt"></i> ${helpers.escapeHTML(aiRule.threat_type || 'Guard')}</span>`;
     }
 
     row.innerHTML = `

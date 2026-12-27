@@ -250,7 +250,7 @@ export function renderConfig(cfg) {
         if (!el) return;
         el.innerHTML = items?.map(domain => {
             const aiMeta = cfg.ai_rules && cfg.ai_rules[domain];
-            const aiBadge = aiMeta ? `<span class="badge u-123c3c" title="AI Guardian: ${helpers.escapeHTML(aiMeta.reason || '')} (Confidence: ${Math.round((aiMeta.confidence || 0) * 100)}%, Model: ${helpers.escapeHTML(aiMeta.model || '')})"><i class="fas fa-robot"></i> AI: ${helpers.escapeHTML(aiMeta.threat_type || 'flagged')} (${Math.round((aiMeta.confidence || 0) * 100)}%)</span>` : '';
+            const aiBadge = aiMeta ? `<span class="badge u-123c3c" title="Threat Protection: ${helpers.escapeHTML(aiMeta.reason || '')} (Confidence: ${Math.round((aiMeta.confidence || 0) * 100)}%, Model: ${helpers.escapeHTML(aiMeta.model || '')})"><i class="fas fa-shield-alt"></i> ${helpers.escapeHTML(aiMeta.threat_type || 'flagged')} (${Math.round((aiMeta.confidence || 0) * 100)}%)</span>` : '';
             return `
             <div class="preset-selection-item u-63a3b1">
                 <span class="u-d02023">${helpers.escapeHTML(domain)}${aiBadge}</span>

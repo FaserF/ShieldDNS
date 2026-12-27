@@ -51,10 +51,10 @@ export const HELP_TOPICS = {
     },
     'beaconing': {
         title: 'Spot automated heartbeats & malware chatter',
-        term: 'Periodic Beaconing & DGA Detection',
+        term: 'Query Activity & DGA Detection',
         summary: 'Detects devices contacting the same domain on a steady timer (e.g., every 60s), high-entropy DGA names, or sudden block storms.',
         when: 'Review Diagnostics periodically to catch misbehaving IoT firmware or potential C2 beaconing.',
-        example: 'An unnamed sensor querying an external domain every 60 seconds with 98% regularity appears as a Periodic Beacon.',
+        example: 'An unnamed sensor querying an external domain every 60 seconds with 98% regularity appears under Query Activity.',
         caution: 'Legitimate NTP or smart-home heartbeats can look periodic; use Acknowledge or Mute for known safe devices.',
         flowPath: 'upstream'
     },
@@ -63,7 +63,7 @@ export const HELP_TOPICS = {
         term: 'Omniroute / OpenAI Threat Triage',
         summary: 'Connects to your Omniroute or OpenAI-compatible model to classify unknown domains, assess simulation risk, and identify unknown devices.',
         when: 'You want semantic threat triage beyond static blocklists and regex heuristics.',
-        example: 'Ask AI Guardian inside Explain Decision whether an unfamiliar telemetry domain is harmless analytics or phishing.',
+        example: 'Use Threat Protection inside Explain Decision to check whether an unfamiliar telemetry domain is harmless analytics or phishing.',
         caution: 'Only domain names and anonymized telemetry are sent to your configured AI endpoint; set a confidence threshold >= 80% for auto-blocking.',
         flowPath: 'route'
     },

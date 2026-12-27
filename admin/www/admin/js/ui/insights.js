@@ -88,7 +88,7 @@ export async function runExplainQuery() {
         if (exp.ai_verdict) {
             const v = exp.ai_verdict;
             aiHTML = `<div class="explain-ai-box">
-                <strong><i class="fas fa-robot"></i> Omniroute AI Guardian Verdict:</strong>
+                <strong><i class="fas fa-shield-alt"></i> Threat Protection Assessment:</strong>
                 <span class="badge ${v.is_threat ? 'danger' : 'success'}">${helpers.escapeHTML(v.threat_type)} (${Math.round((v.confidence || 0) * 100)}%)</span>
                 <span>${helpers.escapeHTML(v.reason || '')}</span>
             </div>`;
