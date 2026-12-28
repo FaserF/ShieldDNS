@@ -39,12 +39,6 @@ ShieldDNS is a lightweight, efficient, and privacy-focused DNS over HTTPS (DoH) 
 
 - Go 1.22+ (when building from source)
 
-## 🔌 Integrations & Protocols
-
-| Integration | Protocol | Description |
-| :--- | :--- | :--- |
-| **ShieldDNS** | `auto-discovery` | DNS filtering & status integration |
-
 ## 🛠️ Troubleshooting
 
 - Check application or Home Assistant logs with debug logging enabled.
