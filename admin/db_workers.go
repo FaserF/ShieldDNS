@@ -228,7 +228,10 @@ func isTransientDBConnError(err error) bool {
 	}
 	errStr := strings.ToLower(err.Error())
 	return strings.Contains(errStr, "57p03") ||
+		strings.Contains(errStr, "1040") ||
+		strings.Contains(errStr, "too many connections") ||
 		strings.Contains(errStr, "connection refused") ||
+		strings.Contains(errStr, "connection reset") ||
 		strings.Contains(errStr, "bad connection") ||
 		strings.Contains(errStr, "invalid connection") ||
 		strings.Contains(errStr, "unexpected eof")

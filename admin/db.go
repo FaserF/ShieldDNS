@@ -192,6 +192,7 @@ func initDB() {
 		db.SetMaxOpenConns(25)
 		db.SetMaxIdleConns(10)
 		db.SetConnMaxLifetime(10 * time.Minute)
+		db.SetConnMaxIdleTime(2 * time.Minute)
 
 		for attempt := 1; attempt <= 25; attempt++ {
 			if err = db.Ping(); err == nil {
@@ -288,6 +289,7 @@ func initDB() {
 		db.SetMaxOpenConns(10)
 		db.SetMaxIdleConns(5)
 		db.SetConnMaxLifetime(1 * time.Hour)
+		db.SetConnMaxIdleTime(10 * time.Minute)
 
 		if err = initSQLiteSchema(db); err != nil {
 			slog.Error("Could not initialize database schema", "error", err)
