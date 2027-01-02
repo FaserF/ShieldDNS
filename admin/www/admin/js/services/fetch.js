@@ -67,6 +67,9 @@ export async function fetchQueries(immediate = false) {
     } catch (e) {
         if (isSetupRequiredError(e)) return;
         console.error('Queries fetch failed', e);
+        if (fetchId === state.activeFetchId && uiRefs.fullQueryLogItems) {
+            uiRefs.fullQueryLogItems.innerHTML = '<tr><td colspan="6" class="help text-danger">Failed to load queries.</td></tr>';
+        }
     }
 }
 
@@ -114,7 +117,7 @@ export async function fetchPresets() {
             catHeader.className = 'preset-category-group';
             catHeader.style.cssText = 'grid-column: 1 / -1; margin-top: 20px;';
             catHeader.innerHTML = `<h2 class="u-f478e3">
-                <i class="fas fa-folder-open"></i> ${cat}
+                <i class="fas fa-folder-open"></i> ${helpers.escapeHTML(cat)}
             </h2>`;
             container.appendChild(catHeader);
 
@@ -145,7 +148,7 @@ export async function fetchPresets() {
                 }
                 const ramMB = Math.round((preset.entries || 0) * 1.3 / 1024);
                 const ramBadge = preset.entries ? `<span class="badge secondary u-d4667a">~${ramMB} MB</span>` : '';
-                card.innerHTML = `<div class="preset-info"><h3>${preset.name}${ramBadge}</h3></div>`;
+                card.innerHTML = `<div class="preset-info"><h3>${helpers.escapeHTML(preset.name)}${ramBadge}</h3></div>`;
                 card.appendChild(btn);
                 container.appendChild(card);
             });
@@ -177,7 +180,7 @@ export async function fetchAllowlistPresets() {
             catHeader.className = 'preset-category-group';
             catHeader.style.cssText = 'grid-column: 1 / -1; margin-top: 20px;';
             catHeader.innerHTML = `<h2 class="u-f478e3">
-                <i class="fas fa-folder-open"></i> ${cat}
+                <i class="fas fa-folder-open"></i> ${helpers.escapeHTML(cat)}
             </h2>`;
             container.appendChild(catHeader);
 
@@ -203,7 +206,7 @@ export async function fetchAllowlistPresets() {
                         window.addAllowPreset(preset.name, preset.url, e);
                     };
                 }
-                card.innerHTML = `<div class="preset-info"><h3>${preset.name}</h3></div>`;
+                card.innerHTML = `<div class="preset-info"><h3>${helpers.escapeHTML(preset.name)}</h3></div>`;
                 card.appendChild(btn);
                 container.appendChild(card);
             });
@@ -258,12 +261,13 @@ export async function fetchCountries() {
 
 export async function fetchIPDetails(ip) {
     try {
+        const encIP = encodeURIComponent(ip);
         const [stats, ipInfo, topDomains, topBlocked, history] = await Promise.all([
-            api.apiFetch(`${api.endpoints.clientStats}?ip=${ip}`),
-            api.apiFetch(`${api.endpoints.ipInfo}?ip=${ip}`),
-            api.apiFetch(`${api.endpoints.clientTopDomains}?ip=${ip}`),
-            api.apiFetch(`${api.endpoints.clientTopBlocked}?ip=${ip}`),
-            api.apiFetch(`${api.endpoints.queries}?client_ip=${ip}&limit=50`)
+            api.apiFetch(`${api.endpoints.clientStats}?ip=${encIP}`),
+            api.apiFetch(`${api.endpoints.ipInfo}?ip=${encIP}`),
+            api.apiFetch(`${api.endpoints.clientTopDomains}?ip=${encIP}`),
+            api.apiFetch(`${api.endpoints.clientTopBlocked}?ip=${encIP}`),
+            api.apiFetch(`${api.endpoints.queries}?client_ip=${encIP}&limit=50`)
         ]);
         
         // Merge IP info into stats for the renderer
@@ -278,11 +282,12 @@ export async function fetchIPDetails(ip) {
 
 export async function fetchDomainDetails(domain) {
     try {
+        const encDom = encodeURIComponent(domain);
         const [stats, clients, blockInfo, queries] = await Promise.all([
-            api.apiFetch(`${api.endpoints.domainStats}?domain=${domain}`),
-            api.apiFetch(`${api.endpoints.domainClients}?domain=${domain}`),
-            api.apiFetch(`${api.endpoints.blockInfo}?domain=${domain}`),
-            api.apiFetch(`${api.endpoints.queries}?search=${domain}&limit=20`)
+            api.apiFetch(`${api.endpoints.domainStats}?domain=${encDom}`),
+            api.apiFetch(`${api.endpoints.domainClients}?domain=${encDom}`),
+            api.apiFetch(`${api.endpoints.blockInfo}?domain=${encDom}`),
+            api.apiFetch(`${api.endpoints.queries}?search=${encDom}&limit=20`)
         ]);
         render.renderDomainDetails(domain, stats, clients, blockInfo, queries || []);
     } catch (e) {

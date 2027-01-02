@@ -8,7 +8,8 @@ export function escapeHtml(value) {
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 export function formatUptime(seconds) {
@@ -110,7 +111,10 @@ export function renderRollbackBanner(pendingTx, onConfirm, onRevert) {
     const banner = document.createElement('div');
     banner.className = 'rollback-banner';
     const expiresAt = pendingTx.expires_at ? new Date(pendingTx.expires_at).getTime() : Date.now() + 30000;
+    let timer = null;
+    const stopTimer = () => { if (timer) { clearInterval(timer); timer = null; } };
     const updateTimer = () => {
+        if (!banner.isConnected && timer) { stopTimer(); return; }
         const sec = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
         banner.innerHTML = `
             <div>
@@ -122,12 +126,12 @@ export function renderRollbackBanner(pendingTx, onConfirm, onRevert) {
                 <button type="button" class="btn secondary btn-sm" data-action="revert">Revert Now</button>
             </div>
         `;
-        banner.querySelector('[data-action="confirm"]')?.addEventListener('click', onConfirm);
-        banner.querySelector('[data-action="revert"]')?.addEventListener('click', onRevert);
-        if (sec === 0) clearInterval(timer);
+        banner.querySelector('[data-action="confirm"]')?.addEventListener('click', () => { stopTimer(); onConfirm(); });
+        banner.querySelector('[data-action="revert"]')?.addEventListener('click', () => { stopTimer(); onRevert(); });
+        if (sec === 0) stopTimer();
     };
     updateTimer();
-    const timer = setInterval(updateTimer, 1000);
+    timer = setInterval(updateTimer, 1000);
     return banner;
 }
 

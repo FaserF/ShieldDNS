@@ -75,7 +75,7 @@ self.addEventListener('install', (event) => {
     self.skipWaiting(); // Force new service worker to become active
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(ASSETS);
+            return Promise.allSettled(ASSETS.map((asset) => cache.add(asset)));
         })
     );
 });
@@ -100,18 +100,20 @@ self.addEventListener('activate', (event) => {
 
 // Fetch event - Stale-while-revalidate for assets
 self.addEventListener('fetch', (event) => {
-    // Only handle GET requests and http/https schemes
+    // Only handle same-origin GET requests and http/https schemes
     if (event.request.method !== 'GET') return;
     if (!event.request.url.startsWith('http')) return;
+    if (new URL(event.request.url).origin !== self.location.origin) return;
 
     // Skip API requests to ensure real-time data
     if (event.request.url.includes('/api/')) return;
 
     event.respondWith(
-        caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
+        caches.match(event.request).then((cachedResponse) => {
             const fetchPromise = fetch(event.request).then((networkResponse) => {
-                // If it's a valid response, update the cache
-                if (networkResponse && networkResponse.status === 200) {
+                // Only cache valid responses that do not opt out of caching
+                const cc = networkResponse?.headers?.get('Cache-Control') || '';
+                if (networkResponse && networkResponse.status === 200 && !cc.includes('no-store')) {
                     const responseToCache = networkResponse.clone();
                     caches.open(CACHE_NAME).then((cache) => {
                         cache.put(event.request, responseToCache);

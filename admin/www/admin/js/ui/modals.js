@@ -121,7 +121,11 @@ window.showListDetails = (list) => {
     getEl('modal-list-name').textContent = list.name || 'List Details';
     const urlEl = getEl('modal-list-url');
     urlEl.textContent = list.url;
-    urlEl.href = list.url;
+    if (/^https?:\/\//i.test(list.url || '')) {
+        urlEl.href = list.url;
+    } else {
+        urlEl.removeAttribute('href');
+    }
     getEl('modal-list-entries').textContent = list.entries?.toLocaleString() || '0';
     const smartEngine = state.currentConfig?.smart_block_engine_enabled !== false;
     const effectiveEntries = (list.unique_entries !== undefined && list.unique_entries > 0) ? list.unique_entries : (list.entries || 0);

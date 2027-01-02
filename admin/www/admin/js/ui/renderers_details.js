@@ -64,10 +64,12 @@ export function renderBlockedClientsModal(blockedClients, infoMap) {
     clearTimeout(state._blockedClientsRefreshTimer);
     if (hasUnresolved) {
         state._blockedClientsRefreshTimer = setTimeout(async () => {
+            const modal = getEl('blocked-clients-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
             try {
                 const { apiFetch, endpoints } = await import('../services/api.js');
                 const fresh = await apiFetch(endpoints.blockedClients);
-                if (fresh && fresh.blocked_clients) {
+                if (fresh && fresh.blocked_clients && !modal.classList.contains('hidden')) {
                     renderBlockedClientsModal(fresh.blocked_clients, fresh.blocked_clients_info || {});
                 }
             } catch(e) { /* silent — will retry next render */ }
@@ -142,13 +144,13 @@ export function renderIPDetails(ip, stats, topDomains, topBlocked, history) {
             }
         } else {
             deviceCard.style.display = 'block';
-            getEl('ip-info-manufacturer').innerHTML = isManufacturerUnknown ? '' : manufacturer;
+            getEl('ip-info-manufacturer').textContent = isManufacturerUnknown ? '' : manufacturer;
             toggleEl('ip-info-manufacturer', !isManufacturerUnknown);
 
-            getEl('ip-info-os').innerHTML = isOSUnknown ? '' : os;
+            getEl('ip-info-os').textContent = isOSUnknown ? '' : os;
             toggleEl('ip-info-os', !isOSUnknown);
 
-            getEl('ip-info-mac').innerHTML = isMACUnavailable ? '' : mac;
+            getEl('ip-info-mac').textContent = isMACUnavailable ? '' : mac;
             toggleEl('ip-info-mac', !isMACUnavailable);
             
             const dot = deviceCard.querySelector('span[style*="opacity: 0.5"]');
@@ -239,7 +241,7 @@ export function renderIPDetails(ip, stats, topDomains, topBlocked, history) {
         if (blockInfo) {
             abuseBadge.classList.remove('hidden');
             const type = blockInfo.auto ? 'Threat Intelligence' : 'Manual Block';
-            abuseBadge.innerHTML = `<i class="fas ${blockInfo.auto ? 'fa-robot' : 'fa-user-shield'}"></i> <strong>${type}</strong>: ${blockInfo.reason}`;
+            abuseBadge.innerHTML = `<i class="fas ${blockInfo.auto ? 'fa-robot' : 'fa-user-shield'}"></i> <strong>${type}</strong>: ${helpers.escapeHTML(blockInfo.reason)}`;
             abuseBadge.className = 'badge ' + (blockInfo.auto ? 'danger' : 'secondary');
         } else if (isBlocked) {
             abuseBadge.classList.remove('hidden');
@@ -314,7 +316,7 @@ export function renderProtectionResult(res, domain) {
 
     el.classList.remove('hidden');
     if (res.blocked) {
-        const lists = (res.lists || []).join(', ') || 'Custom Blocklist';
+        const lists = (res.lists || []).map(helpers.escapeHTML).join(', ') || 'Custom Blocklist';
         el.innerHTML = `
             <div class="result-card blocked u-937b15">
                 <i class="fas fa-shield-alt icon-blocked"></i>
@@ -326,7 +328,7 @@ export function renderProtectionResult(res, domain) {
             </div>
         `;
     } else {
-        const allowedBy = (res.allowlists || []).join(', ');
+        const allowedBy = (res.allowlists || []).map(helpers.escapeHTML).join(', ');
         let msg = 'is <strong>ALLOWED</strong>';
         if (allowedBy) {
             msg += ` by ${allowedBy}`;

@@ -135,13 +135,32 @@ export function initBackupEvents(fetchConfig) {
                 const currentText = formatVal(item.current);
                 const backupText = formatVal(item.backup);
 
-                tr.innerHTML = `
-                    <td class="u-d6fc48">${key}</td>
-                    <td class="u-e29e77"><span class="badge u-5f4e06">${item.category}</span></td>
-                    <td title="${currentText.replace(/"/g, '&quot;')}" class="u-9c2ec9">${currentText}</td>
-                    <td title="${backupText.replace(/"/g, '&quot;')}" class="u-574918">${backupText}</td>
-                    <td class="u-backup-cell ${item.changed ? 'u-err' : 'u-ok'}">${item.changed ? 'Overwrites' : 'Identical'}</td>
-                `;
+                const tdKey = document.createElement('td');
+                tdKey.className = 'u-d6fc48';
+                tdKey.textContent = key;
+
+                const tdCat = document.createElement('td');
+                tdCat.className = 'u-e29e77';
+                const catBadge = document.createElement('span');
+                catBadge.className = 'badge u-5f4e06';
+                catBadge.textContent = item.category;
+                tdCat.appendChild(catBadge);
+
+                const tdCur = document.createElement('td');
+                tdCur.className = 'u-9c2ec9';
+                tdCur.title = currentText;
+                tdCur.textContent = currentText;
+
+                const tdBak = document.createElement('td');
+                tdBak.className = 'u-574918';
+                tdBak.title = backupText;
+                tdBak.textContent = backupText;
+
+                const tdStatus = document.createElement('td');
+                tdStatus.className = `u-backup-cell ${item.changed ? 'u-err' : 'u-ok'}`;
+                tdStatus.textContent = item.changed ? 'Overwrites' : 'Identical';
+
+                tr.append(tdKey, tdCat, tdCur, tdBak, tdStatus);
                 tbody.appendChild(tr);
             }
 
