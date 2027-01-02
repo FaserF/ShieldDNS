@@ -145,13 +145,78 @@ func (c *Config) Clone() *Config {
 		newCfg.ClientRules = make([]ClientRule, len(c.ClientRules))
 		copy(newCfg.ClientRules, c.ClientRules)
 	}
+	if c.AutoblockWhitelist != nil {
+		newCfg.AutoblockWhitelist = append([]string(nil), c.AutoblockWhitelist...)
+	}
+	if c.TrustedHostDomains != nil {
+		newCfg.TrustedHostDomains = append([]string(nil), c.TrustedHostDomains...)
+	}
+	if c.EmergencyShedLists != nil {
+		newCfg.EmergencyShedLists = append([]string(nil), c.EmergencyShedLists...)
+	}
+	if c.FilterAAAADomains != nil {
+		newCfg.FilterAAAADomains = append([]string(nil), c.FilterAAAADomains...)
+	}
+	if c.OIDCAllowedUsers != nil {
+		newCfg.OIDCAllowedUsers = append([]string(nil), c.OIDCAllowedUsers...)
+	}
+	if c.OIDCUserMapping != nil {
+		newCfg.OIDCUserMapping = make(map[string]string, len(c.OIDCUserMapping))
+		for k, v := range c.OIDCUserMapping {
+			newCfg.OIDCUserMapping[k] = v
+		}
+	}
+	if c.TOTPConfigs != nil {
+		newCfg.TOTPConfigs = make([]TOTPConfig, len(c.TOTPConfigs))
+		copy(newCfg.TOTPConfigs, c.TOTPConfigs)
+	}
 	if c.Groups != nil {
 		newCfg.Groups = make([]ClientGroup, len(c.Groups))
-		copy(newCfg.Groups, c.Groups)
+		for i, g := range c.Groups {
+			cg := g
+			if g.Members != nil {
+				cg.Members = append([]string(nil), g.Members...)
+			}
+			if g.Lists != nil {
+				cg.Lists = append([]string(nil), g.Lists...)
+			}
+			if g.BlockedServices != nil {
+				cg.BlockedServices = append([]string(nil), g.BlockedServices...)
+			}
+			if g.CustomBlocked != nil {
+				cg.CustomBlocked = append([]string(nil), g.CustomBlocked...)
+			}
+			if g.CustomAllowed != nil {
+				cg.CustomAllowed = append([]string(nil), g.CustomAllowed...)
+			}
+			if g.Upstreams != nil {
+				cg.Upstreams = append([]string(nil), g.Upstreams...)
+			}
+			if g.ScheduleIDs != nil {
+				cg.ScheduleIDs = append([]string(nil), g.ScheduleIDs...)
+			}
+			if g.SafeSearchEnabled != nil {
+				v := *g.SafeSearchEnabled
+				cg.SafeSearchEnabled = &v
+			}
+			newCfg.Groups[i] = cg
+		}
 	}
 	if c.Schedules != nil {
 		newCfg.Schedules = make([]ScheduleRule, len(c.Schedules))
-		copy(newCfg.Schedules, c.Schedules)
+		for i, s := range c.Schedules {
+			cs := s
+			if s.Days != nil {
+				cs.Days = append([]int(nil), s.Days...)
+			}
+			if s.BlockedServices != nil {
+				cs.BlockedServices = append([]string(nil), s.BlockedServices...)
+			}
+			if s.Lists != nil {
+				cs.Lists = append([]string(nil), s.Lists...)
+			}
+			newCfg.Schedules[i] = cs
+		}
 	}
 	if c.LocalRecords != nil {
 		newCfg.LocalRecords = make([]LocalRecord, len(c.LocalRecords))
@@ -168,7 +233,14 @@ func (c *Config) Clone() *Config {
 	}
 	if c.QuickRules != nil {
 		newCfg.QuickRules = make([]QuickRule, len(c.QuickRules))
-		copy(newCfg.QuickRules, c.QuickRules)
+		for i, qr := range c.QuickRules {
+			cqr := qr
+			if qr.ExpiresAt != nil {
+				t := *qr.ExpiresAt
+				cqr.ExpiresAt = &t
+			}
+			newCfg.QuickRules[i] = cqr
+		}
 	}
 	if c.SIEMSinks != nil {
 		newCfg.SIEMSinks = make([]SIEMSinkConfig, len(c.SIEMSinks))
@@ -181,40 +253,47 @@ func (c *Config) Clone() *Config {
 // SanitizedCopy returns a copy of the config with sensitive fields masked.
 // This is used for API responses to prevent leaking hashes.
 func (c *Config) SanitizedCopy() Config {
-	clone := *c
-	if clone.AdminPasswordHashed != "" {
-		clone.AdminPasswordHashed = "********"
+	cloned := c.Clone()
+	if cloned == nil {
+		return Config{}
 	}
-	if clone.VPNPassword != "" {
-		clone.VPNPassword = "********"
-	}
-	if clone.NextDNSAPIKey != "" {
-		clone.NextDNSAPIKey = "********"
-	}
-	if clone.OIDCClientSecret != "" {
-		clone.OIDCClientSecret = "********"
-	}
-	if clone.TOTPConfigs != nil {
-		clone.TOTPConfigs = make([]TOTPConfig, len(c.TOTPConfigs))
-		for i, tc := range c.TOTPConfigs {
-			tc.Secret = "********"
-			clone.TOTPConfigs[i] = tc
+	clone := *cloned
+	mask := func(s *string) {
+		if *s != "" {
+			*s = "********"
 		}
 	}
-	if clone.APIKeys != nil {
-		clone.APIKeys = make([]APIKey, len(c.APIKeys))
-		for i, k := range c.APIKeys {
-			k.TokenHash = "********"
-			clone.APIKeys[i] = k
+	mask(&clone.AdminPasswordHashed)
+	mask(&clone.VPNPassword)
+	mask(&clone.VPNUsername)
+	mask(&clone.VPNConfigContent)
+	mask(&clone.VPNProxyURL)
+	mask(&clone.NextDNSAPIKey)
+	mask(&clone.OIDCClientSecret)
+	mask(&clone.ClusterWorkerToken)
+	mask(&clone.ClusterPrimaryToken)
+	mask(&clone.WebhookToken)
+	mask(&clone.AIAPIKey)
+	mask(&clone.DatabaseURL)
+	mask(&clone.OpenWrt.EncryptedSecret)
+	mask(&clone.FritzBox.EncryptedSecret)
+	for i := range clone.TOTPConfigs {
+		clone.TOTPConfigs[i].Secret = "********"
+	}
+	for i := range clone.APIKeys {
+		clone.APIKeys[i].TokenHash = "********"
+	}
+	for i := range clone.ClusterReplicas {
+		clone.ClusterReplicas[i].TokenHash = "********"
+	}
+	for i := range clone.SIEMSinks {
+		if clone.SIEMSinks[i].Token != "" {
+			clone.SIEMSinks[i].Token = "********"
 		}
 	}
-	if clone.SIEMSinks != nil {
-		clone.SIEMSinks = make([]SIEMSinkConfig, len(c.SIEMSinks))
-		for i, s := range c.SIEMSinks {
-			if s.Token != "" {
-				s.Token = "********"
-			}
-			clone.SIEMSinks[i] = s
+	for k, v := range clone.VPNCountryProxies {
+		if v != "" {
+			clone.VPNCountryProxies[k] = "********"
 		}
 	}
 	return clone

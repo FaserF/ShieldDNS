@@ -60,9 +60,29 @@ func GenerateSupportPackage(level string) ([]byte, error) {
 	redact(&cfgCopy.VPNPassword)
 	redact(&cfgCopy.VPNUsername)
 	redact(&cfgCopy.VPNConfigContent)
+	redact(&cfgCopy.VPNProxyURL)
 	redact(&cfgCopy.NextDNSAPIKey)
+	redact(&cfgCopy.OIDCClientSecret)
+	redact(&cfgCopy.DatabaseURL)
+	redact(&cfgCopy.OpenWrt.EncryptedSecret)
+	redact(&cfgCopy.OpenWrt.Username)
+	redact(&cfgCopy.FritzBox.EncryptedSecret)
+	redact(&cfgCopy.FritzBox.Username)
 	redact(&cfgCopy.ClusterPrimaryToken)
 	redact(&cfgCopy.ClusterWorkerToken)
+	for k, v := range cfgCopy.VPNCountryProxies {
+		if v != "" {
+			cfgCopy.VPNCountryProxies[k] = "[REDACTED]"
+			redactedSecrets++
+		}
+	}
+	for i := range cfgCopy.SIEMSinks {
+		redact(&cfgCopy.SIEMSinks[i].Token)
+	}
+	for i := range cfgCopy.RoutingRules {
+		redact(&cfgCopy.RoutingRules[i].ProxyURL)
+		redact(&cfgCopy.RoutingRules[i].WireGuardConfig)
+	}
 	for i := range cfgCopy.TOTPConfigs {
 		redact(&cfgCopy.TOTPConfigs[i].Secret)
 	}
@@ -111,6 +131,37 @@ func GenerateSupportPackage(level string) ([]byte, error) {
 		}
 		if cfgCopy.ClusterPrimaryURL != "" {
 			cfgCopy.ClusterPrimaryURL = "https://primary.redacted.local"
+		}
+		if cfgCopy.ClusterWorkerDomain != "" {
+			cfgCopy.ClusterWorkerDomain = "worker.redacted.local"
+		}
+		if cfgCopy.OIDCIssuerURL != "" {
+			cfgCopy.OIDCIssuerURL = "https://oidc.redacted.local"
+		}
+		if cfgCopy.OIDCRedirectURL != "" {
+			cfgCopy.OIDCRedirectURL = "https://admin.redacted.local/api/oidc/callback"
+		}
+		cfgCopy.OIDCAllowedUsers = nil
+		cfgCopy.OIDCUserMapping = nil
+		if cfgCopy.OpenWrt.BaseURL != "" {
+			cfgCopy.OpenWrt.BaseURL = "https://openwrt.redacted.local"
+		}
+		if cfgCopy.FritzBox.BaseURL != "" {
+			cfgCopy.FritzBox.BaseURL = "https://fritzbox.redacted.local"
+		}
+		if cfgCopy.OTLPEndpoint != "" {
+			cfgCopy.OTLPEndpoint = "https://otlp.redacted.local"
+		}
+		for i := range cfgCopy.ClusterReplicas {
+			if cfgCopy.ClusterReplicas[i].URL != "" {
+				cfgCopy.ClusterReplicas[i].URL = fmt.Sprintf("https://replica-%02d.redacted.local", i+1)
+			}
+			cfgCopy.ClusterReplicas[i].DNSTarget = ""
+		}
+		for i := range cfgCopy.SIEMSinks {
+			if cfgCopy.SIEMSinks[i].Target != "" {
+				cfgCopy.SIEMSinks[i].Target = "redacted"
+			}
 		}
 		newAliases := make(map[string]string)
 		for ip := range cfgCopy.ClientAliases {
@@ -183,6 +234,12 @@ func GenerateSupportPackage(level string) ([]byte, error) {
 	}
 
 	annotations := GetAnnotations(100)
+	if level == "strict" {
+		for i := range annotations {
+			annotations[i].Actor = "redacted"
+			annotations[i].Summary = "Redacted annotation summary (" + annotations[i].Kind + ")"
+		}
+	}
 	anomalies, _ := DetectAnomalies()
 	if anomalies == nil {
 		anomalies = []AnomalyFinding{}

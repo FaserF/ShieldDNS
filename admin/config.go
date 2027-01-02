@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 
 	"log"
 	"log/slog"
@@ -150,7 +151,7 @@ func loadConfig() {
 			slog.Error("CRITICAL: Failed to parse config.json. The file might be corrupted. To prevent data loss, ShieldDNS will not start with an invalid config.", "error", err)
 			// Create a backup of the corrupted file for the user to rescue
 			backupPath := ConfigPath + ".corrupted"
-			os.WriteFile(backupPath, file, 0644)
+			os.WriteFile(backupPath, file, 0o600)
 			slog.Info("A backup of the corrupted config has been saved", "path", backupPath)
 			log.Fatal("ShieldDNS stopped to protect your configuration. Please check config.json or restore from config.json.corrupted.")
 		}
@@ -248,9 +249,12 @@ func loadConfig() {
 				config.FilterAAAADomains = append(config.FilterAAAADomains, defDom)
 			}
 		}
-	} else {
+	} else if errors.Is(err, os.ErrNotExist) {
 		isNew = true
 		slog.Info("Creating default config", "path", ConfigPath)
+	} else {
+		slog.Error("CRITICAL: Failed to read config.json; refusing to overwrite existing configuration", "path", ConfigPath, "error", err)
+		log.Fatalf("ShieldDNS stopped to protect your configuration: %v", err)
 	}
 
 	// 3. Check environment variables for overrides ONLY on initial setup

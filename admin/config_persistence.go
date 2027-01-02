@@ -138,26 +138,31 @@ func RetrofitBlockedClientsInfo() bool {
 }
 
 func atomicWriteFile(filename string, data []byte) error {
-	tmpFile := filename + ".tmp"
-	f, err := os.OpenFile(tmpFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+	f, err := os.CreateTemp(filepath.Dir(filename), ".shielddns-tmp-*")
 	if err != nil {
+		return err
+	}
+	tmpFile := f.Name()
+	if err := f.Chmod(0o600); err != nil {
+		f.Close()
+		_ = os.Remove(tmpFile)
 		return err
 	}
 
 	if _, err := f.Write(data); err != nil {
 		f.Close()
-		os.Remove(tmpFile)
+		_ = os.Remove(tmpFile)
 		return err
 	}
 
 	if err := f.Sync(); err != nil {
 		f.Close()
-		os.Remove(tmpFile)
+		_ = os.Remove(tmpFile)
 		return err
 	}
 
 	if err := f.Close(); err != nil {
-		os.Remove(tmpFile)
+		_ = os.Remove(tmpFile)
 		return err
 	}
 
@@ -172,15 +177,12 @@ func atomicWriteFile(filename string, data []byte) error {
 		time.Sleep(200 * time.Millisecond)
 	}
 
-	// If rename still fails, try forcing it or fallback
-	_ = os.Remove(filename)
-	if err := os.Rename(tmpFile, filename); err != nil {
-		if errWrite := os.WriteFile(filename, data, 0644); errWrite != nil {
-			os.Remove(tmpFile)
-			return err
-		}
+	// Fallback: overwrite in place without deleting the existing file first
+	if errWrite := os.WriteFile(filename, data, 0o600); errWrite != nil {
+		_ = os.Remove(tmpFile)
+		return errRename
 	}
-	os.Remove(tmpFile)
+	_ = os.Remove(tmpFile)
 	return nil
 }
 

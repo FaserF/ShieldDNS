@@ -27,6 +27,9 @@ func TestSupportPackageAndAnnotations(t *testing.T) {
 		AIAPIKey:            "test-ai-key",
 		WebhookToken:        "whsec-very-secret-token",
 		ClusterPrimaryToken: "cluster-secret-key",
+		OIDCClientSecret:    "oidc-secret-xyz",
+		DatabaseURL:         "postgres://admin:superpass@db.internal/shielddns",
+		TOTPConfigs:         []TOTPConfig{{ID: "t1", Secret: "JBSWY3DPEHPK3PXP"}},
 		ClientAliases:       map[string]string{"192.168.1.44": "Secret Personal Laptop"},
 		CustomBlocked:       []string{"private-tracker.internal"},
 		APIKeys: []APIKey{
@@ -87,6 +90,9 @@ func TestSupportPackageAndAnnotations(t *testing.T) {
 		"sk-omniroute-topsecret-12345",
 		"whsec-very-secret-token",
 		"cluster-secret-key",
+		"oidc-secret-xyz",
+		"superpass",
+		"JBSWY3DPEHPK3PXP",
 		"hashed-api-key-999",
 		"192.168.1.44",
 		"Secret Personal Laptop",
@@ -99,6 +105,12 @@ func TestSupportPackageAndAnnotations(t *testing.T) {
 	}
 	if !strings.Contains(cfgContent, "[REDACTED]") {
 		t.Errorf("Expected [REDACTED] markers in config_redacted.json")
+	}
+	configLock.RLock()
+	totpSecretAfter := config.TOTPConfigs[0].Secret
+	configLock.RUnlock()
+	if totpSecretAfter != "JBSWY3DPEHPK3PXP" {
+		t.Fatalf("GenerateSupportPackage mutated live TOTP secret to %q", totpSecretAfter)
 	}
 
 	var manifest SupportPackageManifest

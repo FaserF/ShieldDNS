@@ -20,6 +20,7 @@ func handleRestore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, 55<<20)
 	err := r.ParseMultipartForm(50 << 20) // Allow up to 50MB for ZIP backups
 	if err != nil {
 		http.Error(w, "Failed to parse form", http.StatusBadRequest)
@@ -33,9 +34,14 @@ func handleRestore(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	data, err := io.ReadAll(file)
+	const maxUploadBytes = 50 * 1024 * 1024
+	data, err := io.ReadAll(io.LimitReader(file, maxUploadBytes+1))
 	if err != nil {
 		http.Error(w, "Failed to read file", http.StatusInternalServerError)
+		return
+	}
+	if int64(len(data)) > maxUploadBytes {
+		http.Error(w, "Backup file exceeds 50MB limit", http.StatusRequestEntityTooLarge)
 		return
 	}
 
@@ -132,14 +138,26 @@ func handleRestore(w http.ResponseWriter, r *http.Request) {
 			} else if f.Name == "shielddns.hosts" {
 				rc, err := f.Open()
 				if err == nil {
-					blocklistData, _ = io.ReadAll(rc)
+					const maxHostsBytes = 100 * 1024 * 1024
+					content, readErr := io.ReadAll(io.LimitReader(rc, maxHostsBytes+1))
 					rc.Close()
+					if readErr == nil && int64(len(content)) <= maxHostsBytes {
+						blocklistData = content
+					} else if int64(len(content)) > maxHostsBytes {
+						slog.Warn("Restore: shielddns.hosts exceeds 100MB decompressed limit, skipping")
+					}
 				}
 			} else if f.Name == "allow.hosts" {
 				rc, err := f.Open()
 				if err == nil {
-					allowlistData, _ = io.ReadAll(rc)
+					const maxHostsBytes = 100 * 1024 * 1024
+					content, readErr := io.ReadAll(io.LimitReader(rc, maxHostsBytes+1))
 					rc.Close()
+					if readErr == nil && int64(len(content)) <= maxHostsBytes {
+						allowlistData = content
+					} else if int64(len(content)) > maxHostsBytes {
+						slog.Warn("Restore: allow.hosts exceeds 100MB decompressed limit, skipping")
+					}
 				}
 			}
 		}
