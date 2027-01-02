@@ -2,9 +2,9 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -54,9 +54,15 @@ func handleCreateToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	req.Name = strings.TrimSpace(req.Name)
+	if req.Name == "" {
+		http.Error(w, "Token name is required", http.StatusBadRequest)
+		return
+	}
+
 	rawToken := generateToken()
 	newToken := APIKey{
-		ID:          fmt.Sprintf("%d", time.Now().UnixNano()),
+		ID:          generateToken()[:16],
 		Name:        req.Name,
 		TokenHash:   hashToken(rawToken),
 		Permissions: req.Permissions,
@@ -85,6 +91,10 @@ func handleCreateToken(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleDeleteToken(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete && r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 	id := r.URL.Query().Get("id")
 	if id == "" {
 		http.Error(w, "ID required", http.StatusBadRequest)

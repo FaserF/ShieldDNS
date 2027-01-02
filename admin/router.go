@@ -92,7 +92,16 @@ func setupRouter() *http.ServeMux {
 	// Cluster & Federation API
 	mux.Handle("/api/cluster/status", authMiddleware(http.HandlerFunc(handleClusterStatus)))
 	mux.HandleFunc("/api/cluster/connection-status", handleClusterConnectionStatus)
-	mux.HandleFunc("/api/cluster/join", handleClusterJoin)
+	mux.HandleFunc("/api/cluster/join", func(w http.ResponseWriter, r *http.Request) {
+		configLock.RLock()
+		configured := config.SetupDone || config.AdminPasswordHashed != ""
+		configLock.RUnlock()
+		if configured {
+			authMiddleware(http.HandlerFunc(handleClusterJoin)).ServeHTTP(w, r)
+			return
+		}
+		handleClusterJoin(w, r)
+	})
 	mux.Handle("/api/cluster/sync", authMiddleware(http.HandlerFunc(handleClusterSync)))
 	mux.Handle("/api/cluster/leave", authMiddleware(http.HandlerFunc(handleClusterLeave)))
 	mux.Handle("/api/cluster/settings", authMiddleware(http.HandlerFunc(handleClusterUpdateSettings)))

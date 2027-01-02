@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -44,7 +45,7 @@ func getActiveAPIKey(r *http.Request) *APIKey {
 	defer configLock.RUnlock()
 
 	for _, k := range config.APIKeys {
-		if k.TokenHash == hashed {
+		if subtle.ConstantTimeCompare([]byte(k.TokenHash), []byte(hashed)) == 1 {
 			return &k
 		}
 	}
@@ -374,6 +375,19 @@ func handleMCPMethod(apiKey *APIKey, req mcpRequest) mcpResponse {
 				return resp
 			}
 			configLock.RLock()
+			replicas := make([]map[string]interface{}, 0, len(config.ClusterReplicas))
+			for _, rep := range config.ClusterReplicas {
+				replicas = append(replicas, map[string]interface{}{
+					"id":            rep.ID,
+					"name":          rep.Name,
+					"url":           rep.URL,
+					"dns_target":    rep.DNSTarget,
+					"instance_type": rep.InstanceType,
+					"last_seen":     rep.LastSeen,
+					"last_sync":     rep.LastSync,
+					"created_at":    rep.CreatedAt,
+				})
+			}
 			clusterInfo := map[string]interface{}{
 				"role":             config.ClusterRole,
 				"instance_type":    config.ClusterInstanceType,
@@ -383,7 +397,7 @@ func handleMCPMethod(apiKey *APIKey, req mcpRequest) mcpResponse {
 				"sync_interval":    config.ClusterSyncInterval,
 				"failover_mode":    config.ClusterFailoverMode,
 				"last_sync":        config.ClusterLastSync,
-				"replicas":         config.ClusterReplicas,
+				"replicas":         replicas,
 			}
 			configLock.RUnlock()
 			data, _ := json.MarshalIndent(clusterInfo, "", "  ")

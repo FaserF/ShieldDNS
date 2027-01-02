@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
@@ -200,7 +201,7 @@ func handleClusterRegisterReplica(w http.ResponseWriter, r *http.Request) {
 
 	configLock.Lock()
 	for _, k := range config.APIKeys {
-		if k.TokenHash == tokenHashed {
+		if subtle.ConstantTimeCompare([]byte(k.TokenHash), []byte(tokenHashed)) == 1 {
 			matchedKey = &k
 			break
 		}
@@ -222,7 +223,7 @@ func handleClusterRegisterReplica(w http.ResponseWriter, r *http.Request) {
 	// Check if this token was already used by a replica
 	foundIdx := -1
 	for i, rep := range config.ClusterReplicas {
-		if rep.TokenHash == tokenHashed {
+		if subtle.ConstantTimeCompare([]byte(rep.TokenHash), []byte(tokenHashed)) == 1 {
 			foundIdx = i
 			replicaID = rep.ID
 			break
@@ -293,7 +294,7 @@ func handleClusterGetReplicaConfig(w http.ResponseWriter, r *http.Request) {
 	reportedShedding := strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Cluster-Shedding")), "true")
 	now := time.Now().UTC()
 	for i, rep := range config.ClusterReplicas {
-		if rep.TokenHash == tokenHashed {
+		if subtle.ConstantTimeCompare([]byte(rep.TokenHash), []byte(tokenHashed)) == 1 {
 			config.ClusterReplicas[i].LastSeen = now
 			config.ClusterReplicas[i].LastSync = now
 			config.ClusterReplicas[i].EmergencyShedding = reportedShedding

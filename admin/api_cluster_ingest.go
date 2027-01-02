@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 
 	"log/slog"
@@ -36,14 +37,14 @@ func handleClusterIngestLogs(w http.ResponseWriter, r *http.Request) {
 	configLock.RLock()
 	var authorized = false
 	for _, rep := range config.ClusterReplicas {
-		if rep.TokenHash == tokenHashed {
+		if subtle.ConstantTimeCompare([]byte(rep.TokenHash), []byte(tokenHashed)) == 1 {
 			authorized = true
 			break
 		}
 	}
 	if !authorized {
 		for _, k := range config.APIKeys {
-			if k.TokenHash == tokenHashed && hasPermission(&k, "cluster:sync") {
+			if subtle.ConstantTimeCompare([]byte(k.TokenHash), []byte(tokenHashed)) == 1 && hasPermission(&k, "cluster:sync") {
 				authorized = true
 				break
 			}

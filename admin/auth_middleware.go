@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -39,7 +40,7 @@ func securityHeadersMiddleware(next http.Handler) http.Handler {
 		configLock.RUnlock()
 
 		dynamicHosts := ""
-		if adminDomain != "" {
+		if adminDomain != "" && (isValidDomain(adminDomain) || net.ParseIP(adminDomain) != nil) && !strings.ContainsAny(adminDomain, "; \t\r\n") {
 			dynamicHosts = " https://" + adminDomain
 			if net.ParseIP(adminDomain) == nil {
 				dynamicHosts += " https://*." + adminDomain
@@ -74,7 +75,7 @@ func csrfMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodDelete || r.Method == http.MethodPatch {
-			hasApiKey := r.Header.Get("X-API-Key") != "" || strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") || r.URL.Query().Get("token") != "" || strings.HasPrefix(r.URL.Path, "/api/mcp")
+			hasApiKey := r.Header.Get("X-API-Key") != "" || strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") || strings.HasPrefix(r.URL.Path, "/api/mcp")
 			if !hasApiKey && r.Header.Get("X-Shield-Request") != "true" {
 				http.Error(w, "Invalid request: Missing security header", http.StatusForbidden)
 				return
@@ -125,7 +126,7 @@ func authMiddleware(next http.Handler) http.Handler {
 
 			configLock.RLock()
 			for _, k := range config.APIKeys {
-				if k.TokenHash == hashed {
+				if subtle.ConstantTimeCompare([]byte(k.TokenHash), []byte(hashed)) == 1 {
 					matchedKey = k
 					found = true
 					break
@@ -143,7 +144,7 @@ func authMiddleware(next http.Handler) http.Handler {
 					if now.Sub(lastWrite) > 1*time.Hour {
 						configLock.Lock()
 						for i, k := range config.APIKeys {
-							if k.TokenHash == hashed {
+							if subtle.ConstantTimeCompare([]byte(k.TokenHash), []byte(hashed)) == 1 {
 								config.APIKeys[i].LastUsed = now
 								if err := saveConfigNoLock(); err != nil {
 									slog.Error("Failed to save config in authMiddleware", "error", err)
@@ -269,14 +270,17 @@ func hashToken(token string) string {
 func generateToken() string {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
-		return fmt.Sprintf("%d", time.Now().UnixNano())
+		panic("crypto/rand failed: " + err.Error())
 	}
 	return fmt.Sprintf("%x", b)
 }
 
 func hasPermission(key *APIKey, perm string) bool {
 	for _, p := range key.Permissions {
-		if p == "admin:all" || p == "read:all" || p == perm {
+		if p == "admin:all" || p == perm {
+			return true
+		}
+		if p == "read:all" && strings.HasPrefix(perm, "read:") {
 			return true
 		}
 		if perm == "read:config" && (p == "cluster:sync" || p == "write:config") {
