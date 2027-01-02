@@ -22,9 +22,45 @@ var (
 	siemChan                = make(chan Query, 2048)
 	siemDroppedTotal        atomic.Int64
 	siemOnce                sync.Once
-	siemAllowPrivateForTest bool // used exclusively by unit tests with httptest.Server
+	siemAllowPrivateForTest atomic.Bool // used exclusively by unit tests with httptest.Server
 	siemHTTPClient          = &http.Client{
 		Timeout: 5 * time.Second,
+		Transport: &http.Transport{
+			DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+				host, port, err := net.SplitHostPort(addr)
+				if err != nil {
+					return nil, err
+				}
+				var d net.Dialer
+				if siemAllowPrivateForTest.Load() {
+					return d.DialContext(ctx, network, addr)
+				}
+				if ip := net.ParseIP(host); ip != nil {
+					if isDisallowedSinkIP(ip) {
+						return nil, fmt.Errorf("target IP is disallowed: %s", ip.String())
+					}
+					return d.DialContext(ctx, network, addr)
+				}
+				ips, err := net.DefaultResolver.LookupIP(ctx, "ip", host)
+				if err != nil || len(ips) == 0 {
+					return nil, fmt.Errorf("sink DNS resolution failed for %s", host)
+				}
+				for _, ip := range ips {
+					if isDisallowedSinkIP(ip) {
+						return nil, fmt.Errorf("target URL resolves to disallowed IP")
+					}
+				}
+				var lastErr error
+				for _, ip := range ips {
+					conn, dialErr := d.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+					if dialErr == nil {
+						return conn, nil
+					}
+					lastErr = dialErr
+				}
+				return nil, lastErr
+			},
+		},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
 				return fmt.Errorf("too many redirects")
@@ -33,6 +69,29 @@ var (
 		},
 	}
 )
+
+func isDisallowedSinkIP(ip net.IP) bool {
+	return ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || IsPrivateOrTailnetIP(ip.String())
+}
+
+func resolveSinkPath(absPath string) string {
+	cur := absPath
+	var tail []string
+	for {
+		if resolved, err := filepath.EvalSymlinks(cur); err == nil {
+			for i := len(tail) - 1; i >= 0; i-- {
+				resolved = filepath.Join(resolved, tail[i])
+			}
+			return resolved
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return absPath
+		}
+		tail = append(tail, filepath.Base(cur))
+		cur = parent
+	}
+}
 
 // StartSIEMSinks starts the background SIEM dispatcher and optional OTLP/HTTP metrics exporter.
 func StartSIEMSinks(ctx context.Context) {
@@ -50,45 +109,60 @@ func validateSinkTarget(target string, isFile bool) error {
 		if err != nil {
 			return err
 		}
-		if resolved, err := filepath.EvalSymlinks(absPath); err == nil {
-			absPath = resolved
-		} else if parentResolved, perr := filepath.EvalSymlinks(filepath.Dir(absPath)); perr == nil {
-			absPath = filepath.Join(parentResolved, filepath.Base(absPath))
-		}
+		absPath = resolveSinkPath(absPath)
 		if !strings.HasPrefix(absPath, safeDir) {
 			return fmt.Errorf("file path outside of safe directory: %s", target)
 		}
 		return nil
 	}
 
+	host := target
 	if strings.Contains(target, "://") {
 		u, err := url.Parse(target)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 			return fmt.Errorf("invalid sink URL: %s", target)
 		}
-		host := u.Hostname()
-		if !siemAllowPrivateForTest {
-			if ip := net.ParseIP(host); ip != nil {
-				if ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() || IsPrivateOrTailnetIP(ip.String()) {
-					return fmt.Errorf("target URL resolves to disallowed IP")
-				}
-			}
+		host = u.Hostname()
+	} else if h, _, err := net.SplitHostPort(target); err == nil {
+		host = h
+	}
+	if siemAllowPrivateForTest.Load() {
+		return nil
+	}
+	lowerHost := strings.ToLower(strings.TrimSuffix(host, "."))
+	if lowerHost == "localhost" || strings.HasSuffix(lowerHost, ".localhost") || lowerHost == "metadata.google.internal" {
+		return fmt.Errorf("target host resolves to disallowed IP")
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		if isDisallowedSinkIP(ip) {
+			return fmt.Errorf("target URL resolves to disallowed IP")
 		}
 		return nil
 	}
-
-	host := target
-	if h, _, err := net.SplitHostPort(target); err == nil {
-		host = h
-	}
-	if !siemAllowPrivateForTest {
-		if ip := net.ParseIP(host); ip != nil {
-			if ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() || IsPrivateOrTailnetIP(ip.String()) {
-				return fmt.Errorf("target host resolves to disallowed IP")
-			}
-		}
+	// Catch alternate integer/hex/octal IPv4 encodings by requiring real DNS check or rejecting numeric-only labels.
+	if isNumericOnlyHost(host) {
+		return fmt.Errorf("target URL uses disallowed numeric IP encoding")
 	}
 	return nil
+}
+
+func isNumericOnlyHost(host string) bool {
+	if host == "" {
+		return false
+	}
+	parts := strings.Split(host, ".")
+	last := parts[len(parts)-1]
+	if strings.HasPrefix(strings.ToLower(last), "0x") {
+		return true
+	}
+	allDigits := true
+	for _, r := range last {
+		if r < '0' || r > '9' {
+			allDigits = false
+			break
+		}
+	}
+	return allDigits
 }
 
 // EmitQueryToSIEM non-blockingly enqueues a Query to configured SIEM sinks.

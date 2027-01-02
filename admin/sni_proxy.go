@@ -266,6 +266,13 @@ func (c *peekedConn) Read(b []byte) (int, error) {
 	return c.Conn.Read(b)
 }
 
+func (c *peekedConn) CloseWrite() error {
+	if cw, ok := c.Conn.(interface{ CloseWrite() error }); ok {
+		return cw.CloseWrite()
+	}
+	return c.Conn.Close()
+}
+
 // sniMuxListener intercepts TLS connections matching geo-routed domains and forwards all other connections to the underlying HTTPS server.
 type sniMuxListener struct {
 	net.Listener

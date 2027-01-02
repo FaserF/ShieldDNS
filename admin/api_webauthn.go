@@ -399,7 +399,7 @@ func handleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Request) {
 	var sess Session
 	if val, found := sessionStore.Load(cookie.Value); found {
 		existing := val.(Session)
-		if !existing.ExpiresAt.IsZero() && time.Now().Before(existing.ExpiresAt) {
+		if isMFAValidSession(existing, r) {
 			sess = existing
 		} else {
 			sess = Session{

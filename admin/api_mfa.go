@@ -61,10 +61,19 @@ func isMFAValidSession(sess Session, r *http.Request) bool {
 	return true
 }
 
+func pruneMFAFailuresLocked(now time.Time) {
+	for k, e := range mfaFailures {
+		if now.After(e.resetAt) {
+			delete(mfaFailures, k)
+		}
+	}
+}
+
 func checkMFARateLimit(key string) bool {
 	now := time.Now()
 	mfaFailMu.Lock()
 	defer mfaFailMu.Unlock()
+	pruneMFAFailuresLocked(now)
 	entry, ok := mfaFailures[key]
 	if !ok || now.After(entry.resetAt) {
 		return true
@@ -76,6 +85,7 @@ func recordMFAFailure(key string) {
 	now := time.Now()
 	mfaFailMu.Lock()
 	defer mfaFailMu.Unlock()
+	pruneMFAFailuresLocked(now)
 	entry, ok := mfaFailures[key]
 	if !ok || now.After(entry.resetAt) {
 		mfaFailures[key] = mfaFailEntry{count: 1, resetAt: now.Add(mfaFailureReset)}
@@ -218,7 +228,7 @@ func handleTOTPVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rateKey := cookie.Value + "|" + getClientIP(r)
+	rateKey := getClientIP(r)
 	if !checkMFARateLimit(rateKey) {
 		http.Error(w, "Too many MFA attempts. Please try again later.", http.StatusTooManyRequests)
 		return
@@ -395,7 +405,7 @@ func handleMFAChallenge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rateKey := cookie.Value + "|" + getClientIP(r)
+	rateKey := getClientIP(r)
 	if !checkMFARateLimit(rateKey) {
 		http.Error(w, "Too many MFA attempts. Please try again later.", http.StatusTooManyRequests)
 		return

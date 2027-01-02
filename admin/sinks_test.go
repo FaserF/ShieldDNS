@@ -16,7 +16,7 @@ func TestSIEMSinks_FormatAndWebhookBatch(t *testing.T) {
 		Domain:     "example.org",
 		Type:       "A",
 		Status:     StatusAllowed,
-		ClientIP:   "192.168.1.20",
+		ClientIP:   "192.0.2.20",
 		DurationMs: 1.25,
 	}
 
@@ -35,8 +35,8 @@ func TestSIEMSinks_FormatAndWebhookBatch(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	siemAllowPrivateForTest = true
-	t.Cleanup(func() { siemAllowPrivateForTest = false })
+	siemAllowPrivateForTest.Store(true)
+	t.Cleanup(func() { siemAllowPrivateForTest.Store(false) })
 
 	sendWebhookSink(srv.URL, "secret-token", []Query{q})
 	if gotAuth != "Bearer secret-token" {
@@ -48,7 +48,7 @@ func TestSIEMSinks_FormatAndWebhookBatch(t *testing.T) {
 }
 
 func TestValidateSinkTarget_SSRFAndPathTraversal(t *testing.T) {
-	siemAllowPrivateForTest = false
+	siemAllowPrivateForTest.Store(false)
 
 	invalid := []struct {
 		target string
@@ -57,6 +57,12 @@ func TestValidateSinkTarget_SSRFAndPathTraversal(t *testing.T) {
 		{"http://127.0.0.1:8080", false},
 		{"http://169.254.169.254/latest/meta-data", false},
 		{"http://" + net.IPv4(10, 0, 0, 5).String() + "/hook", false},
+		{"http://localhost:8080", false},
+		{"http://metadata.google.internal/", false},
+		{"http://2130706433/", false},
+		{"http://0x7f000001/", false},
+		{"http://0177.0.0.1/", false},
+		{"localhost:514", false},
 		{"ftp://example.com", false},
 		{"/etc/passwd", true},
 		{"/var/log/shielddns/../../etc/passwd", true},

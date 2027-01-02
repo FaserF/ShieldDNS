@@ -44,6 +44,8 @@ func handleGeoProxyStream(clientConn net.Conn, sni, proxyURL string, cfg *Config
 		_, _ = io.Copy(dst, src)
 		if cw, ok := dst.(interface{ CloseWrite() error }); ok {
 			_ = cw.CloseWrite()
+		} else {
+			_ = dst.Close()
 		}
 	}
 	go copyHalfClose(upstreamConn, clientConn)
