@@ -132,7 +132,10 @@ async function copyText(id) {
 
 // Export logs helper
 function exportLogs(format) {
-    window.location.href = `/api/export?format=${format}`;
+    const path = window.location.pathname;
+    const base = path.includes('/admin/') ? path.substring(0, path.indexOf('/admin/')) : '';
+    // @allow-window-location direct browser attachment download
+    window.location.href = `${base}/api/export?format=${encodeURIComponent(format)}`;
 }
 
 // Color Palette for charts

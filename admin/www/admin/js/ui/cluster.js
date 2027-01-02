@@ -36,7 +36,7 @@ export function initClusterUI() {
 
     // Leave Cluster button
     getEl('cluster-leave-btn')?.addEventListener('click', async (e) => {
-        if (!confirm('Disconnect from Cluster and revert to Standalone node?')) return;
+        if (!(await helpers.showConfirm('Disconnect from Cluster and revert to Standalone node?', 'Leave Cluster', true))) return;
         const btn = e.currentTarget;
         helpers.setBtnLoading(btn, true, 'Leaving...');
         try {
