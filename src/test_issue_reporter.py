@@ -22,7 +22,7 @@ def test_shielddns_reporter_redacts_preview() -> None:
     with patch.dict(os.environ, {"SHIELDDNS_ISSUE_REPORTING_ENABLED": "true"}, clear=True):
         rep = build_shielddns_reporter()
         fake_tok = "ghp" + "_" + "a1b2c3d4e5" * 3
-        fake_ip = ".".join(["100", "64", "0", "1"])
+        fake_ip = ".".join(["100", "64", "0", "1"])  # noqa: FLY002 - avoid literal CGNAT IP in privacy scan
         fake_mail = "user" + "@" + "example.org"
         raw = f"token {fake_tok} at {fake_ip} {fake_mail}"
         out = rep.redact_text(raw)

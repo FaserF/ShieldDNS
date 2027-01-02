@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build a standalone static GitHub Pages Demo bundle from admin/www/admin/ and testdata/fixtures/."""
 from __future__ import annotations
 

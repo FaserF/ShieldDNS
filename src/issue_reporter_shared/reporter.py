@@ -269,7 +269,7 @@ class GitHubIssueReporter:
         top_frame = ""
         for line in (event.stack_trace or "").splitlines():
             stripped = line.strip()
-            if stripped.startswith("File ") or stripped.startswith("at "):
+            if stripped.startswith(("File ", "at ")):
                 top_frame = self.redact_text(stripped)[:160]
         payload = f"{normalized.strip()}|{top_frame}"
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
