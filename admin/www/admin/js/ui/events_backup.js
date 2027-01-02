@@ -31,7 +31,12 @@ export function initBackupEvents(fetchConfig) {
             backupUrl.searchParams.set('type', type);
             const headers = { 'X-Shield-Request': 'true' };
             if (token) headers['X-API-Key'] = token;
-            if (password) headers['X-Backup-Password'] = password;
+            if (password) {
+                const bytes = new TextEncoder().encode(password);
+                let bin = '';
+                for (const b of bytes) bin += String.fromCharCode(b);
+                headers['X-Backup-Password-B64'] = btoa(bin);
+            }
             const resp = await fetch(backupUrl.toString(), {
                 method: 'GET',
                 headers,

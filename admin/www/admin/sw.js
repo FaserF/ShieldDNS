@@ -113,7 +113,7 @@ self.addEventListener('fetch', (event) => {
             const fetchPromise = fetch(event.request).then((networkResponse) => {
                 // Only cache valid responses that do not opt out of caching
                 const cc = networkResponse?.headers?.get('Cache-Control') || '';
-                if (networkResponse && networkResponse.status === 200 && !cc.includes('no-store')) {
+                if (networkResponse && networkResponse.status === 200 && !cc.toLowerCase().includes('no-store')) {
                     const responseToCache = networkResponse.clone();
                     caches.open(CACHE_NAME).then((cache) => {
                         cache.put(event.request, responseToCache);
