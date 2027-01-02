@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -73,11 +74,15 @@ func isValidUpstream(s string) bool {
 
 	host := clean
 	if strings.Contains(clean, ":") {
-		var err error
-		host, _, err = net.SplitHostPort(clean)
+		h, port, err := net.SplitHostPort(clean)
 		if err != nil {
 			return false // Malformed addr:port
 		}
+		p, err := strconv.Atoi(port)
+		if err != nil || p < 1 || p > 65535 {
+			return false
+		}
+		host = h
 	}
 
 	return isValidDomain(host)

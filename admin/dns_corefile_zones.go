@@ -313,8 +313,11 @@ func getTemplateBlocks(cfg *Config) string {
 
 	writeMappingTemplate := func(domain, ip string, isWildcardApex bool) {
 		parsed := net.ParseIP(ip)
+		if parsed == nil || !isValidDomain(domain) {
+			return
+		}
 		escaped := regexp.QuoteMeta(strings.ToLower(strings.Trim(domain, ".")))
-		isIPv6 := (parsed != nil && parsed.To4() == nil)
+		isIPv6 := parsed.To4() == nil
 		typeStr := "A"
 		if isIPv6 {
 			typeStr = "AAAA"

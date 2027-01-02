@@ -27,12 +27,17 @@ func createSafeBlocklistClient(timeout time.Duration) *http.Client {
 				var d net.Dialer
 				return d.DialContext(ctx, network, addr)
 			}
-			host, _, err := net.SplitHostPort(addr)
+			host, port, err := net.SplitHostPort(addr)
 			if err != nil {
 				host = addr
+				port = "443"
 			}
+			isBlockedIP := func(ip net.IP) bool {
+				return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() || IsPrivateOrTailnetIP(ip.String())
+			}
+			var dialAddr string
 			if ip := net.ParseIP(host); ip != nil {
-				if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
+				if isBlockedIP(ip) {
 					go SendSecurityWebhook("dns_rebinding", "DNS-Rebinding / SSRF Angriff abgewehrt", map[string]interface{}{
 						"target":     addr,
 						"blocked_ip": ip.String(),
@@ -40,13 +45,17 @@ func createSafeBlocklistClient(timeout time.Duration) *http.Client {
 					})
 					return nil, fmt.Errorf("connection to private/local IP blocked: %s", ip.String())
 				}
+				dialAddr = net.JoinHostPort(ip.String(), port)
 			} else {
 				ips, err := net.DefaultResolver.LookupIP(ctx, "ip", host)
 				if err != nil {
 					return nil, fmt.Errorf("dns resolution failed: %w", err)
 				}
+				if len(ips) == 0 {
+					return nil, fmt.Errorf("dns resolution returned no addresses for %s", host)
+				}
 				for _, ip := range ips {
-					if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
+					if isBlockedIP(ip) {
 						go SendSecurityWebhook("dns_rebinding", "DNS-Rebinding / SSRF Angriff abgewehrt", map[string]interface{}{
 							"target":     addr,
 							"blocked_ip": ip.String(),
@@ -55,15 +64,26 @@ func createSafeBlocklistClient(timeout time.Duration) *http.Client {
 						return nil, fmt.Errorf("connection to private/local IP blocked: %s", ip.String())
 					}
 				}
+				// Pin dial target to validated IP to prevent DNS rebinding TOCTOU
+				dialAddr = net.JoinHostPort(ips[0].String(), port)
 			}
 			var d net.Dialer
-			return d.DialContext(ctx, network, addr)
+			return d.DialContext(ctx, network, dialAddr)
 		},
 		TLSHandshakeTimeout: 10 * time.Second,
 	}
 	return &http.Client{
 		Transport: transport,
 		Timeout:   timeout,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("too many redirects")
+			}
+			if !testMode && req.URL.Scheme != "https" {
+				return fmt.Errorf("refusing redirect to non-HTTPS URL: %s", req.URL.Scheme)
+			}
+			return nil
+		},
 	}
 }
 

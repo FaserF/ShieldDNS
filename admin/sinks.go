@@ -22,7 +22,15 @@ var (
 	siemChan         = make(chan Query, 2048)
 	siemDroppedTotal atomic.Int64
 	siemOnce         sync.Once
-	siemHTTPClient   = &http.Client{Timeout: 5 * time.Second}
+	siemHTTPClient   = &http.Client{
+		Timeout: 5 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("too many redirects")
+			}
+			return validateSinkTarget(req.URL.String(), false)
+		},
+	}
 )
 
 // StartSIEMSinks starts the background SIEM dispatcher and optional OTLP/HTTP metrics exporter.
@@ -34,14 +42,17 @@ func StartSIEMSinks(ctx context.Context) {
 }
 
 func validateSinkTarget(target string, isFile bool) error {
+	target = strings.TrimSpace(target)
 	if isFile {
-		// Ensure file path is within a designated safe directory
-		// ShieldDNS default log directory or similar
 		safeDir := "/var/log/shielddns/"
-		// Ensure it's treated as absolute for security
 		absPath, err := filepath.Abs(target)
 		if err != nil {
 			return err
+		}
+		if resolved, err := filepath.EvalSymlinks(absPath); err == nil {
+			absPath = resolved
+		} else if parentResolved, perr := filepath.EvalSymlinks(filepath.Dir(absPath)); perr == nil {
+			absPath = filepath.Join(parentResolved, filepath.Base(absPath))
 		}
 		if !strings.HasPrefix(absPath, safeDir) {
 			return fmt.Errorf("file path outside of safe directory: %s", target)
@@ -49,12 +60,27 @@ func validateSinkTarget(target string, isFile bool) error {
 		return nil
 	}
 
-	// For URL-based targets (SSRF protection)
-	// Simple check, in production this should be a strict allowlist
 	if strings.Contains(target, "://") {
-		// Basic URL validation: ensure it's not a private IP or local host
-		if IsPrivateOrTailnetIP(target) {
-			return fmt.Errorf("target URL is a private IP")
+		u, err := url.Parse(target)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+			return fmt.Errorf("invalid sink URL: %s", target)
+		}
+		host := u.Hostname()
+		if ip := net.ParseIP(host); ip != nil {
+			if ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() || IsPrivateOrTailnetIP(ip.String()) {
+				return fmt.Errorf("target URL resolves to disallowed IP")
+			}
+		}
+		return nil
+	}
+
+	host := target
+	if h, _, err := net.SplitHostPort(target); err == nil {
+		host = h
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		if ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() || IsPrivateOrTailnetIP(ip.String()) {
+			return fmt.Errorf("target host resolves to disallowed IP")
 		}
 	}
 	return nil

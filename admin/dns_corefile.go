@@ -71,10 +71,10 @@ func updateCorefile() bool {
 		for _, u := range hDoT {
 			host, port := splitAddr(u, "853")
 			if len(distinctDoTHosts) > 1 && net.ParseIP(host) == nil {
-				upstreams = append(upstreams, fmt.Sprintf("tls://%s:%s", host, port))
+				upstreams = append(upstreams, "tls://"+net.JoinHostPort(host, port))
 			} else {
 				ip := resolveHost(host)
-				upstreams = append(upstreams, fmt.Sprintf("tls://%s:%s", ip, port))
+				upstreams = append(upstreams, "tls://"+net.JoinHostPort(ip, port))
 			}
 		}
 		if len(distinctDoTHosts) == 1 {
@@ -86,7 +86,7 @@ func updateCorefile() bool {
 		for _, u := range hDNS {
 			host, port := splitAddr(u, "53")
 			ip := resolveHost(host)
-			upstreams = append(upstreams, fmt.Sprintf("%s:%s", ip, port))
+			upstreams = append(upstreams, net.JoinHostPort(ip, port))
 		}
 	}
 
@@ -101,7 +101,8 @@ func updateCorefile() bool {
 		if cfg.SmartSelectionPolicy == "random" {
 			policyVal = "random"
 		} else if cfg.SmartSelectionPolicy == "broadcast" {
-			policyVal = "broadcast"
+			// CoreDNS forward plugin supports random, round_robin, and sequential (not broadcast)
+			policyVal = "random"
 			if len(distinctDoTHosts) > 1 {
 				dotServerName = ""
 			}
@@ -115,7 +116,7 @@ func updateCorefile() bool {
 		for _, u := range hDNS {
 			host, port := splitAddr(u, "53")
 			ip := resolveHost(host)
-			peerUpstreams = append(peerUpstreams, fmt.Sprintf("%s:%s", ip, port))
+			peerUpstreams = append(peerUpstreams, net.JoinHostPort(ip, port))
 		}
 		if len(peerUpstreams) == 1 {
 			peerUpstreams = append(peerUpstreams, "1.1.1.1:53", "8.8.8.8:53")

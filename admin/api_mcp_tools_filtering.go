@@ -329,8 +329,8 @@ var mcpFilteringTools = []mcpToolDefinition{
 			if domain == "" || !isValidDomain(domain) {
 				return nil, fmt.Errorf("invalid domain")
 			}
-			if ip == "" {
-				return nil, fmt.Errorf("ip is required")
+			if ip == "" || net.ParseIP(ip) == nil {
+				return nil, fmt.Errorf("invalid IP address")
 			}
 
 			configLock.Lock()
