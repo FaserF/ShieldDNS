@@ -153,7 +153,7 @@ func reloadRulesFastNoLock(cfg *Config) {
 	smartEngine := cfg.SmartBlockEngineEnabled && os.Getenv("DISABLE_POLICY_PROXY") != "true"
 
 	blockAttributionLock.RLock()
-	if blockAttribution == nil {
+	if blockAttribution == nil || (smartEngine && len(blockAttribution) == 0 && activeBlockEngine.Load() != nil) {
 		blockAttributionLock.RUnlock()
 		if smartEngine && activeBlockEngine.Load() != nil {
 			go func(c *Config) {

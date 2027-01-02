@@ -45,8 +45,8 @@ func checkAll() bool {
 	defer isCheckingUpstreams.Store(false)
 
 	configLock.RLock()
-	upstreams := config.Upstreams
-	dots := config.UpstreamDoT
+	upstreams := append([]string(nil), config.Upstreams...)
+	dots := append([]string(nil), config.UpstreamDoT...)
 	smart := config.UseFastestUpstream
 	configLock.RUnlock()
 
@@ -251,8 +251,9 @@ func checkDNSOnce(addr string) bool {
 	if err != nil || n < 12 { // DNS header is 12 bytes minimum
 		return false
 	}
-	// Verify Transaction ID (first 2 bytes) AND that it is a response (bit 7 of 3rd byte set)
-	return resp[0] == 0x12 && resp[1] == 0x34 && (resp[2]&0x80 != 0)
+	// Verify Transaction ID, QR bit, and healthy RCODE (NOERROR=0 or NXDOMAIN=3)
+	rcode := resp[3] & 0x0f
+	return resp[0] == 0x12 && resp[1] == 0x34 && (resp[2]&0x80 != 0) && (rcode == 0 || rcode == 3)
 }
 
 func checkDoT(addr, serverName string) bool {
@@ -310,7 +311,7 @@ func checkDoTOnce(addr, serverName string) bool {
 	}
 
 	respLen := int(respHeader[0])<<8 | int(respHeader[1])
-	if respLen < 12 || respLen > 512 {
+	if respLen < 12 || respLen > 4096 {
 		return false
 	}
 
@@ -319,8 +320,9 @@ func checkDoTOnce(addr, serverName string) bool {
 		return false
 	}
 
-	// Verify Transaction ID and QR bit
-	return resp[0] == 0xab && resp[1] == 0xcd && (resp[2]&0x80 != 0)
+	// Verify Transaction ID, QR bit, and healthy RCODE (NOERROR=0 or NXDOMAIN=3)
+	rcode := resp[3] & 0x0f
+	return resp[0] == 0xab && resp[1] == 0xcd && (resp[2]&0x80 != 0) && (rcode == 0 || rcode == 3)
 }
 
 func equal(a, b []string) bool {

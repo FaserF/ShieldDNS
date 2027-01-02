@@ -225,7 +225,7 @@ func EvaluateDNSQuery(req *dns.Msg, clientIP string) (*dns.Msg, PolicyDecision) 
 		if ytMode == "" {
 			ytMode = snap.globalYTMode
 		}
-		if _, _, targetIP, matched := GetSafeSearchMatch(qName, &Config{
+		if _, targetIP, _, matched := GetSafeSearchMatch(qName, &Config{
 			SafeSearchEnabled:  true,
 			YouTubeRestriction: ytMode,
 		}); matched && targetIP != "" {
@@ -254,6 +254,14 @@ func InspectUpstreamCNAMEs(resp *dns.Msg, clientIP string) (string, bool) {
 		target := normalizePolicyDomain(cname.Target)
 		if target == "" {
 			continue
+		}
+		if clientIP != "" {
+			if allowMap := snap.clientAllow[clientIP]; allowMap != nil && matchesDomainOrParent(target, allowMap) {
+				continue
+			}
+			if grp := snap.matchGroup(clientIP); grp != nil && matchesDomainOrParent(target, grp.allowedExact) {
+				continue
+			}
 		}
 		if isDomainBlockedByLists(target) {
 			return target, true

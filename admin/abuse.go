@@ -181,6 +181,9 @@ func pruneWindow(times []time.Time, now time.Time, window time.Duration) []time.
 	if idx == -1 {
 		return nil
 	}
+	if idx > len(times)/2 {
+		return append([]time.Time(nil), times[idx:]...)
+	}
 	return times[idx:]
 }
 
@@ -209,7 +212,7 @@ func extractTLD(domain string) string {
 func blockClientAuto(ip, reason string) {
 	configLock.RLock()
 	bpIP := config.BlockPageIP
-	whitelist := config.AutoblockWhitelist
+	whitelist := append([]string(nil), config.AutoblockWhitelist...)
 	configLock.RUnlock()
 
 	if IsPrivateOrTailnetIP(ip) || IsCriticalIP(ip, bpIP, whitelist) {
@@ -305,6 +308,7 @@ func startAbuseCleanup(ctx context.Context) {
 
 			abuseMu.Lock()
 			for ip, counters := range abuseCounters {
+				counters.Lock()
 				// 1. Prune nested domain counters and remove empty ones
 				for domain, dTimes := range counters.domainTimes {
 					counters.domainTimes[domain] = pruneWindow(dTimes, now, 10*time.Minute)
@@ -327,7 +331,9 @@ func startAbuseCleanup(ctx context.Context) {
 				counters.dgaTimes = pruneWindow(counters.dgaTimes, now, 10*time.Minute)
 
 				// 4. If no activity at all in last 10 mins, remove the client from map
-				if len(counters.allQueryTimes) == 0 && len(counters.domainTimes) == 0 && len(counters.nxdomainTimes) == 0 && len(counters.dgaTimes) == 0 {
+				empty := len(counters.allQueryTimes) == 0 && len(counters.domainTimes) == 0 && len(counters.nxdomainTimes) == 0 && len(counters.dgaTimes) == 0
+				counters.Unlock()
+				if empty {
 					delete(abuseCounters, ip)
 				}
 			}
@@ -372,6 +378,7 @@ func startAbuseCleanup(ctx context.Context) {
 
 			if changed {
 				ReloadPolicySnapshot()
+				go updateCorefile()
 			}
 		}
 	}

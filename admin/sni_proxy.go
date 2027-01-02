@@ -297,7 +297,9 @@ func (l *sniMuxListener) loop() {
 				time.Sleep(10 * time.Millisecond)
 				continue
 			}
-			close(l.acceptCh)
+			l.once.Do(func() {
+				close(l.closeCh)
+			})
 			return
 		}
 		go l.inspectAndRoute(conn)
@@ -336,11 +338,12 @@ func (l *sniMuxListener) inspectAndRoute(conn net.Conn) {
 }
 
 func (l *sniMuxListener) Accept() (net.Conn, error) {
-	conn, ok := <-l.acceptCh
-	if !ok {
+	select {
+	case conn := <-l.acceptCh:
+		return conn, nil
+	case <-l.closeCh:
 		return nil, net.ErrClosed
 	}
-	return conn, nil
 }
 
 func (l *sniMuxListener) Close() error {

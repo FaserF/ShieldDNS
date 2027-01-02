@@ -239,15 +239,16 @@ func runBlocklistUpdate(cfg *Config, restartCore bool, cacheOnly bool) bool {
 
 		syncListMetadataToConfig(blocklists, allowlists, !cacheOnly)
 
-		// Release temporary legacy maps so Go returns heap pages promptly (keep non-nil maps)
+		// Release temporary legacy maps so Go returns heap pages promptly.
+		// Set to nil so reloadRulesFastNoLock knows to rebuild from the active engine rather than wiping blocklists.
 		blockAttributionLock.Lock()
-		blockAttribution = make(map[string][]string)
+		blockAttribution = nil
 		blockAttributionLock.Unlock()
 		importantAttributionLock.Lock()
-		importantAttribution = make(map[string]struct{})
+		importantAttribution = nil
 		importantAttributionLock.Unlock()
 		allowAttributionLock.Lock()
-		allowAttribution = make(map[string][]string)
+		allowAttribution = nil
 		allowAttributionLock.Unlock()
 
 		var hostsMappings map[string]string
