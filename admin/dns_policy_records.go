@@ -193,17 +193,17 @@ func (s *PolicySnapshot) matchLocalRecord(req *dns.Msg, clientIP string, qName s
 
 	if len(resp.Answer) == 0 {
 		hasMatchingTypeRecord := false
-		hasIPv4Record := false
+		hasAddressRecord := false
 		for _, rec := range matched {
 			rt := strings.ToUpper(strings.TrimSpace(rec.raw.Type))
-			if rt == "A" {
-				hasIPv4Record = true
+			if rt == "A" || rt == "AAAA" {
+				hasAddressRecord = true
 			}
 			if (qType == dns.TypeA && rt == "A") || (qType == dns.TypeAAAA && rt == "AAAA") {
 				hasMatchingTypeRecord = true
 			}
 		}
-		if hasIPv4Record && !hasMatchingTypeRecord && (qType == dns.TypeAAAA || qType == dns.TypeHTTPS || qType == dns.TypeSVCB) {
+		if hasAddressRecord && !hasMatchingTypeRecord && (qType == dns.TypeA || qType == dns.TypeAAAA || qType == dns.TypeHTTPS || qType == dns.TypeSVCB) {
 			attachNegativeCacheSOA(resp, qFqdn, s.negativeCacheTTL)
 			return resp
 		}
@@ -269,10 +269,10 @@ func (s *PolicySnapshot) matchSplitMapping(req *dns.Msg, qName string, qType uin
 				}
 				return resp, "Split-DNS mapping (" + sm.raw.Scope + ")"
 			}
-			// Suppress AAAA and HTTPS (Type 65) so dual-stack clients don't leak to public/Cloudflare IPv6
-			if qType == dns.TypeAAAA || qType == dns.TypeHTTPS {
+			// Suppress AAAA, HTTPS (Type 65), and SVCB (Type 64) so dual-stack clients don't leak to public/Cloudflare IPv6
+			if qType == dns.TypeAAAA || qType == dns.TypeHTTPS || qType == dns.TypeSVCB {
 				attachNegativeCacheSOA(resp, qFqdn, s.negativeCacheTTL)
-				return resp, "Split-DNS IPv6/HTTPS suppression (" + sm.raw.Scope + ")"
+				return resp, "Split-DNS IPv6/HTTPS/SVCB suppression (" + sm.raw.Scope + ")"
 			}
 			return nil, ""
 		}
@@ -285,9 +285,9 @@ func (s *PolicySnapshot) matchSplitMapping(req *dns.Msg, qName string, qType uin
 			}
 			return resp, "Split-DNS mapping (" + sm.raw.Scope + ")"
 		}
-		if qType == dns.TypeHTTPS {
+		if qType == dns.TypeHTTPS || qType == dns.TypeSVCB {
 			attachNegativeCacheSOA(resp, qFqdn, s.negativeCacheTTL)
-			return resp, "Split-DNS HTTPS suppression (" + sm.raw.Scope + ")"
+			return resp, "Split-DNS HTTPS/SVCB suppression (" + sm.raw.Scope + ")"
 		}
 		return nil, ""
 	}

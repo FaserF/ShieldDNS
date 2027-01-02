@@ -78,7 +78,17 @@ func SimulateChange(req SimulationRequest) (*SimulationResult, error) {
 		aliases[k] = v
 	}
 	aiEnabled := config.AIEnabled
+	serviceCurrentlyBlocked := false
+	if action == "toggle_service" {
+		for _, id := range config.BlockedServices {
+			if strings.EqualFold(id, req.ServiceID) {
+				serviceCurrentlyBlocked = true
+				break
+			}
+		}
+	}
 	configLock.RUnlock()
+	willAllow := action == "allow_domain" || (action == "toggle_service" && serviceCurrentlyBlocked)
 
 	clientFilter := strings.TrimSpace(req.ClientIP)
 	cutoffStr := time.Now().UTC().Add(-time.Duration(window) * time.Hour).Format("2006-01-02 15:04:05")
@@ -138,13 +148,13 @@ func SimulateChange(req SimulationRequest) (*SimulationResult, error) {
 		isCurrentlyBlocked := strings.HasPrefix(status, "Blocked")
 
 		impacted := false
-		if action == "allow_domain" {
+		if willAllow {
 			if isCurrentlyBlocked {
 				res.NewlyAllowed += cnt
 				impacted = true
 			}
 		} else {
-			// block_domain or toggle_service
+			// block_domain or enabling block on toggle_service
 			if !isCurrentlyBlocked {
 				res.NewlyBlocked += cnt
 				impacted = true
@@ -159,6 +169,9 @@ func SimulateChange(req SimulationRequest) (*SimulationResult, error) {
 			res.AffectedClients[clientLabel] += cnt
 			domainHits[normDom] += cnt
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("simulation row iteration failed: %w", err)
 	}
 
 	// Build sorted top affected domains (up to 10)
@@ -176,7 +189,7 @@ func SimulateChange(req SimulationRequest) (*SimulationResult, error) {
 	}
 
 	clientCount := len(res.AffectedClients)
-	if action == "allow_domain" {
+	if willAllow {
 		res.SummarySentence = fmt.Sprintf("Would allow %d previously blocked queries across %d devices over the last %dh.", res.NewlyAllowed, clientCount, window)
 	} else {
 		res.SummarySentence = fmt.Sprintf("Would newly block %d queries across %d devices over the last %dh.", res.NewlyBlocked, clientCount, window)

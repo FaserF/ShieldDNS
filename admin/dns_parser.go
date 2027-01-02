@@ -19,28 +19,20 @@ func parseLogLine(line string) {
 		if line == "" {
 			return
 		}
-
-		prefixes := []string{"[INFO]", "[DEBUG]", "[ERROR]", "[CoreDNS]", "[CoreDNS-ERR]"}
 		found := false
-		for _, p := range prefixes {
+		for _, p := range []string{"[INFO]", "[DEBUG]", "[ERROR]", "[CoreDNS]", "[CoreDNS-ERR]"} {
 			if strings.HasPrefix(line, p) {
-				line = strings.TrimSpace(strings.TrimPrefix(line, p))
-				found = true
+				line, found = strings.TrimSpace(strings.TrimPrefix(line, p)), true
 				break
 			}
 		}
-
-		// Handle timestamp prefix like [16:23:02]
 		if !found && len(line) > 10 && line[0] == '[' && line[9] == ']' {
-			line = strings.TrimSpace(line[10:])
-			found = true
+			line, found = strings.TrimSpace(line[10:]), true
 		}
-
 		if !found {
 			break
 		}
 	}
-
 	if line == "" {
 		return
 	}
@@ -110,29 +102,17 @@ func parseLogLine(line string) {
 	}
 
 	if !strings.Contains(rflags, "qr") {
-		// Only log responses
 		return
 	}
-
 	isLocal := clientIP == "127.0.0.1" || clientIP == "::1"
 	sigKey := qDomain + "|" + qType
-
+	nowSig := time.Now()
 	recentQueriesLock.Lock()
-	if sig, ok := recentQueries[sigKey]; ok {
-		if time.Since(sig.time) < 2*time.Second {
-			// If identical query within 2s and this one is local, skip it
-			if isLocal {
-				recentQueriesLock.Unlock()
-				return
-			}
-			// If not local, always log and update the signature to external
-			recentQueries[sigKey] = querySignature{ip: clientIP, time: time.Now()}
-		} else {
-			recentQueries[sigKey] = querySignature{ip: clientIP, time: time.Now()}
-		}
-	} else {
-		recentQueries[sigKey] = querySignature{ip: clientIP, time: time.Now()}
+	if sig, ok := recentQueries[sigKey]; ok && nowSig.Sub(sig.time) < 2*time.Second && isLocal {
+		recentQueriesLock.Unlock()
+		return
 	}
+	recentQueries[sigKey] = querySignature{ip: clientIP, time: nowSig}
 	recentQueriesLock.Unlock()
 
 	// Rename local IP for better UX if we don't have a real forwarded IP
@@ -151,20 +131,11 @@ func parseLogLine(line string) {
 	// Update latest User-Agent for this IP with throttling
 	if userAgent != "" && userAgent != "-" && userAgent != "none" && userAgent != "{>User-Agent}" {
 		oldUA, _ := ipToUA.Swap(clientIP, userAgent)
-
-		shouldPersist := false
-		if oldUA == nil || oldUA.(string) != userAgent {
-			shouldPersist = true
-		} else {
-			if last, ok := lastUAUpdate.Load(clientIP); ok {
-				if time.Since(last.(time.Time)) > 1*time.Hour {
-					shouldPersist = true
-				}
-			} else {
-				shouldPersist = true
-			}
+		shouldPersist := oldUA == nil || oldUA.(string) != userAgent
+		if !shouldPersist {
+			last, ok := lastUAUpdate.Load(clientIP)
+			shouldPersist = !ok || time.Since(last.(time.Time)) > time.Hour
 		}
-
 		if shouldPersist {
 			saveClientUA(clientIP, userAgent)
 			lastUAUpdate.Store(clientIP, time.Now())
@@ -195,7 +166,11 @@ func parseLogLine(line string) {
 	} else {
 		configLock.RLock()
 		for _, cr := range config.ClientRules {
-			if cr.ClientIP == clientIP && (strings.EqualFold(cr.Domain, qDomain) || strings.HasSuffix(qDomain, "."+cr.Domain)) {
+			if cr.ClientIP != clientIP {
+				continue
+			}
+			normCR := strings.ToLower(strings.TrimSpace(cr.Domain))
+			if qDomain == normCR || strings.HasSuffix(qDomain, "."+normCR) {
 				isBlocked = !cr.IsAllowlist
 				break
 			}
@@ -260,8 +235,6 @@ func parseLogLine(line string) {
 	if isCacheHit {
 		atomic.AddInt64(&stats.CacheHits, 1)
 	}
-
-	// Update locked stats (Query types and latency)
 	statsLock.Lock()
 	if duration > 0 {
 		if stats.AverageLatency == 0 {
@@ -270,17 +243,14 @@ func parseLogLine(line string) {
 			stats.AverageLatency = (stats.AverageLatency*99 + duration) / 100
 		}
 	}
-
 	if stats.QueryTypes == nil {
 		stats.QueryTypes = make(map[string]int64)
 	}
 	stats.QueryTypes[qType]++
-
 	if stats.TopCountries == nil {
 		stats.TopCountries = make(map[string]int64)
 	}
-	cc := GetCountryCodeCached(clientIP)
-	if cc != "" && cc != "-" {
+	if cc := GetCountryCodeCached(clientIP); cc != "" && cc != "-" {
 		stats.TopCountries[cc]++
 	}
 	statsLock.Unlock()
@@ -353,24 +323,18 @@ func parseLogLine(line string) {
 		bufferLock.Unlock()
 	}
 
-	// Feed query to Abuse Detection Engine via worker channel to avoid goroutine churn
+	// Feed query to Abuse Detection Engine and SSE broadcast
 	select {
 	case abuseChan <- abuseJob{ip: clientIP, domain: qDomain, status: status}:
 	default:
-		// Drop if analyzer is overwhelmed
 	}
-
-	// Broadcast to SSE clients via central channel
 	select {
 	case sseChan <- q:
 	default:
-		// Drop broadcast if internal channel is full
 	}
 }
 
-type abuseJob struct {
-	ip, domain, status string
-}
+type abuseJob struct{ ip, domain, status string }
 
 var abuseChan = make(chan abuseJob, 1000)
 
@@ -400,6 +364,7 @@ var (
 	dohRateLimits          sync.Map // IP -> *rateLimitEntry
 	blockedClientLogSample sync.Map // clientIP -> int64 unix timestamp
 	domainLogSample        sync.Map // domain -> *domainSampleEntry
+	logSampleSweeps        atomic.Uint64
 )
 
 type domainSampleEntry struct {
@@ -408,23 +373,53 @@ type domainSampleEntry struct {
 	count   int
 }
 
+func maybeSweepLogMaps(now time.Time) {
+	if logSampleSweeps.Add(1)&511 != 0 {
+		return
+	}
+	cutoff := now.Unix() - 120
+	dohRateLimits.Range(func(k, v interface{}) bool {
+		e := v.(*rateLimitEntry)
+		e.mu.Lock()
+		stale := now.Sub(e.LastAccess) > 2*time.Minute
+		e.mu.Unlock()
+		if stale {
+			dohRateLimits.Delete(k)
+		}
+		return true
+	})
+	blockedClientLogSample.Range(func(k, v interface{}) bool {
+		if v.(int64) < cutoff {
+			blockedClientLogSample.Delete(k)
+		}
+		return true
+	})
+	domainLogSample.Range(func(k, v interface{}) bool {
+		e := v.(*domainSampleEntry)
+		e.Lock()
+		stale := e.lastSec < cutoff
+		e.Unlock()
+		if stale {
+			domainLogSample.Delete(k)
+		}
+		return true
+	})
+}
+
 func allowDomainFloodLogSample(domain string) bool {
-	now := time.Now().Unix()
-	val, _ := domainLogSample.LoadOrStore(domain, &domainSampleEntry{lastSec: now})
+	now := time.Now()
+	maybeSweepLogMaps(now)
+	nowSec := now.Unix()
+	val, _ := domainLogSample.LoadOrStore(domain, &domainSampleEntry{lastSec: nowSec})
 	entry := val.(*domainSampleEntry)
 	entry.Lock()
 	defer entry.Unlock()
-
-	if entry.lastSec != now {
-		entry.lastSec = now
-		entry.count = 1
+	if entry.lastSec != nowSec {
+		entry.lastSec, entry.count = nowSec, 1
 		return true
 	}
 	entry.count++
-	if entry.count <= 10 {
-		return true
-	}
-	return entry.count%50 == 0
+	return entry.count <= 10 || entry.count%50 == 0
 }
 
 func allowBlockedIPLogSample(ip string) bool {
@@ -452,6 +447,7 @@ func DoHRateLimitMiddleware(next http.Handler) http.Handler {
 		}
 
 		now := time.Now()
+		maybeSweepLogMaps(now)
 		v, _ := dohRateLimits.LoadOrStore(clientIP, &rateLimitEntry{LastAccess: now})
 		entry := v.(*rateLimitEntry)
 

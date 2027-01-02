@@ -4,10 +4,9 @@ import (
 	"html/template"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
-
 	"net/url"
-
 	"strings"
 )
 
@@ -26,10 +25,22 @@ func setupStaticHandlers(mux *http.ServeMux) {
 		// Fallback to searching manually if Sub fails, but it shouldn't
 	}
 
-	// Pre-parse the admin templates once at startup for high performance
+	// Pre-parse templates once at startup for high performance
 	adminTmpl, tmplErr := template.ParseFS(adminFS, "index.html", "views/*.html", "partials/*.html")
 	if tmplErr != nil {
 		slog.Error("Failed to pre-parse admin index templates", "error", tmplErr)
+	}
+	swTmpl, swErr := template.ParseFS(adminFS, "sw.js")
+	if swErr != nil {
+		slog.Error("Failed to pre-parse sw.js template", "error", swErr)
+	}
+	privacyTmpl, privErr := template.ParseFS(wwwFS, "privacy.html")
+	if privErr != nil {
+		slog.Error("Failed to pre-parse privacy.html template", "error", privErr)
+	}
+	rootIndexTmpl, rootErr := template.ParseFS(wwwFS, "index.html")
+	if rootErr != nil {
+		slog.Error("Failed to pre-parse root index.html template", "error", rootErr)
 	}
 
 	// 1. Admin Index & Assets Handler
@@ -74,17 +85,15 @@ func setupStaticHandlers(mux *http.ServeMux) {
 
 	// 2. Service Worker Handler
 	mux.HandleFunc("/admin/sw.js", func(w http.ResponseWriter, r *http.Request) {
-		tmplBytes, err := fs.ReadFile(adminFS, "sw.js")
-		if err != nil {
-			slog.Error("Failed to read sw.js from embedded FS", "error", err)
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-		tmpl, err := template.New("sw.js").Parse(string(tmplBytes))
-		if err != nil {
-			slog.Error("Failed to parse service worker template", "error", err)
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
+		tmpl := swTmpl
+		if tmpl == nil {
+			var err error
+			tmpl, err = template.ParseFS(adminFS, "sw.js")
+			if err != nil {
+				slog.Error("Failed to parse service worker template", "error", err)
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
 		}
 		w.Header().Set("Content-Type", "application/javascript")
 		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
@@ -146,7 +155,7 @@ func setupStaticHandlers(mux *http.ServeMux) {
 			r.URL.Path == "/stopped" ||
 			r.URL.Path == "/blocked"
 
-		isIngress := r.Header.Get("X-Ingress-Path") != ""
+		isIngress := r.Header.Get("X-Forwarded-Prefix") != "" || r.Header.Get("X-Ingress-Path") != ""
 		if !isInternal && !isSetupMode && !isIngress && adminDomain != "" && r.Host != adminDomain &&
 			!isLocalOrTailnetHost(r.Host) {
 			// Security: Use url.QueryEscape to prevent URI injection/Open Redirect via r.Host
@@ -197,15 +206,14 @@ func setupStaticHandlers(mux *http.ServeMux) {
 
 		// Privacy policy & transparency report
 		if r.URL.Path == "/privacy" || r.URL.Path == "/privacy/" {
-			tmplBytes, err := fs.ReadFile(wwwFS, "privacy.html")
-			if err != nil {
-				http.Error(w, "Error loading privacy page", http.StatusInternalServerError)
-				return
-			}
-			tmpl, err := template.New("privacy.html").Parse(string(tmplBytes))
-			if err != nil {
-				http.Error(w, "Error parsing privacy page template", http.StatusInternalServerError)
-				return
+			tmpl := privacyTmpl
+			if tmpl == nil {
+				var err error
+				tmpl, err = template.ParseFS(wwwFS, "privacy.html")
+				if err != nil {
+					http.Error(w, "Error parsing privacy page template", http.StatusInternalServerError)
+					return
+				}
 			}
 			configLock.RLock()
 			retentionDays := config.RetentionDays
@@ -236,19 +244,18 @@ func setupStaticHandlers(mux *http.ServeMux) {
 
 		// Case 3: Root landing page (Server-Side Rendered)
 		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
-			tmplBytes, err := fs.ReadFile(wwwFS, "index.html")
-			if err != nil {
-				http.Error(w, "Error loading landing page template", http.StatusInternalServerError)
-				return
-			}
-			tmpl, err := template.New("index.html").Parse(string(tmplBytes))
-			if err != nil {
-				http.Error(w, "Error parsing landing page template", http.StatusInternalServerError)
-				return
+			tmpl := rootIndexTmpl
+			if tmpl == nil {
+				var err error
+				tmpl, err = template.ParseFS(wwwFS, "index.html")
+				if err != nil {
+					http.Error(w, "Error parsing landing page template", http.StatusInternalServerError)
+					return
+				}
 			}
 			host := r.Host
-			if strings.Contains(host, ":") {
-				host = strings.Split(host, ":")[0]
+			if h, _, err := net.SplitHostPort(host); err == nil {
+				host = h
 			}
 			configLock.RLock()
 			signEnabled := config.SignMobileConfig

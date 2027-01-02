@@ -10,18 +10,22 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
 )
 
 var (
-	nativeVPNMu        sync.Mutex
-	nativeVPNCmd       *exec.Cmd
-	nativeVPNCancel    context.CancelFunc
-	nativeVPNActiveIf  string
-	nativeVPNLastError string
-	nativeVPNStartedAt time.Time
+	nativeVPNMu           sync.Mutex
+	nativeVPNCmd          *exec.Cmd
+	nativeVPNCancel       context.CancelFunc
+	nativeVPNRestartTimer *time.Timer
+	nativeVPNGeneration   uint64
+	nativeVPNActiveIf     string
+	nativeVPNLastError    string
+	nativeVPNStartedAt    time.Time
+	validVPNInterfaceRe   = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,15}$`)
 )
 
 var privadoCountryEndpoints = map[string]string{
@@ -168,6 +172,11 @@ func syncNativeVPN(cfg *Config) {
 	defer nativeVPNMu.Unlock()
 
 	stopLocked := func() {
+		nativeVPNGeneration++
+		if nativeVPNRestartTimer != nil {
+			nativeVPNRestartTimer.Stop()
+			nativeVPNRestartTimer = nil
+		}
 		if nativeVPNCancel != nil {
 			nativeVPNCancel()
 			nativeVPNCancel = nil
@@ -214,6 +223,11 @@ func syncNativeVPN(cfg *Config) {
 		if iface == "" {
 			iface = "tun_shield"
 		}
+		if !validVPNInterfaceRe.MatchString(iface) {
+			nativeVPNLastError = fmt.Sprintf("invalid VPN interface name: %q", iface)
+			slog.Warn("Native OpenVPN rejected invalid interface name", "interface", iface)
+			return
+		}
 		ovpnContent := strings.TrimSpace(cfg.VPNConfigContent)
 		if ovpnContent == "" && strings.EqualFold(cfg.VPNProvider, "privado") {
 			country := strings.ToUpper(strings.TrimSpace(cfg.VPNDefaultCountry))
@@ -259,13 +273,14 @@ func syncNativeVPN(cfg *Config) {
 		nativeVPNActiveIf = iface
 		nativeVPNLastError = ""
 		nativeVPNStartedAt = time.Now()
-		go func(c *exec.Cmd, ifaceName string, cfgCopy *Config) {
+		gen := nativeVPNGeneration
+		go func(c *exec.Cmd, ifaceName string, cfgCopy *Config, runGen uint64) {
 			err := c.Wait()
 			if ctx.Err() != nil {
 				return
 			}
 			nativeVPNMu.Lock()
-			stillCurrent := nativeVPNCmd == c
+			stillCurrent := nativeVPNGeneration == runGen && nativeVPNCmd == c
 			if stillCurrent {
 				if err != nil {
 					nativeVPNLastError = fmt.Sprintf("openvpn exited: %v", err)
@@ -273,17 +288,25 @@ func syncNativeVPN(cfg *Config) {
 					nativeVPNLastError = "openvpn exited unexpectedly"
 				}
 				nativeVPNCmd = nil
-			}
-			nativeVPNMu.Unlock()
-			slog.Warn("Native OpenVPN process exited; scheduling restart", "interface", ifaceName, "error", err)
-			if stillCurrent {
-				time.AfterFunc(15*time.Second, func() {
+				if nativeVPNRestartTimer != nil {
+					nativeVPNRestartTimer.Stop()
+				}
+				nativeVPNRestartTimer = time.AfterFunc(15*time.Second, func() {
+					nativeVPNMu.Lock()
+					if nativeVPNGeneration != runGen {
+						nativeVPNMu.Unlock()
+						return
+					}
+					nativeVPNRestartTimer = nil
+					nativeVPNMu.Unlock()
 					if appCtx.Err() == nil {
 						syncNativeVPN(cfgCopy)
 					}
 				})
 			}
-		}(cmd, iface, cfg.Clone())
+			nativeVPNMu.Unlock()
+			slog.Warn("Native OpenVPN process exited; scheduling restart", "interface", ifaceName, "error", err)
+		}(cmd, iface, cfg.Clone(), gen)
 		slog.Info("Native OpenVPN started in non-intrusive split-tunnel mode", "interface", iface)
 		return
 	}
