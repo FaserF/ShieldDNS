@@ -9,7 +9,7 @@ import * as fetchService from '../services/fetch.js';
 export function initClusterUI() {
     // Revoke replica
     window.revokeClusterReplica = async (replicaId) => {
-        if (!confirm('Are you sure you want to disconnect this replica? It will no longer receive synchronized updates.')) return;
+        if (!(await helpers.showConfirm('Are you sure you want to disconnect this replica? It will no longer receive synchronized updates.', 'Disconnect Replica', true))) return;
         try {
             await api.apiFetch(`${api.endpoints.clusterRevokeReplica}?id=${encodeURIComponent(replicaId)}`, { method: 'POST' });
             helpers.showToast('Replica disconnected');

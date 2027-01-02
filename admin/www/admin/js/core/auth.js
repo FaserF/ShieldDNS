@@ -153,6 +153,7 @@ export async function handleOIDCLogin() {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (data.url) {
+            // @allow-window-location external OIDC authorization redirect
             window.location.href = data.url;
         }
     } catch (e) {

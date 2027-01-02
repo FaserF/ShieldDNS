@@ -350,13 +350,29 @@ export function initEvents(fetchConfig) {
             const fromTime = document.getElementById('query-time-from')?.value || '';
             const toTime = document.getElementById('query-time-to')?.value || '';
             
-            let url = `${api.endpoints.exportLogs}?format=${type}&token=${token}`;
-            if (search) url += `&search=${encodeURIComponent(search)}`;
-            if (status) url += `&status=${encodeURIComponent(status)}`;
-            if (fromTime) url += `&from_time=${encodeURIComponent(fromTime)}`;
-            if (toTime) url += `&to_time=${encodeURIComponent(toTime)}`;
+            const params = new URLSearchParams({ format: type });
+            if (search) params.set('search', search);
+            if (status) params.set('status', status);
+            if (fromTime) params.set('from_time', fromTime);
+            if (toTime) params.set('to_time', toTime);
 
-            window.location.href = url;
+            const headers = {};
+            if (token) headers['X-API-Key'] = token;
+            const resp = await fetch(`${api.endpoints.exportLogs}?${params.toString()}`, {
+                method: 'GET',
+                headers,
+                credentials: 'same-origin'
+            });
+            if (!resp.ok) throw new Error(`Export failed (HTTP ${resp.status})`);
+            const blob = await resp.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = `shielddns-queries.${type}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
             helpers.showToast(`Log export (${type}) started`, 'info');
         } catch (err) {
             helpers.showAlert('Export failed: ' + err.message);

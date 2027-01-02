@@ -225,7 +225,10 @@ func handleBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	password := r.URL.Query().Get("password")
+	password := r.Header.Get("X-Backup-Password")
+	if password == "" {
+		password = r.URL.Query().Get("password")
+	}
 	if password != "" {
 		backupData, err = EncryptBackup(backupData, password)
 		if err != nil {

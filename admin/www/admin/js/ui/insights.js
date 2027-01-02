@@ -383,6 +383,7 @@ export async function discardAgentPlan(planID) {
 // =============================================================================
 export function downloadSupportPackage() {
     const level = getEl('support-pkg-level')?.value || 'strict';
+    // @allow-window-location direct browser attachment download
     window.location.href = `${api.endpoints.supportPackage}?level=${encodeURIComponent(level)}`;
 }
 

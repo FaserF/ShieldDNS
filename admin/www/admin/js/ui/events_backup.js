@@ -21,16 +21,37 @@ export function initBackupEvents(fetchConfig) {
     });
 
     getEl('backup-modal-cancel')?.addEventListener('click', () => closeModal(backupModal));
-    getEl('backup-modal-confirm')?.addEventListener('click', () => {
+    getEl('backup-modal-confirm')?.addEventListener('click', async () => {
         const type = getEl('backup-type').value;
         const password = getEl('backup-password').value;
         const token = localStorage.getItem('api_token');
         closeModal(backupModal);
-        const backupUrl = new URL(api.endpoints.backup, window.location.origin);
-        backupUrl.searchParams.set('token', token);
-        backupUrl.searchParams.set('type', type);
-        backupUrl.searchParams.set('password', password);
-        window.location.href = backupUrl.toString();
+        try {
+            const backupUrl = new URL(api.endpoints.backup, window.location.origin);
+            backupUrl.searchParams.set('type', type);
+            const headers = { 'X-Shield-Request': 'true' };
+            if (token) headers['X-API-Key'] = token;
+            if (password) headers['X-Backup-Password'] = password;
+            const resp = await fetch(backupUrl.toString(), {
+                method: 'GET',
+                headers,
+                credentials: 'same-origin'
+            });
+            if (!resp.ok) throw new Error(`Backup failed (HTTP ${resp.status})`);
+            const disp = resp.headers.get('Content-Disposition') || '';
+            const match = disp.match(/filename="?([^";]+)"?/i);
+            const blob = await resp.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = match ? match[1] : `shielddns-backup.${type === 'config' ? 'json' : 'zip'}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        } catch (err) {
+            helpers.showAlert('Backup failed: ' + err.message);
+        }
     });
 
     let uploadedFile = null;

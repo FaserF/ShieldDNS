@@ -11,6 +11,7 @@ async function showAlert(message, title = 'Notification') {
         const okBtn = document.getElementById('alert-ok');
 
         if (!modal || !titleEl || !messageEl || !okBtn) {
+            // @allow-native-dialog fallback when alert modal DOM is absent
             alert(message);
             resolve();
             return;

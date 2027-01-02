@@ -52,6 +52,7 @@ export const showAlert = (msg, title = 'Notification') => {
             window.addEventListener('keydown', escListener);
             okBtn.onclick = close;
         } else {
+            // @allow-native-dialog fallback when alert modal DOM is absent
             alert(msg);
             resolve();
         }
