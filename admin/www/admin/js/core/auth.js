@@ -190,7 +190,7 @@ export async function handleMFAVerify() {
     const btn = getEl('mfa-confirm-btn');
     helpers.setBtnLoading(btn, true, 'Verifying...');
     try {
-        await api.apiFetch('/api/mfa/challenge', {
+        await api.apiFetch(api.endpoints.mfaChallenge, {
             method: 'POST',
             body: JSON.stringify({ code })
         });
@@ -206,7 +206,7 @@ export async function handlePasskeyLogin(evt) {
     const btn = (evt && evt.currentTarget) || getEl('login-passkey-btn') || getEl('mfa-use-passkey-btn');
     if (btn) helpers.setBtnLoading(btn, true, 'Connecting...');
     try {
-        const options = await api.apiFetch('/api/mfa/webauthn/login/start', { method: 'POST' });
+        const options = await api.apiFetch(api.endpoints.mfaWebAuthnLoginStart, { method: 'POST' });
         
         options.publicKey.challenge = helpers.bufferFromBase64(options.publicKey.challenge);
         if (options.publicKey.allowCredentials) {
@@ -229,7 +229,7 @@ export async function handlePasskeyLogin(evt) {
             }
         };
 
-        await api.apiFetch('/api/mfa/webauthn/login/finish', {
+        await api.apiFetch(api.endpoints.mfaWebAuthnLoginFinish, {
             method: 'POST',
             body: JSON.stringify(credentialJSON)
         });

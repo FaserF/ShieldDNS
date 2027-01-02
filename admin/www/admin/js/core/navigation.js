@@ -72,7 +72,9 @@ export function navigateTo(target, params = {}) {
 
 export function startDiagTimer(fetchDiagnostics) {
     stopDiagTimer();
-    state.diagnosticsInterval = setInterval(fetchDiagnostics, 10000);
+    state.diagnosticsInterval = setInterval(() => {
+        if (!document.hidden) fetchDiagnostics();
+    }, 10000);
 }
 
 export function stopDiagTimer() {
@@ -85,7 +87,7 @@ export function stopDiagTimer() {
 export function startSystemLogStream() {
     stopSystemLogStream();
     const term = getEl('system-log-terminal');
-    if (term) term.innerHTML = '';
+    if (term) term.textContent = '';
     state.systemLogStream = new EventSource(api.endpoints.systemLogs);
 
     let pendingLogs = [];
@@ -94,20 +96,38 @@ export function startSystemLogStream() {
     const flushLogs = () => {
         rafScheduled = false;
         if (!term || pendingLogs.length === 0) return;
-        term.innerHTML += pendingLogs.join('');
+        const fragment = document.createDocumentFragment();
+        for (const line of pendingLogs) {
+            const div = document.createElement('div');
+            div.textContent = line;
+            fragment.appendChild(div);
+        }
         pendingLogs = [];
+        term.appendChild(fragment);
+        while (term.childNodes.length > 500) {
+            term.removeChild(term.firstChild);
+        }
         term.scrollTop = term.scrollHeight;
     };
 
     state.systemLogStream.onmessage = (e) => {
         if (!term) return;
-        pendingLogs.push(e.data + '\n');
+        pendingLogs.push(e.data);
         if (!rafScheduled) {
             rafScheduled = true;
             requestAnimationFrame(flushLogs);
         }
     };
-    state.systemLogStream.onerror = () => stopSystemLogStream();
+    state.systemLogStream.onerror = () => {
+        if (term) {
+            const errLine = document.createElement('div');
+            errLine.className = 'text-danger';
+            errLine.textContent = '[System log stream disconnected]';
+            term.appendChild(errLine);
+            term.scrollTop = term.scrollHeight;
+        }
+        stopSystemLogStream();
+    };
 }
 
 export function stopSystemLogStream() {

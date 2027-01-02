@@ -61,11 +61,8 @@ export class VirtualScroller {
         const scrollTop = this.container.scrollTop;
         const containerHeight = this.container.clientHeight;
         
-        // If hidden or just becoming visible, dimensions might be 0. 
-        // Schedule a follow-up if we have data but no height yet.
-        if (containerHeight === 0 && this.data.length > 0) {
-            this._scheduleRender();
-        }
+        // Hidden container dimensions are handled by ResizeObserver; avoid rAF spin loop when height is 0.
+        if (containerHeight === 0) return;
         
         const startIndex = Math.max(0, Math.floor(scrollTop / this.rowHeight) - this.buffer);
         const endIndex = Math.min(this.data.length, Math.floor((scrollTop + containerHeight) / this.rowHeight) + this.buffer);

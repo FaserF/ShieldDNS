@@ -38,10 +38,12 @@ export async function initMFA() {
 
 async function startTOTPSetup() {
     try {
-        const res = await api.apiFetch('/api/mfa/totp/setup', { method: 'POST' });
+        const res = await api.apiFetch(api.endpoints.mfaTOTPSetup, { method: 'POST' });
         const qrImg = getEl('mfa-qr-code');
         const secretVal = getEl('mfa-secret-value');
         const secretContainer = getEl('mfa-secret-container');
+
+        state.pendingTOTPSecret = res.secret;
 
         if (qrImg) {
             qrImg.src = res.qr;
@@ -73,7 +75,7 @@ async function handleTOTPVerify() {
     try {
         await api.apiFetch(api.endpoints.mfaTOTPVerify, {
             method: 'POST',
-            body: JSON.stringify({ code, secret: state.pendingTOTPSecret, name })
+            body: JSON.stringify({ code, secret: secret || state.pendingTOTPSecret, name })
         });
         helpers.showToast('Authenticator App added!');
         

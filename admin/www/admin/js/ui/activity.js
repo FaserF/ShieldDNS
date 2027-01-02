@@ -2,6 +2,7 @@
  * System Activity Overlay - Provides live feedback during long-running tasks
  */
 import { getEl } from '../core/state.js';
+import { endpoints } from '../services/api.js';
 
 let logSource = null;
 let isOverlayVisible = false;
@@ -58,7 +59,7 @@ export const hideActivityOverlay = (success = true) => {
 const startLogStream = (container) => {
     if (logSource) return;
 
-    logSource = new EventSource('/api/system-logs');
+    logSource = new EventSource(endpoints.systemLogs);
     let pendingLines = [];
     let rafScheduled = false;
 
