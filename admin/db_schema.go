@@ -162,8 +162,12 @@ func parseMySQLDSN(rawURL string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	user := u.User.Username()
-	pass, hasPass := u.User.Password()
+	var user, pass string
+	var hasPass bool
+	if u.User != nil {
+		user = u.User.Username()
+		pass, hasPass = u.User.Password()
+	}
 	auth := user
 	if hasPass {
 		auth += ":" + pass
@@ -215,12 +219,6 @@ func initMySQLSchema(targetDB *sql.DB) error {
 			country_code VARCHAR(16),
 			node_name VARCHAR(128) DEFAULT ''
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
-		`CREATE INDEX IF NOT EXISTS idx_queries_client_ts ON queries(client_ip, timestamp)`,
-		`CREATE INDEX IF NOT EXISTS idx_queries_ts_client ON queries(timestamp, client_ip)`,
-		`CREATE INDEX IF NOT EXISTS idx_queries_domain_ts ON queries(domain, timestamp)`,
-		`CREATE INDEX IF NOT EXISTS idx_queries_hourly_agg ON queries(timestamp, status, is_cache_hit)`,
-		`CREATE INDEX IF NOT EXISTS idx_queries_ts_type ON queries(timestamp, type)`,
-		`CREATE INDEX IF NOT EXISTS idx_queries_ts_country ON queries(timestamp, country_code)`,
 		`CREATE TABLE IF NOT EXISTS clients (
 			ip VARCHAR(64) PRIMARY KEY,
 			user_agent TEXT,

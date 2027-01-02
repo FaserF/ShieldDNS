@@ -34,6 +34,9 @@ func fetchTopBlocked() ([]map[string]interface{}, error) {
 			result = append(result, map[string]interface{}{"domain": domain, "count": count})
 		}
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	return result, nil
 }
 
@@ -118,7 +121,13 @@ func fetchTopClients() ([]map[string]interface{}, error) {
 	defer rows.Close()
 
 	configLock.RLock()
-	aliases := config.ClientAliases
+	var aliases map[string]string
+	if len(config.ClientAliases) > 0 {
+		aliases = make(map[string]string, len(config.ClientAliases))
+		for k, v := range config.ClientAliases {
+			aliases[k] = v
+		}
+	}
 	configLock.RUnlock()
 
 	result := make([]map[string]interface{}, 0)
@@ -137,7 +146,9 @@ func fetchTopClients() ([]map[string]interface{}, error) {
 		}
 		countryCode := ""
 		if val, ok := ipInfoCache.Load(clientIP); ok {
-			countryCode = val.(IPInfo).CountryCode
+			if info, ok := val.(IPInfo); ok {
+				countryCode = info.CountryCode
+			}
 		}
 		if countryCode == "" || countryCode == "-" || countryCode == "geo" {
 			countryCode = GetCountryCodeCached(clientIP)
@@ -151,6 +162,9 @@ func fetchTopClients() ([]map[string]interface{}, error) {
 			"count":        count,
 			"country_code": strings.ToLower(countryCode),
 		})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return result, nil
 }

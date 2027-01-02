@@ -146,6 +146,13 @@ func startDBWorker(ctx context.Context) {
 		for {
 			select {
 			case <-ctx.Done():
+				bufferLock.Lock()
+				toFlush := logBuffer
+				logBuffer = nil
+				bufferLock.Unlock()
+				if len(toFlush) > 0 {
+					flushLogs(toFlush)
+				}
 				return
 			case <-ticker.C:
 				cleanup()
@@ -162,6 +169,13 @@ func startLogWorker(ctx context.Context) {
 		for {
 			select {
 			case <-ctx.Done():
+				bufferLock.Lock()
+				toFlush := logBuffer
+				logBuffer = nil
+				bufferLock.Unlock()
+				if len(toFlush) > 0 {
+					flushLogs(toFlush)
+				}
 				return
 			case <-ticker.C:
 				bufferLock.Lock()
@@ -184,6 +198,13 @@ func startLogWorker(ctx context.Context) {
 		for {
 			select {
 			case <-ctx.Done():
+				bufferLock.Lock()
+				toFlush := logBuffer
+				logBuffer = nil
+				bufferLock.Unlock()
+				if len(toFlush) > 0 {
+					flushLogs(toFlush)
+				}
 				return
 			case <-ticker.C:
 				targetHour := time.Now().UTC().Add(-1 * time.Hour).Truncate(time.Hour).Format("2006-01-02 15:04:05")
@@ -240,10 +261,6 @@ func isTransientDBConnError(err error) bool {
 func flushLogs(queries []Query) {
 	if db == nil || len(queries) == 0 {
 		return
-	}
-
-	if len(queries) > 1000 {
-		queries = queries[:1000]
 	}
 
 	tx, err := db.Begin()

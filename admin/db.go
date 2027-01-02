@@ -89,12 +89,16 @@ func rebind(query string) string {
 	inQuote := false
 	var quoteChar rune
 
-	for i, r := range query {
+	runes := []rune(query)
+	for i := 0; i < len(runes); i++ {
+		r := runes[i]
 		if inQuote {
 			b.WriteRune(r)
 			if r == quoteChar {
-				if quoteChar == '\'' && i+1 < len(query) && rune(query[i+1]) == '\'' {
-					// escaped quote
+				if quoteChar == '\'' && i+1 < len(runes) && runes[i+1] == '\'' {
+					// escaped single quote: consume second quote without closing string
+					b.WriteRune(runes[i+1])
+					i++
 				} else {
 					inQuote = false
 				}

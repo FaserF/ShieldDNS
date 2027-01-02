@@ -247,6 +247,9 @@ func getAllClients() ([]map[string]interface{}, error) {
 		}
 	}
 
+	if err := rows.Err(); err != nil {
+		return results, err
+	}
 	return results, nil
 }
 
@@ -259,6 +262,23 @@ func ClearQueryLogs() error {
 		slog.Error("Failed to clear query logs", "error", err)
 		return err
 	}
+	_, _ = dbExec("DELETE FROM hourly_stats")
+	avgLatencyMu.Lock()
+	cachedAvgLatency = 0
+	lastAvgLatencyUpdate = time.Time{}
+	avgLatencyMu.Unlock()
+	uniqueClientsMu.Lock()
+	cachedUniqueClients = 0
+	lastUniqueUpdate = time.Time{}
+	uniqueClientsMu.Unlock()
+	topBlockedMu.Lock()
+	topBlockedCache = nil
+	topBlockedCacheTime = time.Time{}
+	topBlockedMu.Unlock()
+	topClientsMu.Lock()
+	topClientsCache = nil
+	topClientsCacheTime = time.Time{}
+	topClientsMu.Unlock()
 	if dbDriver == "sqlite" {
 		_, _ = db.Exec("VACUUM")
 	} else if dbDriver == "postgres" {

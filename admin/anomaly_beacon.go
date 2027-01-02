@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -112,11 +113,13 @@ func DetectAnomalies() ([]AnomalyFinding, error) {
 	configLock.RUnlock()
 
 	cutoff := time.Now().UTC().Add(-3 * time.Hour).Format("2006-01-02 15:04:05")
-	rows, err := dbQuery(`
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	rows, err := dbQueryContext(ctx, `
 		SELECT client_ip, domain, status, timestamp
 		FROM queries
 		WHERE timestamp >= ?
-		ORDER BY client_ip, domain, timestamp ASC
+		LIMIT 50000
 	`, cutoff)
 	if err != nil {
 		return nil, fmt.Errorf("anomaly scan query failed: %w", err)
@@ -168,6 +171,10 @@ func DetectAnomalies() ([]AnomalyFinding, error) {
 		if _, exists := distinctDomains[normDom]; !exists {
 			distinctDomains[normDom] = cip
 		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("anomaly scan iteration failed: %w", err)
 	}
 
 	var findings []AnomalyFinding
@@ -385,6 +392,7 @@ func handleAcknowledgeAnomaly(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 	var req struct {
 		ID   string `json:"id"`
 		Undo bool   `json:"undo"`
@@ -403,6 +411,7 @@ func handleMuteAnomaly(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 	var req struct {
 		ClientIP string `json:"client_ip"`
 		Kind     string `json:"kind"`
