@@ -119,8 +119,11 @@ func defaultFetchOIDCDiscovery(issuer string) (oidcDiscovery, error) {
 		return oidcDiscovery{}, fmt.Errorf("oidc discovery returned HTTP %d", resp.StatusCode)
 	}
 	var d oidcDiscovery
-	if err := json.NewDecoder(resp.Body).Decode(&d); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&d); err != nil {
 		return oidcDiscovery{}, err
+	}
+	if d.Issuer != "" && strings.TrimRight(d.Issuer, "/") != strings.TrimRight(issuer, "/") {
+		return oidcDiscovery{}, fmt.Errorf("oidc discovery issuer mismatch: got %q", d.Issuer)
 	}
 	oidcDiscoveryCache.Store(issuer, oidcCacheEntry[oidcDiscovery]{Value: d, ExpiresAt: now.Add(5 * time.Minute)})
 	return d, nil
@@ -147,7 +150,7 @@ func defaultFetchOIDCJWKS(jwksURI string) (jwkSet, error) {
 		return jwkSet{}, fmt.Errorf("jwks returned HTTP %d", resp.StatusCode)
 	}
 	var set jwkSet
-	if err := json.NewDecoder(resp.Body).Decode(&set); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&set); err != nil {
 		return jwkSet{}, err
 	}
 	oidcJWKSCache.Store(jwksURI, oidcCacheEntry[jwkSet]{Value: set, ExpiresAt: now.Add(5 * time.Minute)})
@@ -206,7 +209,7 @@ func verifyRS256JWT(rawToken, expectedIssuer string, expectedAudiences []string,
 	var matchedKey *jwkKey
 	for i := range jwks.Keys {
 		k := &jwks.Keys[i]
-		if k.Kty != "RSA" {
+		if k.Kty != "RSA" || (k.Use != "" && k.Use != "sig") {
 			continue
 		}
 		if hdr.Kid == "" || k.Kid == hdr.Kid {
@@ -254,9 +257,23 @@ func verifyRS256JWT(rawToken, expectedIssuer string, expectedAudiences []string,
 	}
 
 	// Expiry check (allow 30s clock skew)
+	nowUnix := time.Now().Unix()
 	expVal, ok := claims["exp"].(float64)
-	if !ok || time.Now().Unix() > int64(expVal)+30 {
+	if !ok || nowUnix > int64(expVal)+30 {
 		return nil, errors.New("jwt expired")
+	}
+
+	// Not-before check (allow 60s clock skew)
+	if nbfRaw, hasNBF := claims["nbf"]; hasNBF {
+		nbfVal, ok := nbfRaw.(float64)
+		if !ok || nowUnix+60 < int64(nbfVal) {
+			return nil, errors.New("jwt not yet valid")
+		}
+	}
+
+	// Require non-empty subject claim
+	if subVal, _ := claims["sub"].(string); strings.TrimSpace(subVal) == "" {
+		return nil, errors.New("jwt missing sub claim")
 	}
 
 	// Issuer check
@@ -295,10 +312,21 @@ func verifyRS256JWT(rawToken, expectedIssuer string, expectedAudiences []string,
 	return claims, nil
 }
 
-func randomURLSafe(nBytes int) string {
+func pruneExpiredOIDCStates(now time.Time) {
+	oidcStateStore.Range(func(key, val interface{}) bool {
+		if entry, ok := val.(oidcStateEntry); !ok || now.After(entry.ExpiresAt) {
+			oidcStateStore.Delete(key)
+		}
+		return true
+	})
+}
+
+func randomURLSafe(nBytes int) (string, error) {
 	b := make([]byte, nBytes)
-	_, _ = rand.Read(b)
-	return base64.RawURLEncoding.EncodeToString(b)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("crypto/rand failed: %w", err)
+	}
+	return base64.RawURLEncoding.EncodeToString(b), nil
 }
 
 func parseOIDCUserMappingEnv(raw string) map[string]string {

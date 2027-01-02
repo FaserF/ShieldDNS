@@ -41,8 +41,33 @@ func getVaultKey() ([]byte, error) {
 			vaultKeyErr = fmt.Errorf("vault key generation failed: %w", err)
 			return
 		}
-		_ = os.MkdirAll(filepath.Dir(keyPath), 0o700)
-		_ = os.WriteFile(keyPath, generated, 0o600)
+		if err := os.MkdirAll(filepath.Dir(keyPath), 0o700); err != nil {
+			vaultKeyErr = fmt.Errorf("vault key directory creation failed: %w", err)
+			return
+		}
+		f, err := os.OpenFile(keyPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			if os.IsExist(err) {
+				if raw, rerr := os.ReadFile(keyPath); rerr == nil && len(raw) >= 32 {
+					vaultKey = raw[:32]
+					return
+				} else if rerr != nil {
+					vaultKeyErr = fmt.Errorf("vault key read failed: %w", rerr)
+					return
+				}
+			}
+			vaultKeyErr = fmt.Errorf("vault key file creation failed: %w", err)
+			return
+		}
+		if _, err := f.Write(generated); err != nil {
+			_ = f.Close()
+			vaultKeyErr = fmt.Errorf("vault key write failed: %w", err)
+			return
+		}
+		if err := f.Close(); err != nil {
+			vaultKeyErr = fmt.Errorf("vault key close failed: %w", err)
+			return
+		}
 		vaultKey = generated
 	})
 	return vaultKey, vaultKeyErr

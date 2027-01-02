@@ -231,6 +231,10 @@ func handleSetup(w http.ResponseWriter, r *http.Request) {
 		joinRec := &bufferedResponseWriter{header: make(http.Header), body: new(bytes.Buffer)}
 		handleClusterJoin(joinRec, joinHTTPReq)
 		configLock.Lock()
+		if config.AdminPasswordHashed != "" {
+			http.Error(w, "Already setup", http.StatusConflict)
+			return
+		}
 
 		if joinRec.code != 0 && joinRec.code != http.StatusOK {
 			http.Error(w, "Failed to connect to Primary: "+joinRec.body.String(), joinRec.code)
@@ -387,8 +391,14 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleLogout(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 	if cookie, err := r.Cookie(CookieName); err == nil {
 		sessionStore.Delete(cookie.Value)
+		pendingTOTPSecrets.Delete(cookie.Value)
+		waSessionStore.Delete(cookie.Value)
 	}
 	isSecure := r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
 	http.SetCookie(w, &http.Cookie{
@@ -398,6 +408,7 @@ func handleLogout(w http.ResponseWriter, r *http.Request) {
 		HttpOnly: true,
 		Secure:   isSecure,
 		MaxAge:   -1,
+		SameSite: http.SameSiteLaxMode,
 	})
 	w.WriteHeader(http.StatusOK)
 }
@@ -440,9 +451,17 @@ func handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		slog.Error("Failed to save config in handleTokenLogin", "error", err)
 	}
 
-	// Clear all sessions on pwd change
+	// Clear all sessions and pending MFA challenges on pwd change
 	sessionStore.Range(func(key, value interface{}) bool {
 		sessionStore.Delete(key)
+		return true
+	})
+	pendingTOTPSecrets.Range(func(key, value interface{}) bool {
+		pendingTOTPSecrets.Delete(key)
+		return true
+	})
+	waSessionStore.Range(func(key, value interface{}) bool {
+		waSessionStore.Delete(key)
 		return true
 	})
 

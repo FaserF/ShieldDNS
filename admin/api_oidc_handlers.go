@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 
@@ -45,16 +46,30 @@ func handleOIDCLogin(w http.ResponseWriter, r *http.Request) {
 	if redirectURL == "" {
 		redirectURL = resolveExternalBaseURL(r) + "/api/auth/oidc/callback"
 	}
-	state := randomURLSafe(24)
-	verifier := randomURLSafe(32)
-	nonce := randomURLSafe(24)
+	state, err := randomURLSafe(24)
+	if err != nil {
+		http.Error(w, "Failed to generate OIDC state", http.StatusInternalServerError)
+		return
+	}
+	verifier, err := randomURLSafe(32)
+	if err != nil {
+		http.Error(w, "Failed to generate OIDC verifier", http.StatusInternalServerError)
+		return
+	}
+	nonce, err := randomURLSafe(24)
+	if err != nil {
+		http.Error(w, "Failed to generate OIDC nonce", http.StatusInternalServerError)
+		return
+	}
 	sum := sha256.Sum256([]byte(verifier))
 	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
 
+	now := time.Now()
+	pruneExpiredOIDCStates(now)
 	oidcStateStore.Store(state, oidcStateEntry{
 		CodeVerifier: verifier,
 		Nonce:        nonce,
-		ExpiresAt:    time.Now().Add(10 * time.Minute),
+		ExpiresAt:    now.Add(10 * time.Minute),
 	})
 
 	u, err := url.Parse(disco.AuthorizationEndpoint)
@@ -128,7 +143,8 @@ func handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "OIDC ID token verification failed: "+err.Error(), http.StatusUnauthorized)
 		return
 	}
-	if nonceClaim, _ := claims["nonce"].(string); nonceClaim != entry.Nonce {
+	nonceClaim, _ := claims["nonce"].(string)
+	if entry.Nonce == "" || nonceClaim == "" || subtle.ConstantTimeCompare([]byte(nonceClaim), []byte(entry.Nonce)) != 1 {
 		http.Error(w, "OIDC nonce mismatch", http.StatusUnauthorized)
 		return
 	}
