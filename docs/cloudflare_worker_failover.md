@@ -331,7 +331,7 @@ async function handleLanding(request) {
   <style>
     body { font-family: system-ui, sans-serif; background: #0b0f19; color: #f3f4f6; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
     .card { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 32px; max-width: 520px; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-    h1 { font-size: 1.5rem; margin-top: 0; display: flex; align-items: center; gap: 10px; color: #60a5fa; }
+    h2 { font-size: 1.5rem; margin-top: 0; display: flex; align-items: center; gap: 10px; color: #60a5fa; }
     .node { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(0,0,0,0.25); border-radius: 8px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.06); }
     .badge { padding: 4px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: bold; }
     .badge.online { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
@@ -343,7 +343,7 @@ async function handleLanding(request) {
 </head>
 <body>
   <div class="card">
-    <h1>🛡️ ShieldDNS Dispatcher</h1>
+    <h2>🛡️ ShieldDNS Dispatcher</h2>
     <p style="color:#9ca3af; font-size:0.9rem;">Cloudflare Worker High-Availability Gateway</p>
     <div style="margin: 20px 0;">
       ${nodeStatuses.map(n => `

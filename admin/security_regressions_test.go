@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/base64"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -169,5 +171,45 @@ func TestDialSOCKS5_RejectsOversizedInputs(t *testing.T) {
 	longCred := url.UserPassword(strings.Repeat("u", 256), "pw")
 	if _, err := dialSOCKS5("127.0.0.1:1080", "example.com:443", longCred, time.Second); err == nil {
 		t.Error("expected error for username > 255 bytes")
+	}
+}
+
+func TestHandleSystemBackup_RejectsQueryPasswordAndAcceptsHeader(t *testing.T) {
+	zipMagic := []byte{'P', 'K', 0x03, 0x04}
+
+	// Query param ?password= must be ignored (returns unencrypted ZIP).
+	rrQuery := httptest.NewRecorder()
+	handleBackup(rrQuery, httptest.NewRequest(http.MethodGet, "/api/system/backup?type=config&password=secret", nil))
+	if rrQuery.Code != http.StatusOK {
+		t.Fatalf("expected 200 for query backup, got %d: %s", rrQuery.Code, rrQuery.Body.String())
+	}
+	if !bytes.HasPrefix(rrQuery.Body.Bytes(), zipMagic) {
+		t.Fatalf("expected unencrypted ZIP when only ?password= is supplied, got prefix %q", rrQuery.Body.Bytes()[:min(16, rrQuery.Body.Len())])
+	}
+
+	// X-Backup-Password-B64 with UTF-8 password encrypts properly.
+	const utf8Pwd = "pässwörd🔒"
+	reqB64 := httptest.NewRequest(http.MethodGet, "/api/system/backup?type=config", nil)
+	reqB64.Header.Set("X-Backup-Password-B64", base64.StdEncoding.EncodeToString([]byte(utf8Pwd)))
+	rrB64 := httptest.NewRecorder()
+	handleBackup(rrB64, reqB64)
+	if rrB64.Code != http.StatusOK {
+		t.Fatalf("expected 200 for X-Backup-Password-B64 backup, got %d: %s", rrB64.Code, rrB64.Body.String())
+	}
+	dec, err := DecryptBackup(rrB64.Body.Bytes(), utf8Pwd)
+	if err != nil {
+		t.Fatalf("DecryptBackup failed for X-Backup-Password-B64 payload: %v", err)
+	}
+	if !bytes.HasPrefix(dec, zipMagic) {
+		t.Fatalf("expected decrypted payload to start with ZIP magic, got %q", dec[:min(16, len(dec))])
+	}
+
+	// Invalid base64 returns 400.
+	reqBad := httptest.NewRequest(http.MethodGet, "/api/system/backup?type=config", nil)
+	reqBad.Header.Set("X-Backup-Password-B64", "!!!")
+	rrBad := httptest.NewRecorder()
+	handleBackup(rrBad, reqBad)
+	if rrBad.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid X-Backup-Password-B64, got %d", rrBad.Code)
 	}
 }

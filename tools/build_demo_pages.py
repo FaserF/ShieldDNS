@@ -51,9 +51,76 @@ def render_static_html(raw: str, templates: dict[str, str], version: str) -> str
     return rendered
 
 
+def _ensure_faserf_vendor_assets(out_dir: Path) -> None:
+    """Populate vendor/faserf assets for standalone CI checkouts where gitignored dist files are absent."""
+    vendor_dir = out_dir / "vendor" / "faserf"
+    vendor_dir.mkdir(parents=True, exist_ok=True)
+
+    token_sources = [
+        ROOT.parent / "template-repo" / "frontend-template" / "shared-tokens",
+        ROOT.parent / "template-repo" / "pages-template" / "node_modules" / "@faserf" / "tokens",
+    ]
+    for src in token_sources:
+        if not src.is_dir():
+            continue
+        for css_name in ("faserf-tokens.css", "faserf-themes.css", "faserf-base.css"):
+            dst = vendor_dir / css_name
+            cand = src / css_name
+            if not dst.exists() and cand.is_file():
+                shutil.copy2(cand, dst)
+        fonts_src = src / "fonts"
+        fonts_dst = vendor_dir / "fonts"
+        if fonts_src.is_dir() and not fonts_dst.exists():
+            shutil.copytree(fonts_src, fonts_dst, dirs_exist_ok=True)
+
+    ui_core_sources = [
+        ROOT.parent / "template-repo" / "frontend-template" / "ui-core" / "dist",
+        ROOT.parent / "template-repo" / "pages-template" / "node_modules" / "@faserf" / "ui-core" / "dist",
+    ]
+    for src in ui_core_sources:
+        if not src.is_dir():
+            continue
+        for asset in ("ui-core.css", "ui-core.js"):
+            dst = vendor_dir / asset
+            cand = src / asset
+            if not dst.exists() and cand.is_file():
+                shutil.copy2(cand, dst)
+
+    ui_core_js = vendor_dir / "ui-core.js"
+    if not ui_core_js.exists():
+        ui_core_js.write_text(
+            "// Minimal demo fallback when @faserf/ui-core dist is not present in CI.\n"
+            "if (!customElements.get('faserf-theme-switch')) {\n"
+            "  class FaserfThemeSwitch extends HTMLElement {\n"
+            "    connectedCallback() {\n"
+            "      const btn = document.createElement('button');\n"
+            "      btn.type = 'button';\n"
+            "      btn.textContent = 'Theme';\n"
+            "      btn.addEventListener('click', () => {\n"
+            "        const cur = document.documentElement.getAttribute('data-faserf-theme') || 'auto';\n"
+            "        const next = cur === 'light' ? 'dark' : cur === 'dark' ? 'auto' : 'light';\n"
+            "        document.documentElement.setAttribute('data-faserf-theme', next);\n"
+            "      });\n"
+            "      this.replaceChildren(btn);\n"
+            "    }\n"
+            "  }\n"
+            "  customElements.define('faserf-theme-switch', FaserfThemeSwitch);\n"
+            "}\n",
+            encoding="utf-8",
+        )
+    ui_core_css = vendor_dir / "ui-core.css"
+    if not ui_core_css.exists():
+        ui_core_css.write_text("/* demo fallback */\n", encoding="utf-8")
+
+
 def build_demo_bundle(out_dir: Path, version: str = "demo-v1") -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(WWW_ADMIN, out_dir, dirs_exist_ok=True)
+    shutil.copytree(
+        WWW_ADMIN,
+        out_dir,
+        dirs_exist_ok=True,
+        ignore=shutil.ignore_patterns("views", "partials"),
+    )
 
     for asset in ("logo.png", "favicon.ico"):
         src = WWW_ROOT / asset
@@ -63,6 +130,7 @@ def build_demo_bundle(out_dir: Path, version: str = "demo-v1") -> None:
     vendor_src = WWW_ROOT / "vendor"
     if vendor_src.exists():
         shutil.copytree(vendor_src, out_dir / "vendor", dirs_exist_ok=True)
+    _ensure_faserf_vendor_assets(out_dir)
 
     templates = load_named_templates()
     index_path = out_dir / "index.html"
