@@ -27,6 +27,12 @@ func TestAuthMiddleware(t *testing.T) {
 			ID:          "test-2",
 			Name:        "Full Access",
 			TokenHash:   hashToken("test-token-full"),
+			Permissions: []string{"admin:all"},
+		},
+		{
+			ID:          "test-3",
+			Name:        "Read All",
+			TokenHash:   hashToken("test-token-read-all"),
 			Permissions: []string{"read:all"},
 		},
 	}
@@ -48,6 +54,8 @@ func TestAuthMiddleware(t *testing.T) {
 		{"Valid Read Token", "test-token-read", "/api/stats", "GET", http.StatusOK},
 		{"Forbidden Write", "test-token-read", "/api/filtering/toggle", "POST", http.StatusForbidden},
 		{"Valid Full Token Write", "test-token-full", "/api/filtering/toggle", "POST", http.StatusOK},
+		{"Read All Denied Write", "test-token-read-all", "/api/filtering/toggle", "POST", http.StatusForbidden},
+		{"Read All Allowed Read", "test-token-read-all", "/api/stats", "GET", http.StatusOK},
 		{"Invalid Token", "bad-token", "/api/stats", "GET", http.StatusUnauthorized},
 	}
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -34,11 +35,48 @@ func TestSIEMSinks_FormatAndWebhookBatch(t *testing.T) {
 	}))
 	defer srv.Close()
 
+	siemAllowPrivateForTest = true
+	t.Cleanup(func() { siemAllowPrivateForTest = false })
+
 	sendWebhookSink(srv.URL, "secret-token", []Query{q})
 	if gotAuth != "Bearer secret-token" {
 		t.Fatalf("expected Bearer secret-token, got %q", gotAuth)
 	}
 	if !strings.Contains(gotBody, `"domain":"example.org"`) {
 		t.Fatalf("expected NDJSON body containing domain, got %q", gotBody)
+	}
+}
+
+func TestValidateSinkTarget_SSRFAndPathTraversal(t *testing.T) {
+	siemAllowPrivateForTest = false
+
+	invalid := []struct {
+		target string
+		isFile bool
+	}{
+		{"http://127.0.0.1:8080", false},
+		{"http://169.254.169.254/latest/meta-data", false},
+		{"http://" + net.IPv4(10, 0, 0, 5).String() + "/hook", false},
+		{"ftp://example.com", false},
+		{"/etc/passwd", true},
+		{"/var/log/shielddns/../../etc/passwd", true},
+	}
+	for _, tc := range invalid {
+		if err := validateSinkTarget(tc.target, tc.isFile); err == nil {
+			t.Errorf("expected validateSinkTarget(%q, %v) to fail, got nil", tc.target, tc.isFile)
+		}
+	}
+
+	valid := []struct {
+		target string
+		isFile bool
+	}{
+		{"https://siem.example.com/ingest", false},
+		{"/var/log/shielddns/queries.jsonl", true},
+	}
+	for _, tc := range valid {
+		if err := validateSinkTarget(tc.target, tc.isFile); err != nil {
+			t.Errorf("expected validateSinkTarget(%q, %v) to succeed, got %v", tc.target, tc.isFile, err)
+		}
 	}
 }

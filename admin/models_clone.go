@@ -207,7 +207,7 @@ func (c *Config) Clone() *Config {
 		for i, s := range c.Schedules {
 			cs := s
 			if s.Days != nil {
-				cs.Days = append([]int(nil), s.Days...)
+				cs.Days = append([]string(nil), s.Days...)
 			}
 			if s.BlockedServices != nil {
 				cs.BlockedServices = append([]string(nil), s.BlockedServices...)

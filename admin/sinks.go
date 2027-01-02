@@ -19,10 +19,11 @@ import (
 )
 
 var (
-	siemChan         = make(chan Query, 2048)
-	siemDroppedTotal atomic.Int64
-	siemOnce         sync.Once
-	siemHTTPClient   = &http.Client{
+	siemChan                = make(chan Query, 2048)
+	siemDroppedTotal        atomic.Int64
+	siemOnce                sync.Once
+	siemAllowPrivateForTest bool // used exclusively by unit tests with httptest.Server
+	siemHTTPClient          = &http.Client{
 		Timeout: 5 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
@@ -66,9 +67,11 @@ func validateSinkTarget(target string, isFile bool) error {
 			return fmt.Errorf("invalid sink URL: %s", target)
 		}
 		host := u.Hostname()
-		if ip := net.ParseIP(host); ip != nil {
-			if ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() || IsPrivateOrTailnetIP(ip.String()) {
-				return fmt.Errorf("target URL resolves to disallowed IP")
+		if !siemAllowPrivateForTest {
+			if ip := net.ParseIP(host); ip != nil {
+				if ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() || IsPrivateOrTailnetIP(ip.String()) {
+					return fmt.Errorf("target URL resolves to disallowed IP")
+				}
 			}
 		}
 		return nil
@@ -78,9 +81,11 @@ func validateSinkTarget(target string, isFile bool) error {
 	if h, _, err := net.SplitHostPort(target); err == nil {
 		host = h
 	}
-	if ip := net.ParseIP(host); ip != nil {
-		if ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() || IsPrivateOrTailnetIP(ip.String()) {
-			return fmt.Errorf("target host resolves to disallowed IP")
+	if !siemAllowPrivateForTest {
+		if ip := net.ParseIP(host); ip != nil {
+			if ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() || IsPrivateOrTailnetIP(ip.String()) {
+				return fmt.Errorf("target host resolves to disallowed IP")
+			}
 		}
 	}
 	return nil
