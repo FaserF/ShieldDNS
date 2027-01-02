@@ -75,8 +75,8 @@ def shielddns_manage_autoblock_whitelist(
         normalized_target = (
             str(net.network_address) if net.num_addresses == 1 else str(net)
         )
-    except (ValueError, TypeError):
-        raise ValueError(f"Invalid IP address or CIDR range: {target}")
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"Invalid IP address or CIDR range: {target}") from exc
 
     entries = load_whitelist(config_path)
 

@@ -13,7 +13,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-
+	"sync"
 	"time"
 )
 
@@ -37,23 +37,29 @@ func handleGeoProxyStream(clientConn net.Conn, sni, proxyURL string, cfg *Config
 	}
 	defer upstreamConn.Close()
 
-	done := make(chan struct{}, 2)
-	go func() {
-		_, _ = io.Copy(upstreamConn, clientConn)
-		done <- struct{}{}
-	}()
-	go func() {
-		_, _ = io.Copy(clientConn, upstreamConn)
-		done <- struct{}{}
-	}()
-	<-done
+	var wg sync.WaitGroup
+	wg.Add(2)
+	copyHalfClose := func(dst, src net.Conn) {
+		defer wg.Done()
+		_, _ = io.Copy(dst, src)
+		if cw, ok := dst.(interface{ CloseWrite() error }); ok {
+			_ = cw.CloseWrite()
+		}
+	}
+	go copyHalfClose(upstreamConn, clientConn)
+	go copyHalfClose(clientConn, upstreamConn)
+	wg.Wait()
 }
 
 // dialViaGeoProxy connects to targetAddr ("host:443") either via HTTP CONNECT proxy, SOCKS5 proxy, or direct TCP.
 func dialViaGeoProxy(targetAddr, proxyURL string, timeout time.Duration) (net.Conn, error) {
 	proxyURL = strings.TrimSpace(proxyURL)
 	if proxyURL == "" || strings.HasPrefix(strings.ToLower(proxyURL), "interface://") {
-		return dialViaInterfaceOrDirect(targetAddr, strings.TrimPrefix(proxyURL, "interface://"), timeout)
+		override := ""
+		if len(proxyURL) >= len("interface://") {
+			override = proxyURL[len("interface://"):]
+		}
+		return dialViaInterfaceOrDirect(targetAddr, override, timeout)
 	}
 
 	if !strings.Contains(proxyURL, "://") {
@@ -126,6 +132,15 @@ func dialSOCKS5(proxyHost, targetAddr string, authUser *url.Userinfo, timeout ti
 	port, err := strconv.Atoi(portStr)
 	if err != nil {
 		return nil, err
+	}
+	if len(host) > 255 {
+		return nil, fmt.Errorf("SOCKS5 hostname exceeds 255 bytes")
+	}
+	if authUser != nil {
+		pw, _ := authUser.Password()
+		if len(authUser.Username()) > 255 || len(pw) > 255 {
+			return nil, fmt.Errorf("SOCKS5 credentials exceed 255 bytes")
+		}
 	}
 
 	conn, err := net.DialTimeout("tcp", proxyHost, timeout)

@@ -343,5 +343,5 @@ func isMFAEndpoint(path string) bool {
 }
 
 func isIngressRequest(r *http.Request) bool {
-	return r.Header.Get("X-Ingress-Path") != "" || r.Header.Get("X-Hassio-Key") != "" || r.Header.Get("X-Supervisor-Token") != ""
+	return r.Header.Get("X-Forwarded-Prefix") != "" || r.Header.Get("X-Ingress-Path") != "" || r.Header.Get("X-Hassio-Key") != "" || r.Header.Get("X-Supervisor-Token") != ""
 }

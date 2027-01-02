@@ -8,7 +8,10 @@ import (
 
 func ingressMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ingressPath := r.Header.Get("X-Ingress-Path")
+		ingressPath := r.Header.Get("X-Forwarded-Prefix")
+		if ingressPath == "" {
+			ingressPath = r.Header.Get("X-Ingress-Path")
+		}
 		if ingressPath != "" {
 			ingressPath = strings.TrimSuffix(ingressPath, "/")
 			if strings.HasPrefix(r.URL.Path, ingressPath) {

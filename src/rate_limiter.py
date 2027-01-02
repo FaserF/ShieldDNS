@@ -99,6 +99,7 @@ def block_ip(
     blocklist_path: str = DEFAULT_BLOCKLIST_PATH,
     rate_log_path: str = DEFAULT_RATE_LIMIT_LOG_PATH,
 ) -> bool:
+    ipaddress.ip_address(ip_str)
     blocked = load_blocklist(blocklist_path)
     if ip_str not in blocked:
         blocked.append(ip_str)
@@ -113,28 +114,29 @@ def parse_log_line(line: str) -> tuple[datetime, str] | None:
         return None
 
     if line.startswith("{") and line.endswith("}"):
+        record: Any = None
         try:
             record = json.loads(line)
-            if isinstance(record, dict):
-                ts_val = record.get("timestamp") or record.get("time")
-                ip_val = (
-                    record.get("client_ip")
-                    or record.get("ip")
-                    or record.get("ip_address")
-                )
-                if isinstance(ts_val, str) and isinstance(ip_val, str):
-                    try:
-                        ipaddress.ip_address(ip_val)
-                    except ValueError:
-                        return None
-                    try:
-                        dt = datetime.fromisoformat(ts_val)
-                        return dt, ip_val
-                    except ValueError:
-                        return None
-                return None
         except json.JSONDecodeError:
-            pass
+            record = None
+        if isinstance(record, dict):
+            ts_val = record.get("timestamp") or record.get("time")
+            ip_val = (
+                record.get("client_ip")
+                or record.get("ip")
+                or record.get("ip_address")
+            )
+            if isinstance(ts_val, str) and isinstance(ip_val, str):
+                try:
+                    ipaddress.ip_address(ip_val)
+                except ValueError:
+                    return None
+                try:
+                    dt = datetime.fromisoformat(ts_val)
+                    return dt, ip_val
+                except ValueError:
+                    return None
+            return None
 
     match = IPV4_PATTERN.search(line)
     if not match:
