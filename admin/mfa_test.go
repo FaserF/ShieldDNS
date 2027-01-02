@@ -23,7 +23,9 @@ func TestMFAMultiMethod(t *testing.T) {
 	// Mock session
 	sessionToken := "test-session-token"
 	sessionStore.Store(sessionToken, Session{
+		Token:       sessionToken,
 		CreatedAt:   time.Now(),
+		ExpiresAt:   time.Now().Add(1 * time.Hour),
 		MFAVerified: false,
 	})
 
@@ -72,6 +74,11 @@ func TestMFAMultiMethod(t *testing.T) {
 
 		if rr.Code != http.StatusOK {
 			t.Errorf("Verify failed: %v", rr.Body.String())
+		}
+		for _, c := range rr.Result().Cookies() {
+			if c.Name == CookieName && c.Value != "" {
+				sessionToken = c.Value
+			}
 		}
 
 		configLock.RLock()
@@ -124,9 +131,20 @@ func TestMFAMultiMethod(t *testing.T) {
 		if rr.Code != http.StatusOK {
 			t.Errorf("Challenge failed: %v", rr.Body.String())
 		}
+		for _, c := range rr.Result().Cookies() {
+			if c.Name == CookieName && c.Value != "" {
+				if c.Value == sessionToken {
+					t.Error("Expected session token rotation on MFA challenge")
+				}
+				sessionToken = c.Value
+			}
+		}
 
 		// Check session status
-		val, _ := sessionStore.Load(sessionToken)
+		val, ok := sessionStore.Load(sessionToken)
+		if !ok {
+			t.Fatal("Rotated session not found in sessionStore")
+		}
 		sess := val.(Session)
 		if !sess.MFAVerified {
 			t.Error("Session should be MFA verified")

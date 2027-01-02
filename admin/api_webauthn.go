@@ -203,11 +203,16 @@ func handleWebAuthnRegisterFinish(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
+	sessVal, sessOK := sessionStore.Load(cookie.Value)
+	if !sessOK || !isMFAValidSession(sessVal.(Session), r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
 
 	// We need the name from a custom header or query param since wa.FinishRegistration reads the body
 	name := r.Header.Get("X-Passkey-Name")
 
-	val, found := waSessionStore.Load(cookie.Value)
+	val, found := waSessionStore.LoadAndDelete(cookie.Value)
 	if !found {
 		http.Error(w, "Session not found", http.StatusBadRequest)
 		return
@@ -264,14 +269,16 @@ func handleWebAuthnRegisterFinish(w http.ResponseWriter, r *http.Request) {
 	}
 	configLock.Unlock()
 
-	// Mark session as MFA verified
+	// Mark session as MFA verified (rotate if not yet verified)
 	if val, found := sessionStore.Load(cookie.Value); found {
 		sess := val.(Session)
-		sess.MFAVerified = true
-		sessionStore.Store(cookie.Value, sess)
+		if !sess.MFAVerified {
+			rotateMFASession(w, r, cookie.Value, sess)
+		} else {
+			sessionStore.Store(cookie.Value, sess)
+		}
 	}
 
-	waSessionStore.Delete(cookie.Value)
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprint(w, `{"status":"success"}`)
 }
@@ -335,7 +342,7 @@ func handleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	val, found := waSessionStore.Load(cookie.Value)
+	val, found := waSessionStore.LoadAndDelete(cookie.Value)
 	if !found {
 		http.Error(w, "Session not found", http.StatusBadRequest)
 		return
@@ -389,21 +396,28 @@ func handleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Request) {
 	configLock.Unlock()
 
 	ip := getClientIP(r)
+	var sess Session
 	if val, found := sessionStore.Load(cookie.Value); found {
-		sess := val.(Session)
-		sess.MFAVerified = true
-		sessionStore.Store(cookie.Value, sess)
-	} else {
-		sess := Session{
-			Token:       cookie.Value,
-			RemoteIP:    ip,
-			UserAgent:   r.UserAgent(),
-			CreatedAt:   time.Now(),
-			ExpiresAt:   time.Now().Add(SessionDuration),
-			MFAVerified: true,
+		existing := val.(Session)
+		if !existing.ExpiresAt.IsZero() && time.Now().Before(existing.ExpiresAt) {
+			sess = existing
+		} else {
+			sess = Session{
+				RemoteIP:  ip,
+				UserAgent: r.UserAgent(),
+				CreatedAt: time.Now(),
+				ExpiresAt: time.Now().Add(SessionDuration),
+			}
 		}
-		sessionStore.Store(cookie.Value, sess)
+	} else {
+		sess = Session{
+			RemoteIP:  ip,
+			UserAgent: r.UserAgent(),
+			CreatedAt: time.Now(),
+			ExpiresAt: time.Now().Add(SessionDuration),
+		}
 	}
+	rotateMFASession(w, r, cookie.Value, sess)
 
 	configLock.Lock()
 	if !config.LastLogin.IsZero() {
@@ -413,7 +427,6 @@ func handleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Request) {
 	_ = saveConfigNoLock()
 	configLock.Unlock()
 
-	waSessionStore.Delete(cookie.Value)
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprint(w, `{"status":"success"}`)
 }

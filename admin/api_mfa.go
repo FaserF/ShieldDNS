@@ -14,10 +14,119 @@ import (
 	"github.com/skip2/go-qrcode"
 )
 
+type pendingTOTPEntry struct {
+	secret    string
+	expiresAt time.Time
+}
+
+type mfaFailEntry struct {
+	count   int
+	resetAt time.Time
+}
+
 var (
 	// Temporary store for registration secrets until they are verified
-	pendingTOTPSecrets sync.Map // sessionToken -> secret
+	pendingTOTPSecrets sync.Map // sessionToken -> pendingTOTPEntry
+	totpReplayGuard    sync.Map // secret:code -> time.Time (expiry)
+	mfaFailMu          sync.Mutex
+	mfaFailures        = make(map[string]mfaFailEntry)
 )
+
+const (
+	pendingTOTPTTL  = 10 * time.Minute
+	totpReplayTTL   = 90 * time.Second
+	mfaMaxFailures  = 5
+	mfaFailureReset = 5 * time.Minute
+)
+
+func prunePendingTOTPSecrets(now time.Time) {
+	pendingTOTPSecrets.Range(func(key, val interface{}) bool {
+		if entry, ok := val.(pendingTOTPEntry); !ok || now.After(entry.expiresAt) {
+			pendingTOTPSecrets.Delete(key)
+		}
+		return true
+	})
+}
+
+func isMFAValidSession(sess Session, r *http.Request) bool {
+	if sess.ExpiresAt.IsZero() || !time.Now().Before(sess.ExpiresAt) {
+		return false
+	}
+	if sess.RemoteIP != "" && sess.RemoteIP != getClientIP(r) {
+		return false
+	}
+	if sess.UserAgent != "" && sess.UserAgent != r.UserAgent() {
+		return false
+	}
+	return true
+}
+
+func checkMFARateLimit(key string) bool {
+	now := time.Now()
+	mfaFailMu.Lock()
+	defer mfaFailMu.Unlock()
+	entry, ok := mfaFailures[key]
+	if !ok || now.After(entry.resetAt) {
+		return true
+	}
+	return entry.count < mfaMaxFailures
+}
+
+func recordMFAFailure(key string) {
+	now := time.Now()
+	mfaFailMu.Lock()
+	defer mfaFailMu.Unlock()
+	entry, ok := mfaFailures[key]
+	if !ok || now.After(entry.resetAt) {
+		mfaFailures[key] = mfaFailEntry{count: 1, resetAt: now.Add(mfaFailureReset)}
+		return
+	}
+	entry.count++
+	mfaFailures[key] = entry
+}
+
+func clearMFAFailures(key string) {
+	mfaFailMu.Lock()
+	delete(mfaFailures, key)
+	mfaFailMu.Unlock()
+}
+
+func checkAndRecordTOTPReplay(secret, code string) bool {
+	now := time.Now()
+	totpReplayGuard.Range(func(k, v interface{}) bool {
+		if exp, ok := v.(time.Time); !ok || now.After(exp) {
+			totpReplayGuard.Delete(k)
+		}
+		return true
+	})
+	key := secret + ":" + code
+	_, loaded := totpReplayGuard.LoadOrStore(key, now.Add(totpReplayTTL))
+	return !loaded
+}
+
+func rotateMFASession(w http.ResponseWriter, r *http.Request, oldToken string, sess Session) {
+	newToken := generateToken()
+	sess.Token = newToken
+	sess.MFAVerified = true
+	if sess.ExpiresAt.IsZero() {
+		sess.ExpiresAt = time.Now().Add(SessionDuration)
+	}
+	sessionStore.Store(newToken, sess)
+	if oldToken != "" && oldToken != newToken {
+		sessionStore.Delete(oldToken)
+		pendingTOTPSecrets.Delete(oldToken)
+	}
+	isSecure := r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+	http.SetCookie(w, &http.Cookie{
+		Name:     CookieName,
+		Value:    newToken,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   isSecure,
+		MaxAge:   int(SessionDuration.Seconds()),
+		SameSite: http.SameSiteLaxMode,
+	})
+}
 
 func handleTOTPSetup(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -39,7 +148,8 @@ func handleTOTPSetup(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
-	if _, found := sessionStore.Load(cookie.Value); !found {
+	val, found := sessionStore.Load(cookie.Value)
+	if !found || !isMFAValidSession(val.(Session), r) {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -55,7 +165,12 @@ func handleTOTPSetup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	secret := key.Secret()
-	pendingTOTPSecrets.Store(cookie.Value, secret)
+	now := time.Now()
+	prunePendingTOTPSecrets(now)
+	pendingTOTPSecrets.Store(cookie.Value, pendingTOTPEntry{
+		secret:    secret,
+		expiresAt: now.Add(pendingTOTPTTL),
+	})
 
 	// 3. Generate QR Code as PNG
 	qr, err := qrcode.Encode(key.URL(), qrcode.Medium, 256)
@@ -92,6 +207,22 @@ func handleTOTPVerify(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
+	sessVal, found := sessionStore.Load(cookie.Value)
+	if !found {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+	sess := sessVal.(Session)
+	if !isMFAValidSession(sess, r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	rateKey := cookie.Value + "|" + getClientIP(r)
+	if !checkMFARateLimit(rateKey) {
+		http.Error(w, "Too many MFA attempts. Please try again later.", http.StatusTooManyRequests)
+		return
+	}
 
 	// Retrieve the server-stored pending secret for this session
 	val, ok := pendingTOTPSecrets.Load(cookie.Value)
@@ -99,14 +230,22 @@ func handleTOTPVerify(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "TOTP setup session not found or expired", http.StatusBadRequest)
 		return
 	}
-	serverSecret := val.(string)
+	entry, ok := val.(pendingTOTPEntry)
+	if !ok || time.Now().After(entry.expiresAt) {
+		pendingTOTPSecrets.Delete(cookie.Value)
+		http.Error(w, "TOTP setup session not found or expired", http.StatusBadRequest)
+		return
+	}
+	serverSecret := entry.secret
 
 	// Verify the code against the SERVER secret
 	valid := totp.Validate(req.Code, serverSecret)
 	if !valid {
+		recordMFAFailure(rateKey)
 		http.Error(w, "Invalid TOTP code", http.StatusUnauthorized)
 		return
 	}
+	clearMFAFailures(rateKey)
 
 	// Code is valid! Add to config
 	configLock.Lock()
@@ -128,14 +267,10 @@ func handleTOTPVerify(w http.ResponseWriter, r *http.Request) {
 	}
 	configLock.Unlock()
 
-	// Also mark current session as MFA verified
-	if val, found := sessionStore.Load(cookie.Value); found {
-		sess := val.(Session)
-		sess.MFAVerified = true
-		sessionStore.Store(cookie.Value, sess)
-	}
-
 	pendingTOTPSecrets.Delete(cookie.Value)
+	if !sess.MFAVerified {
+		rotateMFASession(w, r, cookie.Value, sess)
+	}
 
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprint(w, `{"status":"success"}`)
@@ -255,34 +390,49 @@ func handleMFAChallenge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sess := val.(Session)
+	if !isMFAValidSession(sess, r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	rateKey := cookie.Value + "|" + getClientIP(r)
+	if !checkMFARateLimit(rateKey) {
+		http.Error(w, "Too many MFA attempts. Please try again later.", http.StatusTooManyRequests)
+		return
+	}
 
 	configLock.RLock()
-	totps := config.TOTPConfigs
+	totps := append([]TOTPConfig(nil), config.TOTPConfigs...)
 	enabled := config.MFAEnabled
 	configLock.RUnlock()
 
 	if !enabled {
-		sess.MFAVerified = true
-		sessionStore.Store(cookie.Value, sess)
+		rotateMFASession(w, r, cookie.Value, sess)
 		w.WriteHeader(http.StatusOK)
 		return
 	}
 
-	// Verify against any registered TOTP
+	// Verify against any registered TOTP with replay protection
 	verified := false
 	for _, c := range totps {
 		if totp.Validate(req.Code, c.Secret) {
+			if !checkAndRecordTOTPReplay(c.Secret, req.Code) {
+				recordMFAFailure(rateKey)
+				http.Error(w, "MFA code already used", http.StatusUnauthorized)
+				return
+			}
 			verified = true
 			break
 		}
 	}
 
 	if verified {
-		sess.MFAVerified = true
-		sessionStore.Store(cookie.Value, sess)
+		clearMFAFailures(rateKey)
+		rotateMFASession(w, r, cookie.Value, sess)
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprint(w, `{"status":"success"}`)
 	} else {
+		recordMFAFailure(rateKey)
 		http.Error(w, "Invalid MFA code", http.StatusUnauthorized)
 	}
 }
