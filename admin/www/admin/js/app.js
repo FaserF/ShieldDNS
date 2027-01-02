@@ -126,9 +126,12 @@ function initializeApp() {
     // 4. Start real-time stream
     nav.startSSE(render.createQueryRow, updateDashboardFeed);
     
-    // 5. Auto-refresh loops
-    setInterval(fetchService.fetchStats, 30000);
-    setInterval(fetchService.fetchHistory, 60000);
+    // 5. Auto-refresh loops (paused while tab is hidden)
+    setInterval(() => { if (!document.hidden) fetchService.fetchStats(); }, 30000);
+    setInterval(() => { if (!document.hidden) fetchService.fetchHistory(); }, 60000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) fetchService.fetchStats();
+    });
 
     // 6. Feature init
     initDohFilterToggle();
@@ -190,7 +193,7 @@ function initDohFilterToggle() {
 
     // Poll once initially after data loads, then on each update
     setTimeout(checkForDohQueries, 2000);
-    setInterval(checkForDohQueries, 30000);
+    setInterval(() => { if (!document.hidden) checkForDohQueries(); }, 30000);
 }
 
 /**

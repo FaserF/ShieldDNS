@@ -2,13 +2,24 @@
  * Extended Policy, Observability, Privacy/Audit, SIEM, and Cluster Ops UI
  */
 import * as api from '../services/api.js';
+import * as helpers from './helpers.js';
 
 function esc(str) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function reportError(action, err) {
+    const msg = `${action} failed: ${err?.message || String(err)}`;
+    if (helpers.showAlert) {
+        helpers.showAlert(msg, 'Error');
+    } else {
+        console.error(msg);
+    }
 }
 
 // =========================================================================
@@ -160,7 +171,7 @@ async function loadGroupsList() {
         }
         el.innerHTML = groups.map(g => `<div class="diag-item">
             <div><strong>${esc(g.name)}</strong> <span class="help">(${esc((g.members || []).join(', '))})</span></div>
-            <button class="btn btn-sm danger" onclick="deleteGroup('${esc(g.id)}')">Delete</button>
+            <button type="button" class="btn btn-sm danger" data-telltale-delete="group" data-telltale-id="${esc(g.id)}">Delete</button>
         </div>`).join('');
     } catch (e) { el.innerHTML = `<p class="help">${esc(e.message)}</p>`; }
 }
@@ -177,7 +188,7 @@ async function loadSchedulesList() {
         }
         el.innerHTML = items.map(s => `<div class="diag-item">
             <div><strong>${esc(s.name)}</strong> <span class="help">${esc(s.start_time)}–${esc(s.end_time)} (${esc(s.action)})</span></div>
-            <button class="btn btn-sm danger" onclick="deleteSchedule('${esc(s.id)}')">Delete</button>
+            <button type="button" class="btn btn-sm danger" data-telltale-delete="schedule" data-telltale-id="${esc(s.id)}">Delete</button>
         </div>`).join('');
     } catch (e) { el.innerHTML = `<p class="help">${esc(e.message)}</p>`; }
 }
@@ -194,7 +205,7 @@ async function loadLocalRecordsList() {
         }
         el.innerHTML = items.map(r => `<div class="diag-item">
             <div><span class="badge official">${esc(r.type)}</span> <strong>${esc(r.domain)}</strong> → <code>${esc(r.value)}</code></div>
-            <button class="btn btn-sm danger" onclick="deleteLocalRecord('${esc(r.id)}')">Delete</button>
+            <button type="button" class="btn btn-sm danger" data-telltale-delete="localRecord" data-telltale-id="${esc(r.id)}">Delete</button>
         </div>`).join('');
     } catch (e) { el.innerHTML = `<p class="help">${esc(e.message)}</p>`; }
 }
@@ -211,7 +222,7 @@ async function loadSplitMappingsList() {
         }
         el.innerHTML = items.map(m => `<div class="diag-item">
             <div><span class="badge official">${esc(m.scope)}</span> <strong>${esc(m.domain)}</strong> → <code>${esc(m.target_ip)}</code></div>
-            <button class="btn btn-sm danger" onclick="deleteSplitMapping('${esc(m.domain)}')">Delete</button>
+            <button type="button" class="btn btn-sm danger" data-telltale-delete="splitMapping" data-telltale-id="${esc(m.domain)}">Delete</button>
         </div>`).join('');
     } catch (e) { el.innerHTML = `<p class="help">${esc(e.message)}</p>`; }
 }
@@ -227,8 +238,8 @@ async function loadQuickRulesList() {
             return;
         }
         el.innerHTML = items.map(r => `<div class="diag-item">
-            <div><span class="badge ${r.is_allowlist ? 'success' : 'danger'}">${r.is_allowlist ? 'ALLOW' : 'BLOCK'}</span> <code>${esc(r.domain)}</code> ${r.expires_at ? `<span class="help">(expires ${new Date(r.expires_at).toLocaleTimeString()})</span>` : ''}</div>
-            <button class="btn btn-sm danger" onclick="deleteQuickRule('${esc(r.id)}')">Delete</button>
+            <div><span class="badge ${r.is_allowlist ? 'success' : 'danger'}">${r.is_allowlist ? 'ALLOW' : 'BLOCK'}</span> <code>${esc(r.domain)}</code> ${r.expires_at ? `<span class="help">(expires ${esc(new Date(r.expires_at).toLocaleTimeString())})</span>` : ''}</div>
+            <button type="button" class="btn btn-sm danger" data-telltale-delete="quickRule" data-telltale-id="${esc(r.id)}">Delete</button>
         </div>`).join('');
     } catch (e) { el.innerHTML = `<p class="help">${esc(e.message)}</p>`; }
 }
@@ -308,89 +319,135 @@ export async function loadClusterAndSIEM() {
     } catch (_) {}
 }
 
-// Expose global handlers for inline onclick buttons
+// Delegated delete handler avoids inline onclick string interpolation
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-telltale-delete]');
+    if (!btn) return;
+    const action = btn.dataset.telltaleDelete;
+    const id = btn.dataset.telltaleId;
+    if (!id) return;
+    const map = {
+        group: window.deleteGroup,
+        schedule: window.deleteSchedule,
+        localRecord: window.deleteLocalRecord,
+        splitMapping: window.deleteSplitMapping,
+        quickRule: window.deleteQuickRule,
+    };
+    const fn = map[action];
+    if (fn) fn(id);
+});
+
+// Expose global handlers for buttons
 window.addClientGroup = async () => {
-    const name = document.getElementById('group-name-input')?.value?.trim();
-    const members = (document.getElementById('group-members-input')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
-    const scheduleIds = (document.getElementById('group-schedules-input')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
-    if (!name) return;
-    await api.apiFetch(api.endpoints.groups, { method: 'POST', body: JSON.stringify({ name, members, schedule_ids: scheduleIds }) });
-    loadGroupsList();
+    try {
+        const name = document.getElementById('group-name-input')?.value?.trim();
+        const members = (document.getElementById('group-members-input')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+        const scheduleIds = (document.getElementById('group-schedules-input')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+        if (!name) return;
+        await api.apiFetch(api.endpoints.groups, { method: 'POST', body: JSON.stringify({ name, members, schedule_ids: scheduleIds }) });
+        loadGroupsList();
+    } catch (err) { reportError('Add client group', err); }
 };
 window.deleteGroup = async (id) => {
-    await api.apiFetch(api.endpoints.groups + '?id=' + encodeURIComponent(id), { method: 'DELETE' });
-    loadGroupsList();
+    try {
+        await api.apiFetch(api.endpoints.groups + '?id=' + encodeURIComponent(id), { method: 'DELETE' });
+        loadGroupsList();
+    } catch (err) { reportError('Delete client group', err); }
 };
 window.addScheduleRule = async () => {
-    const name = document.getElementById('sched-name-input')?.value?.trim();
-    const start_time = document.getElementById('sched-start-input')?.value?.trim();
-    const end_time = document.getElementById('sched-end-input')?.value?.trim();
-    const action = document.getElementById('sched-action-select')?.value || 'block_all';
-    if (!name || !start_time || !end_time) return;
-    await api.apiFetch(api.endpoints.schedules, { method: 'POST', body: JSON.stringify({ name, start_time, end_time, action, enabled: true, timezone: 'Local' }) });
-    loadSchedulesList();
+    try {
+        const name = document.getElementById('sched-name-input')?.value?.trim();
+        const start_time = document.getElementById('sched-start-input')?.value?.trim();
+        const end_time = document.getElementById('sched-end-input')?.value?.trim();
+        const action = document.getElementById('sched-action-select')?.value || 'block_all';
+        if (!name || !start_time || !end_time) return;
+        await api.apiFetch(api.endpoints.schedules, { method: 'POST', body: JSON.stringify({ name, start_time, end_time, action, enabled: true, timezone: 'Local' }) });
+        loadSchedulesList();
+    } catch (err) { reportError('Add schedule rule', err); }
 };
 window.deleteSchedule = async (id) => {
-    await api.apiFetch(api.endpoints.schedules + '?id=' + encodeURIComponent(id), { method: 'DELETE' });
-    loadSchedulesList();
+    try {
+        await api.apiFetch(api.endpoints.schedules + '?id=' + encodeURIComponent(id), { method: 'DELETE' });
+        loadSchedulesList();
+    } catch (err) { reportError('Delete schedule rule', err); }
 };
 window.addLocalRecord = async () => {
-    const type = document.getElementById('local-rec-type')?.value || 'A';
-    const domain = document.getElementById('local-rec-domain')?.value?.trim();
-    const value = document.getElementById('local-rec-value')?.value?.trim();
-    if (!domain || !value) return;
-    await api.apiFetch(api.endpoints.localRecords, { method: 'POST', body: JSON.stringify({ type, domain, value }) });
-    loadLocalRecordsList();
+    try {
+        const type = document.getElementById('local-rec-type')?.value || 'A';
+        const domain = document.getElementById('local-rec-domain')?.value?.trim();
+        const value = document.getElementById('local-rec-value')?.value?.trim();
+        if (!domain || !value) return;
+        await api.apiFetch(api.endpoints.localRecords, { method: 'POST', body: JSON.stringify({ type, domain, value }) });
+        loadLocalRecordsList();
+    } catch (err) { reportError('Add local DNS record', err); }
 };
 window.deleteLocalRecord = async (id) => {
-    await api.apiFetch(api.endpoints.localRecords + '?id=' + encodeURIComponent(id), { method: 'DELETE' });
-    loadLocalRecordsList();
+    try {
+        await api.apiFetch(api.endpoints.localRecords + '?id=' + encodeURIComponent(id), { method: 'DELETE' });
+        loadLocalRecordsList();
+    } catch (err) { reportError('Delete local DNS record', err); }
 };
 window.addSplitMapping = async () => {
-    const domain = document.getElementById('split-map-domain')?.value?.trim();
-    const target_ip = document.getElementById('split-map-ip')?.value?.trim();
-    const scope = document.getElementById('split-map-scope')?.value || 'private_or_tailnet';
-    if (!domain || !target_ip) return;
-    await api.apiFetch(api.endpoints.splitMappings, { method: 'POST', body: JSON.stringify({ domain, target_ip, scope }) });
-    loadSplitMappingsList();
+    try {
+        const domain = document.getElementById('split-map-domain')?.value?.trim();
+        const target_ip = document.getElementById('split-map-ip')?.value?.trim();
+        const scope = document.getElementById('split-map-scope')?.value || 'private_or_tailnet';
+        if (!domain || !target_ip) return;
+        await api.apiFetch(api.endpoints.splitMappings, { method: 'POST', body: JSON.stringify({ domain, target_ip, scope }) });
+        loadSplitMappingsList();
+    } catch (err) { reportError('Add split-DNS mapping', err); }
 };
 window.deleteSplitMapping = async (domain) => {
-    await api.apiFetch(api.endpoints.splitMappings + '?domain=' + encodeURIComponent(domain), { method: 'DELETE' });
-    loadSplitMappingsList();
+    try {
+        await api.apiFetch(api.endpoints.splitMappings + '?domain=' + encodeURIComponent(domain), { method: 'DELETE' });
+        loadSplitMappingsList();
+    } catch (err) { reportError('Delete split-DNS mapping', err); }
 };
 window.addQuickRule = async () => {
-    const domain = document.getElementById('quick-rule-domain')?.value?.trim();
-    const is_allowlist = document.getElementById('quick-rule-allow')?.value === 'true';
-    const ttl_minutes = parseInt(document.getElementById('quick-rule-ttl')?.value || '0', 10) || 0;
-    if (!domain) return;
-    await api.apiFetch(api.endpoints.quickRules, { method: 'POST', body: JSON.stringify({ domain, is_allowlist, ttl_minutes }) });
-    loadQuickRulesList();
+    try {
+        const domain = document.getElementById('quick-rule-domain')?.value?.trim();
+        const is_allowlist = document.getElementById('quick-rule-allow')?.value === 'true';
+        const ttl_minutes = parseInt(document.getElementById('quick-rule-ttl')?.value || '0', 10) || 0;
+        if (!domain) return;
+        await api.apiFetch(api.endpoints.quickRules, { method: 'POST', body: JSON.stringify({ domain, is_allowlist, ttl_minutes }) });
+        loadQuickRulesList();
+    } catch (err) { reportError('Add quick rule', err); }
 };
 window.deleteQuickRule = async (id) => {
-    await api.apiFetch(api.endpoints.quickRules + '?id=' + encodeURIComponent(id), { method: 'DELETE' });
-    loadQuickRulesList();
+    try {
+        await api.apiFetch(api.endpoints.quickRules + '?id=' + encodeURIComponent(id), { method: 'DELETE' });
+        loadQuickRulesList();
+    } catch (err) { reportError('Delete quick rule', err); }
 };
 window.savePrivacyLevel = async () => {
-    const lvl = parseInt(document.getElementById('privacy-level-select')?.value || '0', 10);
-    await api.apiFetch(api.endpoints.config, { method: 'POST', body: JSON.stringify({ privacy_level: lvl }) });
+    try {
+        const lvl = parseInt(document.getElementById('privacy-level-select')?.value || '0', 10);
+        await api.apiFetch(api.endpoints.config, { method: 'POST', body: JSON.stringify({ privacy_level: lvl }) });
+    } catch (err) { reportError('Save privacy level', err); }
 };
 window.verifyAuditChainUI = async () => {
-    const badge = document.getElementById('audit-verify-badge');
-    const res = await api.apiFetch(api.endpoints.auditVerify);
-    if (badge) {
-        badge.className = 'badge ' + (res.valid ? 'success' : 'danger');
-        badge.textContent = res.valid ? `Valid (${res.entries} entries)` : `Tampered: ${res.error}`;
-    }
+    try {
+        const badge = document.getElementById('audit-verify-badge');
+        const res = await api.apiFetch(api.endpoints.auditVerify);
+        if (badge) {
+            badge.className = 'badge ' + (res.valid ? 'success' : 'danger');
+            badge.textContent = res.valid ? `Valid (${res.entries} entries)` : `Tampered: ${res.error}`;
+        }
+    } catch (err) { reportError('Verify audit chain', err); }
 };
 window.saveClusterMaintenance = async () => {
-    const enabled = !!document.getElementById('cluster-maintenance-toggle')?.checked;
-    const reason = document.getElementById('cluster-maintenance-reason')?.value?.trim() || '';
-    await api.apiFetch(api.endpoints.clusterMaintenance, { method: 'POST', body: JSON.stringify({ enabled, reason }) });
-    loadClusterAndSIEM();
+    try {
+        const enabled = !!document.getElementById('cluster-maintenance-toggle')?.checked;
+        const reason = document.getElementById('cluster-maintenance-reason')?.value?.trim() || '';
+        await api.apiFetch(api.endpoints.clusterMaintenance, { method: 'POST', body: JSON.stringify({ enabled, reason }) });
+        loadClusterAndSIEM();
+    } catch (err) { reportError('Save cluster maintenance', err); }
 };
 window.saveWebhookAndOTLP = async () => {
-    const webhook_enabled = !!document.getElementById('webhook-enabled-check')?.checked;
-    const webhook_url = document.getElementById('webhook-url-input')?.value?.trim() || '';
-    const otlp_endpoint = document.getElementById('otlp-endpoint-input')?.value?.trim() || '';
-    await api.apiFetch(api.endpoints.config, { method: 'POST', body: JSON.stringify({ webhook_enabled, webhook_url, otlp_endpoint }) });
+    try {
+        const webhook_enabled = !!document.getElementById('webhook-enabled-check')?.checked;
+        const webhook_url = document.getElementById('webhook-url-input')?.value?.trim() || '';
+        const otlp_endpoint = document.getElementById('otlp-endpoint-input')?.value?.trim() || '';
+        await api.apiFetch(api.endpoints.config, { method: 'POST', body: JSON.stringify({ webhook_enabled, webhook_url, otlp_endpoint }) });
+    } catch (err) { reportError('Save webhook/OTLP settings', err); }
 };

@@ -428,15 +428,25 @@ export async function refreshWallView() {
     }
 }
 
+const handleWallVisibility = () => {
+    if (!document.hidden && wallTimer) {
+        refreshWallView();
+    }
+};
+
 export function startWallMode() {
     stopWallMode();
     document.body.classList.add('wall-fullscreen');
     refreshWallView();
-    wallTimer = setInterval(refreshWallView, 5000);
+    wallTimer = setInterval(() => {
+        if (!document.hidden) refreshWallView();
+    }, 5000);
+    document.addEventListener('visibilitychange', handleWallVisibility);
 }
 
 export function stopWallMode() {
     document.body.classList.remove('wall-fullscreen');
+    document.removeEventListener('visibilitychange', handleWallVisibility);
     if (wallTimer) {
         clearInterval(wallTimer);
         wallTimer = null;
