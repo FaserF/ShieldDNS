@@ -29,7 +29,7 @@ ShieldDNS is a modern, lightweight alternative to established solutions like AdG
 | **Analytics** | SQLite (WAL/Batching) | Internal (Local) | FTL (C/Stats) |
 | **Observability** | Enhanced (RAM, CPU, Uptime, DB Size) ✅ | Standard | Standard |
 | **Hardening** | AEAD-only Ciphers | Standard | Upstream Dependent |
-| **Home Assistant** | [HA App Available](https://github.com/FaserF/hassio-addons/tree/master/ShieldDNS) | HA App Available | HA App Available |
+| **Home Assistant** | [HA App Available](https://faserf.github.io/hassio-addons/store/) | HA App Available | HA App Available |
 
 ### 🛠️ API Extension for Integration
 
