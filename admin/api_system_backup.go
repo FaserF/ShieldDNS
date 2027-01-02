@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -225,7 +226,17 @@ func handleBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	password := r.Header.Get("X-Backup-Password")
+	password := ""
+	if b64 := r.Header.Get("X-Backup-Password-B64"); b64 != "" {
+		if decoded, decErr := base64.StdEncoding.DecodeString(b64); decErr == nil {
+			password = string(decoded)
+		} else {
+			http.Error(w, "Invalid X-Backup-Password-B64 header", http.StatusBadRequest)
+			return
+		}
+	} else {
+		password = r.Header.Get("X-Backup-Password")
+	}
 	if password == "" {
 		password = r.URL.Query().Get("password")
 	}

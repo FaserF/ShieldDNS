@@ -144,7 +144,8 @@ func handleRestore(w http.ResponseWriter, r *http.Request) {
 					if readErr == nil && int64(len(content)) <= maxHostsBytes {
 						blocklistData = content
 					} else if int64(len(content)) > maxHostsBytes {
-						slog.Warn("Restore: shielddns.hosts exceeds 100MB decompressed limit, skipping")
+						http.Error(w, "Restore rejected: shielddns.hosts exceeds 100MB limit", http.StatusRequestEntityTooLarge)
+						return
 					}
 				}
 			} else if f.Name == "allow.hosts" {
@@ -156,7 +157,8 @@ func handleRestore(w http.ResponseWriter, r *http.Request) {
 					if readErr == nil && int64(len(content)) <= maxHostsBytes {
 						allowlistData = content
 					} else if int64(len(content)) > maxHostsBytes {
-						slog.Warn("Restore: allow.hosts exceeds 100MB decompressed limit, skipping")
+						http.Error(w, "Restore rejected: allow.hosts exceeds 100MB limit", http.StatusRequestEntityTooLarge)
+						return
 					}
 				}
 			}

@@ -64,8 +64,17 @@ func createSafeBlocklistClient(timeout time.Duration) *http.Client {
 						return nil, fmt.Errorf("connection to private/local IP blocked: %s", ip.String())
 					}
 				}
-				// Pin dial target to validated IP to prevent DNS rebinding TOCTOU
-				dialAddr = net.JoinHostPort(ips[0].String(), port)
+				// Try each validated IP to preserve dual-stack fallback while preventing DNS rebinding TOCTOU
+				var d net.Dialer
+				var lastErr error
+				for _, ip := range ips {
+					conn, dialErr := d.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+					if dialErr == nil {
+						return conn, nil
+					}
+					lastErr = dialErr
+				}
+				return nil, lastErr
 			}
 			var d net.Dialer
 			return d.DialContext(ctx, network, dialAddr)

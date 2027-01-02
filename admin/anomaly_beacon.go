@@ -119,6 +119,7 @@ func DetectAnomalies() ([]AnomalyFinding, error) {
 		SELECT client_ip, domain, status, timestamp
 		FROM queries
 		WHERE timestamp >= ?
+		ORDER BY timestamp DESC
 		LIMIT 50000
 	`, cutoff)
 	if err != nil {

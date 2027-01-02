@@ -236,6 +236,30 @@ func initMySQLSchema(targetDB *sql.DB) error {
 			return fmt.Errorf("failed executing schema statement (%s): %w", stmt[:min(48, len(stmt))], err)
 		}
 	}
+	// Create secondary indexes portably for both MySQL and MariaDB (MySQL lacks CREATE INDEX IF NOT EXISTS).
+	indexes := []struct {
+		name string
+		cols string
+	}{
+		{"idx_queries_client_ts", "(client_ip, timestamp)"},
+		{"idx_queries_ts_client", "(timestamp, client_ip)"},
+		{"idx_queries_domain_ts", "(domain, timestamp)"},
+		{"idx_queries_hourly_agg", "(timestamp, status, is_cache_hit)"},
+		{"idx_queries_ts_type", "(timestamp, type)"},
+		{"idx_queries_ts_country", "(timestamp, country_code)"},
+	}
+	for _, idx := range indexes {
+		var exists int
+		err := targetDB.QueryRow(
+			`SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'queries' AND index_name = ?`,
+			idx.name,
+		).Scan(&exists)
+		if err == nil && exists == 0 {
+			if _, execErr := targetDB.Exec(fmt.Sprintf("CREATE INDEX %s ON queries %s", idx.name, idx.cols)); execErr != nil {
+				slog.Warn("Failed to create MySQL index", "index", idx.name, "error", execErr)
+			}
+		}
+	}
 	return nil
 }
 

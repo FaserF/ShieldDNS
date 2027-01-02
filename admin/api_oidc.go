@@ -122,7 +122,7 @@ func defaultFetchOIDCDiscovery(issuer string) (oidcDiscovery, error) {
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&d); err != nil {
 		return oidcDiscovery{}, err
 	}
-	if d.Issuer != "" && strings.TrimRight(d.Issuer, "/") != strings.TrimRight(issuer, "/") {
+	if strings.TrimRight(d.Issuer, "/") != strings.TrimRight(issuer, "/") {
 		return oidcDiscovery{}, fmt.Errorf("oidc discovery issuer mismatch: got %q", d.Issuer)
 	}
 	oidcDiscoveryCache.Store(issuer, oidcCacheEntry[oidcDiscovery]{Value: d, ExpiresAt: now.Add(5 * time.Minute)})
